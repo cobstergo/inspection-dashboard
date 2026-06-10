@@ -1,0 +1,804 @@
+{
+  "info": {
+    "name": "Inspect Stats Cloud API",
+    "description": "巡检项统计运营系统 API 调试集合\n\nBase URL: http://localhost:8080\n认证方式: Bearer Token (JWT)\n\n使用方式:\n1. 先在 /api/v1/auth/token 获取 Token\n2. Token 会自动存入环境变量 {{access_token}}\n3. 其他接口自动携带 Bearer Token",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "description": "认证相关接口 — 获取 API Token",
+      "item": [
+        {
+          "name": "POST /api/v1/auth/token - 获取 Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// 自动提取 access_token 到环境变量",
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.code === 0 && jsonData.data) {",
+                  "    pm.environment.set('access_token', jsonData.data.access_token);",
+                  "    console.log('Token saved: ' + jsonData.data.access_token.substring(0, 20) + '...');",
+                  "    console.log('Expires in: ' + jsonData.data.expires_in + 's');",
+                  "}",
+                  "",
+                  "// 测试断言",
+                  "pm.test('状态码 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('code = 0 (成功)', function () { pm.expect(jsonData.code).to.eql(0); });",
+                  "pm.test('返回 access_token', function () { pm.expect(jsonData.data.access_token).to.not.be.empty; });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Basic {{base64_credentials}}",
+                "type": "text",
+                "description": "Basic base64(clientId:apiKey)"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/token",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "token"
+              ]
+            },
+            "description": "使用 Basic 认证获取 JWT Token。\n\nHeader:\n  Authorization: Basic base64(clientId:apiKey)\n\n环境变量:\n  base64_credentials — 预设的 Base64 编码凭证\n\n响应:\n  { code: 0, data: { access_token, expires_in, token_type } }"
+          },
+          "response": [
+            {
+              "name": "成功响应",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": 0,\n  \"message\": \"ok\",\n  \"data\": {\n    \"access_token\": \"eyJhbGciOiJIUzI1NiJ9...\",\n    \"expires_in\": 86400,\n    \"token_type\": \"Bearer\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Inspect Report",
+      "description": "巡检上报接口 — 单条和批量上报",
+      "item": [
+        {
+          "name": "POST /api/v1/inspect/report - 单条上报",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.test('状态码 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('code = 0', function () { pm.expect(jsonData.code).to.eql(0); });",
+                  "pm.test('返回 track_id', function () {",
+                  "    pm.expect(jsonData.data.track_id).to.not.be.empty;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{$guid}}",
+                "type": "text",
+                "description": "请求唯一 ID，用于幂等控制。Postman 自动生成 UUID。"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reporter\": {\n    \"user_id\": \"zhang.san\",\n    \"user_name\": \"张三\",\n    \"team\": \"infra-team-a\",\n    \"department\": \"基础架构部\",\n    \"pdu\": \"PDU-Infra\"\n  },\n  \"inspectItem\": {\n    \"inspect_id\": \"ins-20260610-001\",\n    \"type\": \"disk_usage\",\n    \"target\": \"192.168.1.100\",\n    \"target_friendly_name\": \"核心数据库服务器\",\n    \"category\": \"infrastructure\",\n    \"omrp_address\": \"http://omrp.example.com/instance/01\",\n    \"responsibility_area\": \"数据中心-A\",\n    \"parameters\": {\n      \"threshold\": 90,\n      \"current_usage\": 72.5\n    }\n  },\n  \"generation\": {\n    \"template_name\": \"disk-check-v2\",\n    \"template_version\": \"2.1.0\",\n    \"cli_version\": \"1.5.3\",\n    \"generated_at\": \"2026-06-10T15:00:00+08:00\",\n    \"source_ip\": \"10.0.1.50\",\n    \"hostname\": \"prod-server-01\",\n    \"code_lines\": 45\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/inspect/report",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "inspect",
+                "report"
+              ]
+            },
+            "description": "单条巡检项上报。\n\n必填 Header:\n  Authorization: Bearer <token>\n  X-Request-ID: 唯一请求 ID（幂等键）\n\n请求体字段说明:\n  reporter:\n    - user_id*: 上报用户 ID\n    - user_name: 用户姓名\n    - team: 团队\n    - department*: 部门\n    - pdu*: PDU\n  inspectItem:\n    - inspect_id*: 巡检项唯一标识\n    - type*: 巡检类型\n    - target*: 巡检目标\n    - target_friendly_name: 目标友好名称\n    - category*: 分类\n    - omrp_address*: OMRP 地址\n    - responsibility_area*: 责任田\n    - parameters: 自定义参数 (Map)\n  generation:\n    - template_name: 模板名称\n    - template_version: 模板版本\n    - cli_version: CLI 版本\n    - generated_at*: 生成时间\n    - source_ip: 来源 IP\n    - hostname: 主机名\n    - code_lines*: 代码行数 (>=0)"
+          },
+          "response": [
+            {
+              "name": "成功响应",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"message\": \"ok\",\n  \"data\": {\n    \"track_id\": \"trk-a1b2c3d4\",\n    \"recorded_at\": \"2026-06-10T15:00:01\",\n    \"is_duplicate\": false\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/inspect/report/batch - 批量上报",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.test('状态码 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('code = 0', function () { pm.expect(jsonData.code).to.eql(0); });",
+                  "pm.test('返回统计信息', function () {",
+                  "    pm.expect(jsonData.data.total).to.be.a('number');",
+                  "    pm.expect(jsonData.data.success).to.be.a('number');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-ID",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reports\": [\n    {\n      \"reporter\": {\n        \"user_id\": \"zhang.san\",\n        \"user_name\": \"张三\",\n        \"team\": \"infra-team-a\",\n        \"department\": \"基础架构部\",\n        \"pdu\": \"PDU-Infra\"\n      },\n      \"inspectItem\": {\n        \"inspect_id\": \"ins-20260610-001\",\n        \"type\": \"disk_usage\",\n        \"target\": \"192.168.1.100\",\n        \"target_friendly_name\": \"核心数据库\",\n        \"category\": \"infrastructure\",\n        \"omrp_address\": \"http://omrp.example.com/instance/01\",\n        \"responsibility_area\": \"数据中心-A\",\n        \"parameters\": {\n          \"threshold\": 90,\n          \"current_usage\": 72.5\n        }\n      },\n      \"generation\": {\n        \"template_name\": \"disk-check-v2\",\n        \"template_version\": \"2.1.0\",\n        \"cli_version\": \"1.5.3\",\n        \"generated_at\": \"2026-06-10T15:00:00+08:00\",\n        \"code_lines\": 45\n      }\n    },\n    {\n      \"reporter\": {\n        \"user_id\": \"li.si\",\n        \"user_name\": \"李四\",\n        \"team\": \"infra-team-b\",\n        \"department\": \"基础架构部\",\n        \"pdu\": \"PDU-Infra\"\n      },\n      \"inspectItem\": {\n        \"inspect_id\": \"ins-20260610-002\",\n        \"type\": \"memory_check\",\n        \"target\": \"192.168.1.101\",\n        \"target_friendly_name\": \"应用服务器-01\",\n        \"category\": \"infrastructure\",\n        \"omrp_address\": \"http://omrp.example.com/instance/02\",\n        \"responsibility_area\": \"数据中心-B\",\n        \"parameters\": {\n          \"threshold_mb\": 8192,\n          \"current_mb\": 3456\n        }\n      },\n      \"generation\": {\n        \"template_name\": \"memory-check-v1\",\n        \"template_version\": \"1.2.0\",\n        \"cli_version\": \"1.5.3\",\n        \"generated_at\": \"2026-06-10T15:05:00+08:00\",\n        \"code_lines\": 32\n      }\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/inspect/report/batch",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "inspect",
+                "report",
+                "batch"
+              ]
+            },
+            "description": "批量上报（离线补传），一次提交多条巡检记录。\n\n请求体: { reports: [ReportRequest, ...] }\n响应: { total, success, failed, failures }"
+          },
+          "response": [
+            {
+              "name": "成功响应",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"code\": 0,\n  \"message\": \"ok\",\n  \"data\": {\n    \"total\": 2,\n    \"success\": 2,\n    \"failed\": 0,\n    \"failures\": []\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Stats - 统计查询",
+      "description": "运营看板统计查询 API — 概览、排名、分布、趋势、明细",
+      "item": [
+        {
+          "name": "GET /api/v1/stats/summary - 总体概览",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.test('状态码 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('code = 0', function () { pm.expect(jsonData.code).to.eql(0); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/stats/summary?start_date=2026-05-01&end_date=2026-06-10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stats",
+                "summary"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "2026-05-01",
+                  "description": "开始日期 (yyyy-MM-dd)"
+                },
+                {
+                  "key": "end_date",
+                  "value": "2026-06-10",
+                  "description": "结束日期 (yyyy-MM-dd)"
+                },
+                {
+                  "key": "team",
+                  "value": "",
+                  "description": "团队过滤（可选）",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "总体统计概览。\n\n可选参数:\n  start_date: 开始日期 (yyyy-MM-dd)\n  end_date: 结束日期 (yyyy-MM-dd)\n  team: 团队名称过滤"
+          }
+        },
+        {
+          "name": "GET /api/v1/stats/by-user - 用户排名",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.test('状态码 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('code = 0', function () { pm.expect(jsonData.code).to.eql(0); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/stats/by-user?top_n=15&sort_by=count",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stats",
+                "by-user"
+              ],
+              "query": [
+                {
+                  "key": "top_n",
+                  "value": "15",
+                  "description": "Top N 排名"
+                },
+                {
+                  "key": "sort_by",
+                  "value": "count",
+                  "description": "排序方式: count / lines"
+                },
+                {
+                  "key": "start_date",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "end_date",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "team",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "按用户统计排名 (Top N)。\n\n参数:\n  top_n: 返回 Top N 条 (默认 20)\n  sort_by: count(按数量) / lines(按代码行)\n  start_date, end_date, team: 可选过滤"
+          }
+        },
+        {
+          "name": "GET /api/v1/stats/by-type - 类型分布",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.test('状态码 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('code = 0', function () { pm.expect(jsonData.code).to.eql(0); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/stats/by-type?start_date=2026-05-01&end_date=2026-06-10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stats",
+                "by-type"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "2026-05-01"
+                },
+                {
+                  "key": "end_date",
+                  "value": "2026-06-10"
+                }
+              ]
+            },
+            "description": "按巡检类型统计分布。\n\n参数: start_date, end_date (可选)"
+          }
+        },
+        {
+          "name": "GET /api/v1/stats/by-omrp - OMRP 实例统计",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.test('状态码 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('code = 0', function () { pm.expect(jsonData.code).to.eql(0); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/stats/by-omrp?top_n=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stats",
+                "by-omrp"
+              ],
+              "query": [
+                {
+                  "key": "top_n",
+                  "value": "20"
+                },
+                {
+                  "key": "start_date",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "end_date",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "按 OMRP 实例统计。\n\n参数:\n  top_n: 返回 Top N (默认 20)\n  start_date, end_date: 可选过滤"
+          }
+        },
+        {
+          "name": "GET /api/v1/stats/by-department - 部门统计",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.test('状态码 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('code = 0', function () { pm.expect(jsonData.code).to.eql(0); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/stats/by-department?start_date=2026-05-01&end_date=2026-06-10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stats",
+                "by-department"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "2026-05-01"
+                },
+                {
+                  "key": "end_date",
+                  "value": "2026-06-10"
+                }
+              ]
+            },
+            "description": "按部门统计巡检数据。\n\n参数: start_date, end_date (可选)"
+          }
+        },
+        {
+          "name": "GET /api/v1/stats/by-pdu - PDU 统计",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.test('状态码 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('code = 0', function () { pm.expect(jsonData.code).to.eql(0); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/stats/by-pdu?start_date=2026-05-01&end_date=2026-06-10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stats",
+                "by-pdu"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "2026-05-01"
+                },
+                {
+                  "key": "end_date",
+                  "value": "2026-06-10"
+                }
+              ]
+            },
+            "description": "按 PDU 统计巡检数据。\n\n参数: start_date, end_date (可选)"
+          }
+        },
+        {
+          "name": "GET /api/v1/stats/by-responsibility - 责任田统计",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.test('状态码 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('code = 0', function () { pm.expect(jsonData.code).to.eql(0); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/stats/by-responsibility?start_date=2026-05-01&end_date=2026-06-10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stats",
+                "by-responsibility"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "2026-05-01"
+                },
+                {
+                  "key": "end_date",
+                  "value": "2026-06-10"
+                }
+              ]
+            },
+            "description": "按责任田统计巡检数据。\n\n参数: start_date, end_date (可选)"
+          }
+        },
+        {
+          "name": "GET /api/v1/stats/by-team - 团队统计",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.test('状态码 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('code = 0', function () { pm.expect(jsonData.code).to.eql(0); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/stats/by-team?start_date=2026-05-01&end_date=2026-06-10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stats",
+                "by-team"
+              ],
+              "query": [
+                {
+                  "key": "start_date",
+                  "value": "2026-05-01"
+                },
+                {
+                  "key": "end_date",
+                  "value": "2026-06-10"
+                }
+              ]
+            },
+            "description": "按团队统计巡检数据。\n\n参数: start_date, end_date (可选)"
+          }
+        },
+        {
+          "name": "GET /api/v1/stats/trend - 趋势图",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.test('状态码 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('code = 0', function () { pm.expect(jsonData.code).to.eql(0); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/stats/trend?granularity=day&start_date=2026-05-01&end_date=2026-06-10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stats",
+                "trend"
+              ],
+              "query": [
+                {
+                  "key": "granularity",
+                  "value": "day",
+                  "description": "聚合粒度: day/week/month"
+                },
+                {
+                  "key": "user_id",
+                  "value": "",
+                  "description": "用户过滤（可选）",
+                  "disabled": true
+                },
+                {
+                  "key": "start_date",
+                  "value": "2026-05-01"
+                },
+                {
+                  "key": "end_date",
+                  "value": "2026-06-10"
+                }
+              ]
+            },
+            "description": "生成巡检趋势数据。\n\n参数:\n  granularity: day / week / month (默认 day)\n  user_id: 按用户过滤 (可选)\n  start_date, end_date: 时间范围 (可选)"
+          }
+        },
+        {
+          "name": "GET /api/v1/stats/detail - 明细查询 (分页)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.test('状态码 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('code = 0', function () { pm.expect(jsonData.code).to.eql(0); });",
+                  "pm.test('分页结构正确', function () {",
+                  "    pm.expect(jsonData.data.records).to.be.an('array');",
+                  "    pm.expect(jsonData.data.total).to.be.a('number');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/stats/detail?page=1&page_size=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stats",
+                "detail"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "页码"
+                },
+                {
+                  "key": "page_size",
+                  "value": "20",
+                  "description": "每页条数"
+                },
+                {
+                  "key": "user_id",
+                  "value": "",
+                  "disabled": true,
+                  "description": "用户 ID"
+                },
+                {
+                  "key": "type",
+                  "value": "",
+                  "disabled": true,
+                  "description": "巡检类型"
+                },
+                {
+                  "key": "category",
+                  "value": "",
+                  "disabled": true,
+                  "description": "分类"
+                },
+                {
+                  "key": "team",
+                  "value": "",
+                  "disabled": true,
+                  "description": "团队"
+                },
+                {
+                  "key": "start_date",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "end_date",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "巡检明细分页查询。\n\n必填: page, page_size\n可选过滤: user_id, type, category, team, start_date, end_date\n\n响应格式: PageResult<DetailQueryResponse>\n  { records: [...], total: N, page: 1, page_size: 20 }"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "base64_credentials",
+      "value": "REPLACE_WITH_YOUR_BASE64_CLIENTID_APIKEY",
+      "type": "string"
+    }
+  ]
+}

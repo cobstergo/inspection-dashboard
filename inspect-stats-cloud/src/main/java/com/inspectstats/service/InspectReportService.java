@@ -22,8 +22,7 @@ import java.util.*;
  *
  * <p>请求处理流程（按设计文档 10.4）：</p>
  * <ol>
- *   <li>AuthCache 认证（由 Filter 完成）</li>
- *   <li>RateLimiter 限流检查</li>
+ *   <li>RateLimiter 限流检查（基于客户端 IP）</li>
  *   <li>TypeDictCache 巡检类型校验</li>
  *   <li>IdempotencyCache 幂等去重</li>
  *   <li>业务处理 → 写入 records 表</li>

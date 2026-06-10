@@ -11,9 +11,6 @@ mybatis:
     map-underscore-to-camel-case: true
 
 cache:
-  auth:
-    ttl-seconds: 5
-    max-size: 100
   rate-limiter:
     window-seconds: 60
     max-requests: 5
@@ -26,8 +23,3 @@ cache:
   stats-query:
     ttl-seconds: 1
     max-size: 100
-
-auth:
-  token:
-    secret: test-secret-key-for-testing-only-32chars
-    expiration-seconds: 60

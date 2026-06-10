@@ -1,31 +1,25 @@
 package com.inspectstats.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inspectstats.cache.StatsQueryCache;
 import com.inspectstats.common.PageResult;
 import com.inspectstats.dto.*;
 import com.inspectstats.entity.InspectGenerationRecord;
 import com.inspectstats.mapper.InspectGenerationRecordMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * 统计查询服务，提供所有统计维度的数据聚合和查询。
- */
 @Service
 public class StatsService {
 
     private static final Logger log = LoggerFactory.getLogger(StatsService.class);
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-    private static final DateTimeFormatter DATETIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final InspectGenerationRecordMapper recordMapper;
     private final StatsQueryCache queryCache;
@@ -38,38 +32,63 @@ public class StatsService {
         this.objectMapper = objectMapper;
     }
 
-    public StatsSummaryResponse summary(String startDate, String endDate, String team) {
-        LocalDateTime start = parseStart(startDate);
-        LocalDateTime end = parseEnd(endDate);
+    // ---- 日期工具：统一转为 ISO 字符串传给 MyBatis ----
 
-        List<Object[]> totalStats = recordMapper.totalStats(start, end);
-        long totalGenerations = 0;
-        long totalCodeLines = 0;
-        if (!totalStats.isEmpty() && totalStats.get(0)[0] != null) {
-            totalGenerations = ((Number) totalStats.get(0)[0]).longValue();
-            totalCodeLines = totalStats.get(0)[1] != null ? ((Number) totalStats.get(0)[1]).longValue() : 0;
-        }
+    private String fmtStart(String dateStr) {
+        if (dateStr == null || dateStr.isBlank())
+            return LocalDate.now().minusDays(30).atStartOfDay().toString();
+        return LocalDate.parse(dateStr, DATE_FMT).atStartOfDay().toString();
+    }
+
+    private String fmtEnd(String dateStr) {
+        if (dateStr == null || dateStr.isBlank())
+            return LocalDate.now().plusDays(1).atStartOfDay().toString();
+        return LocalDate.parse(dateStr, DATE_FMT).plusDays(1).atStartOfDay().toString();
+    }
+
+    // ---- Map 取值辅助 ----
+
+    private long mapLong(Map<String, Object> row, String key) {
+        Object v = row.get(key);
+        return v instanceof Number ? ((Number) v).longValue() : 0L;
+    }
+
+    private String mapStr(Map<String, Object> row, String key) {
+        Object v = row.get(key);
+        return v != null ? v.toString() : null;
+    }
+
+    // ---- API 方法 ----
+
+    public StatsSummaryResponse summary(String startDate, String endDate, String team) {
+        String start = fmtStart(startDate);
+        String end = fmtEnd(endDate);
+
+        List<Map<String, Object>> rows = recordMapper.totalStats(start, end);
+        long totalGenerations = rows.isEmpty() ? 0 : mapLong(rows.get(0), "cnt");
+        long totalCodeLines = rows.isEmpty() ? 0 : mapLong(rows.get(0), "total_lines");
 
         Map<String, Long> coverage = recordMapper.countByCategory(start, end).stream()
                 .collect(Collectors.toMap(
-                        row -> (String) row[0],
-                        row -> ((Number) row[1]).longValue()
-                ));
+                        row -> mapStr(row, "category"),
+                        row -> mapLong(row, "cnt"),
+                        (a, b) -> a,
+                        LinkedHashMap::new));
 
         return StatsSummaryResponse.builder()
                 .period(StatsSummaryResponse.PeriodInfo.builder()
-                        .start(startDate != null ? startDate : start.toLocalDate().toString())
-                        .end(endDate != null ? endDate : end.toLocalDate().toString())
+                        .start(startDate != null ? startDate : start.substring(0, 10))
+                        .end(endDate != null ? endDate : end.substring(0, 10))
                         .build())
                 .totalGenerations(totalGenerations)
                 .totalCodeLines(totalCodeLines)
                 .avgCodeLines(totalGenerations > 0 ? (double) totalCodeLines / totalGenerations : 0)
-                .activeUsers(recordMapper.countDistinctUsers(start, end))
-                .activeTeams(recordMapper.countDistinctTeams(start, end))
-                .activeDepartments(recordMapper.countDistinctDepartments(start, end))
-                .activePdus(recordMapper.countDistinctPdus(start, end))
+                .activeUsers(recordMapper.countDistinctUsers(start, end) != null ? recordMapper.countDistinctUsers(start, end) : 0)
+                .activeTeams(recordMapper.countDistinctTeams(start, end) != null ? recordMapper.countDistinctTeams(start, end) : 0)
+                .activeDepartments(recordMapper.countDistinctDepartments(start, end) != null ? recordMapper.countDistinctDepartments(start, end) : 0)
+                .activePdus(recordMapper.countDistinctPdus(start, end) != null ? recordMapper.countDistinctPdus(start, end) : 0)
                 .activeClients(0)
-                .activeOmrpInstances(recordMapper.countDistinctOmrp(start, end))
+                .activeOmrpInstances(recordMapper.countDistinctOmrp(start, end) != null ? recordMapper.countDistinctOmrp(start, end) : 0)
                 .responsibilityAreasCount(0)
                 .inspectTypesCount(0)
                 .coverage(coverage)
@@ -77,27 +96,27 @@ public class StatsService {
     }
 
     public UserStatsResponse byUser(String startDate, String endDate, String team, int topN) {
-        LocalDateTime start = parseStart(startDate);
-        LocalDateTime end = parseEnd(endDate);
+        String start = fmtStart(startDate);
+        String end = fmtEnd(endDate);
 
-        List<Object[]> rows = recordMapper.rankingByUser(start, end);
+        List<Map<String, Object>> rows = recordMapper.rankingByUser(start, end);
         List<UserStatsResponse.UserRankItem> ranking = new ArrayList<>();
         int rank = 0;
-        for (Object[] row : rows) {
+        for (Map<String, Object> row : rows) {
             if (rank >= topN) break;
             rank++;
-            String userId = (String) row[0];
+            String userId = mapStr(row, "user_id");
 
-            List<Object[]> favRows = recordMapper.favoriteTypeByUser(userId);
-            String favType = favRows.isEmpty() ? null : (String) favRows.get(0)[0];
+            List<Map<String, Object>> favRows = recordMapper.favoriteTypeByUser(userId);
+            String favType = favRows.isEmpty() ? null : mapStr(favRows.get(0), "inspect_type");
 
             ranking.add(UserStatsResponse.UserRankItem.builder()
                     .rank(rank)
                     .userId(userId)
-                    .userName((String) row[1])
-                    .team((String) row[2])
-                    .count(((Number) row[3]).longValue())
-                    .lastGeneratedAt(row[4] != null ? row[4].toString() : null)
+                    .userName(mapStr(row, "user_name"))
+                    .team(mapStr(row, "team"))
+                    .count(mapLong(row, "cnt"))
+                    .lastGeneratedAt(mapStr(row, "last_at"))
                     .favoriteType(favType)
                     .build());
         }
@@ -106,43 +125,45 @@ public class StatsService {
     }
 
     public TypeStatsResponse byType(String startDate, String endDate) {
-        LocalDateTime start = parseStart(startDate);
-        LocalDateTime end = parseEnd(endDate);
+        String start = fmtStart(startDate);
+        String end = fmtEnd(endDate);
 
-        List<Object[]> rows = recordMapper.statsByType(start, end);
-        List<TypeStatsResponse.TypeStatItem> types = rows.stream().map(row ->
-                TypeStatsResponse.TypeStatItem.builder()
-                        .type((String) row[0])
-                        .category((String) row[1])
-                        .count(((Number) row[2]).longValue())
-                        .userCount(((Number) row[3]).longValue())
-                        .avgPerUser(((Number) row[3]).longValue() > 0
-                                ? (double) ((Number) row[2]).longValue() / ((Number) row[3]).longValue() : 0)
-                        .build()
-        ).collect(Collectors.toList());
+        List<TypeStatsResponse.TypeStatItem> types = recordMapper.statsByType(start, end).stream()
+                .map(row -> {
+                    long cnt = mapLong(row, "cnt");
+                    long userCnt = mapLong(row, "user_cnt");
+                    return TypeStatsResponse.TypeStatItem.builder()
+                            .type(mapStr(row, "inspect_type"))
+                            .category(mapStr(row, "category"))
+                            .count(cnt)
+                            .userCount(userCnt)
+                            .avgPerUser(userCnt > 0 ? (double) cnt / userCnt : 0)
+                            .build();
+                })
+                .collect(Collectors.toList());
 
         return TypeStatsResponse.builder().types(types).build();
     }
 
     public OmrpStatsResponse byOmrp(String startDate, String endDate, int topN) {
-        LocalDateTime start = parseStart(startDate);
-        LocalDateTime end = parseEnd(endDate);
+        String start = fmtStart(startDate);
+        String end = fmtEnd(endDate);
 
-        List<Object[]> rows = recordMapper.statsByOmrp(start, end);
+        List<Map<String, Object>> rows = recordMapper.statsByOmrp(start, end);
         List<OmrpStatsResponse.OmrpStatItem> stats = new ArrayList<>();
         int count = 0;
-        for (Object[] row : rows) {
+        for (Map<String, Object> row : rows) {
             if (count >= topN) break;
             count++;
-            long generationCount = ((Number) row[1]).longValue();
-            long totalCodeLines = row[2] != null ? ((Number) row[2]).longValue() : 0;
+            long cnt = mapLong(row, "cnt");
+            long lines = mapLong(row, "total_lines");
             stats.add(OmrpStatsResponse.OmrpStatItem.builder()
-                    .omrpAddress((String) row[0])
-                    .generationCount(generationCount)
-                    .totalCodeLines(totalCodeLines)
-                    .avgCodeLines(generationCount > 0 ? (double) totalCodeLines / generationCount : 0)
-                    .activeUsers(((Number) row[3]).longValue())
-                    .lastGeneratedAt(row[4] != null ? row[4].toString() : null)
+                    .omrpAddress(mapStr(row, "omrp_address"))
+                    .generationCount(cnt)
+                    .totalCodeLines(lines)
+                    .avgCodeLines(cnt > 0 ? (double) lines / cnt : 0)
+                    .activeUsers(mapLong(row, "user_cnt"))
+                    .lastGeneratedAt(mapStr(row, "last_at"))
                     .build());
         }
 
@@ -150,41 +171,32 @@ public class StatsService {
     }
 
     public List<OrgStatsItem> byDepartment(String startDate, String endDate) {
-        LocalDateTime start = parseStart(startDate);
-        LocalDateTime end = parseEnd(endDate);
-        return mapOrgStats(recordMapper.statsByDepartment(start, end));
+        return mapOrgStats(recordMapper.statsByDepartment(fmtStart(startDate), fmtEnd(endDate)));
     }
 
     public List<OrgStatsItem> byPdu(String startDate, String endDate) {
-        LocalDateTime start = parseStart(startDate);
-        LocalDateTime end = parseEnd(endDate);
-        return mapOrgStats(recordMapper.statsByPdu(start, end));
+        return mapOrgStats(recordMapper.statsByPdu(fmtStart(startDate), fmtEnd(endDate)));
     }
 
     public List<OrgStatsItem> byResponsibility(String startDate, String endDate) {
-        LocalDateTime start = parseStart(startDate);
-        LocalDateTime end = parseEnd(endDate);
-        return mapOrgStats(recordMapper.statsByResponsibility(start, end));
+        return mapOrgStats(recordMapper.statsByResponsibility(fmtStart(startDate), fmtEnd(endDate)));
     }
 
     public List<OrgStatsItem> byTeam(String startDate, String endDate) {
-        LocalDateTime start = parseStart(startDate);
-        LocalDateTime end = parseEnd(endDate);
-        return mapOrgStats(recordMapper.statsByTeam(start, end));
+        return mapOrgStats(recordMapper.statsByTeam(fmtStart(startDate), fmtEnd(endDate)));
     }
 
     public TrendResponse trend(String granularity, String userId, String startDate, String endDate) {
-        LocalDateTime start = parseStart(startDate);
-        LocalDateTime end = parseEnd(endDate);
+        String start = fmtStart(startDate);
+        String end = fmtEnd(endDate);
 
-        List<Object[]> rows = recordMapper.trendByDay(start, end);
-        List<TrendResponse.TrendPoint> points = rows.stream().map(row ->
-                TrendResponse.TrendPoint.builder()
-                        .date(row[0].toString())
-                        .count(((Number) row[1]).longValue())
-                        .uniqueUsers(((Number) row[2]).longValue())
-                        .build()
-        ).collect(Collectors.toList());
+        List<TrendResponse.TrendPoint> points = recordMapper.trendByDay(start, end).stream()
+                .map(row -> TrendResponse.TrendPoint.builder()
+                        .date(mapStr(row, "dt"))
+                        .count(mapLong(row, "cnt"))
+                        .uniqueUsers(mapLong(row, "user_cnt"))
+                        .build())
+                .collect(Collectors.toList());
 
         return TrendResponse.builder()
                 .granularity(granularity)
@@ -195,8 +207,8 @@ public class StatsService {
     public PageResult<DetailQueryResponse> detail(String userId, String type, String category,
                                                    String team, String startDate, String endDate,
                                                    int page, int pageSize) {
-        LocalDateTime start = parseStart(startDate);
-        LocalDateTime end = parseEnd(endDate);
+        String start = fmtStart(startDate);
+        String end = fmtEnd(endDate);
 
         List<InspectGenerationRecord> allRows = recordMapper.detailQuery(start, end, userId, type, category, team);
         long total = allRows.size();
@@ -232,32 +244,18 @@ public class StatsService {
         return PageResult.of(total, page, pageSize, records);
     }
 
-    private List<OrgStatsItem> mapOrgStats(List<Object[]> rows) {
+    private List<OrgStatsItem> mapOrgStats(List<Map<String, Object>> rows) {
         return rows.stream().map(row -> {
-            long generationCount = ((Number) row[1]).longValue();
-            long totalCodeLines = row[2] != null ? ((Number) row[2]).longValue() : 0;
+            long cnt = mapLong(row, "cnt");
+            long lines = mapLong(row, "total_lines");
             return OrgStatsItem.builder()
-                    .name((String) row[0])
-                    .generationCount(generationCount)
-                    .totalCodeLines(totalCodeLines)
-                    .avgCodeLines(generationCount > 0 ? (double) totalCodeLines / generationCount : 0)
-                    .activeUsers(((Number) row[3]).longValue())
-                    .lastGeneratedAt(row[4] != null ? row[4].toString() : null)
+                    .name(mapStr(row, "name"))
+                    .generationCount(cnt)
+                    .totalCodeLines(lines)
+                    .avgCodeLines(cnt > 0 ? (double) lines / cnt : 0)
+                    .activeUsers(mapLong(row, "user_cnt"))
+                    .lastGeneratedAt(mapStr(row, "last_at"))
                     .build();
         }).collect(Collectors.toList());
-    }
-
-    private LocalDateTime parseStart(String dateStr) {
-        if (dateStr == null || dateStr.isBlank()) {
-            return LocalDate.now().minusDays(30).atStartOfDay();
-        }
-        return LocalDate.parse(dateStr, DATE_FMT).atStartOfDay();
-    }
-
-    private LocalDateTime parseEnd(String dateStr) {
-        if (dateStr == null || dateStr.isBlank()) {
-            return LocalDate.now().plusDays(1).atStartOfDay();
-        }
-        return LocalDate.parse(dateStr, DATE_FMT).plusDays(1).atStartOfDay();
     }
 }

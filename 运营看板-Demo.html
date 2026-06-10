@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>巡检项统计运营平台 — 运营看板 Demo</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f0f2f5;
+  --card-bg: #ffffff;
+  --text: #1a1a2e;
+  --text-secondary: #6b7280;
+  --border: #e5e7eb;
+  --primary: #3b82f6;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --purple: #8b5cf6;
+  --cyan: #06b6d4;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-lg: 0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+  --radius: 8px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* Header */
+.header {
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: var(--shadow);
+}
+.header-left { display: flex; align-items: center; gap: 12px; }
+.logo { width: 36px; height: 36px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; font-weight: 700; }
+.title { font-size: 16px; font-weight: 600; }
+.header-right { display: flex; align-items: center; gap: 16px; }
+.time-range { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.time-range button {
+  border: none; background: #fff; padding: 6px 14px; cursor: pointer;
+  font-size: 13px; color: var(--text-secondary); border-right: 1px solid var(--border);
+  transition: all .15s;
+}
+.time-range button:last-child { border-right: none; }
+.time-range button.active { background: var(--primary); color: #fff; }
+.time-range button:hover:not(.active) { background: #f3f4f6; }
+.user-avatar { width: 32px; height: 32px; border-radius: 50%; background: #e5e7eb; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--text-secondary); }
+
+/* Main Container */
+.main { max-width: 1400px; margin: 0 auto; padding: 20px 24px; }
+
+/* Tabs */
+.tabs { display: flex; gap: 0; margin-bottom: 20px; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.tab-btn { border: none; background: #fff; padding: 12px 24px; cursor: pointer; font-size: 14px; color: var(--text-secondary); border-bottom: 2px solid transparent; transition: all .15s; }
+.tab-btn:hover { color: var(--text); background: #f9fafb; }
+.tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+/* KPI Cards */
+.kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+.kpi-card { background: #fff; border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+.kpi-card .kpi-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+.kpi-card .kpi-value { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+.kpi-card .kpi-sub { font-size: 12px; }
+.kpi-card .kpi-sub.up { color: var(--success); }
+.kpi-card .kpi-sub.down { color: var(--danger); }
+.kpi-card .kpi-icon { float: right; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.kpi-icon.blue { background: #eff6ff; color: #3b82f6; }
+.kpi-icon.green { background: #ecfdf5; color: #10b981; }
+.kpi-icon.purple { background: #f5f3ff; color: #8b5cf6; }
+.kpi-icon.orange { background: #fff7ed; color: #f97316; }
+.kpi-icon.cyan { background: #ecfeff; color: #06b6d4; }
+.kpi-icon.red { background: #fef2f2; color: #ef4444; }
+
+/* Chart Grid */
+.chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+.chart-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+.chart-card { background: #fff; border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+.chart-card .chart-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; color: var(--text); }
+.chart-wrap { position: relative; width: 100%; }
+.chart-wrap canvas { width: 100% !important; }
+
+/* Table */
+.table-card { background: #fff; border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-bottom: 20px; }
+.table-card .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.table-card .table-title { font-size: 14px; font-weight: 600; }
+.table-card .table-link { font-size: 13px; color: var(--primary); text-decoration: none; cursor: pointer; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th { text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--border); color: var(--text-secondary); font-weight: 600; white-space: nowrap; }
+tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+tbody tr:hover { background: #f9fafb; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+.badge.blue { background: #eff6ff; color: #3b82f6; }
+.badge.green { background: #ecfdf5; color: #10b981; }
+.badge.purple { background: #f5f3ff; color: #8b5cf6; }
+.badge.orange { background: #fff7ed; color: #f97316; }
+
+/* Detail Page Filters */
+.filter-bar { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+.filter-bar select, .filter-bar input { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: #fff; }
+.filter-bar select:focus, .filter-bar input:focus { outline: none; border-color: var(--primary); }
+.btn { padding: 8px 16px; border: none; border-radius: 6px; font-size: 13px; cursor: pointer; transition: all .15s; }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: #2563eb; }
+.btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+.btn-outline:hover { background: #eff6ff; }
+.pagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 16px; font-size: 13px; }
+.pagination button { padding: 6px 12px; border: 1px solid var(--border); border-radius: 4px; background: #fff; cursor: pointer; }
+.pagination button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.pagination button:disabled { color: #d1d5db; cursor: not-allowed; }
+
+/* Tab content */
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Loading shimmer */
+@keyframes shimmer { 0% { background-position: -200px 0; } 100% { background-position: 200px 0; } }
+.loading { background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 400px 100%; animation: shimmer 1.5s infinite; border-radius: 4px; }
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+  .chart-grid { grid-template-columns: 1fr; }
+  .chart-grid-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .header { padding: 0 12px; }
+  .main { padding: 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo">🔍</div>
+    <span class="title">巡检项统计运营平台</span>
+  </div>
+  <div class="header-right">
+    <div class="time-range" id="timeRange">
+      <button data-range="7" class="active">近 7 天</button>
+      <button data-range="30">近 30 天</button>
+      <button data-range="90">近 90 天</button>
+      <button data-range="365">近 1 年</button>
+    </div>
+    <div class="user-avatar">👤</div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- Tabs -->
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="overview">📊 概览总览</button>
+    <button class="tab-btn" data-tab="users">👥 用户分析</button>
+    <button class="tab-btn" data-tab="types">📦 类型分析</button>
+    <button class="tab-btn" data-tab="org">🏢 组织分析</button>
+    <button class="tab-btn" data-tab="omrp">🖥️ OMRP 分析</button>
+    <button class="tab-btn" data-tab="detail">🔍 明细查询</button>
+  </div>
+
+  <!-- ========== Tab 1: 概览总览 ========== -->
+  <div class="tab-content active" id="tab-overview">
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <div class="kpi-icon blue">📋</div>
+        <div class="kpi-label">总巡检生成量</div>
+        <div class="kpi-value" id="kpiTotal">12,345</div>
+        <div class="kpi-sub up">↑ 12.5% 较上周期</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon green">👥</div>
+        <div class="kpi-label">活跃用户数</div>
+        <div class="kpi-value" id="kpiUsers">156</div>
+        <div class="kpi-sub up">↑ 5.2% 较上周期</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon purple">📝</div>
+        <div class="kpi-label">累计代码行数</div>
+        <div class="kpi-value" id="kpiLines">458,200</div>
+        <div class="kpi-sub up">人均 2,937 行</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon orange">🖥️</div>
+        <div class="kpi-label">活跃 OMRP 实例</div>
+        <div class="kpi-value" id="kpiOmrp">8</div>
+        <div class="kpi-sub up">↑ 2 较上周期</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon cyan">🏷️</div>
+        <div class="kpi-label">巡检类型数</div>
+        <div class="kpi-value" id="kpiTypes">32</div>
+        <div class="kpi-sub">新增 disk_smart, ssl_expiry</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon red">🔴</div>
+        <div class="kpi-label">今日生成量</div>
+        <div class="kpi-value" id="kpiToday">234</div>
+        <div class="kpi-sub up">↑ 18% 较昨日同时段</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon blue">🏢</div>
+        <div class="kpi-label">活跃部门数</div>
+        <div class="kpi-value" id="kpiDept">4</div>
+        <div class="kpi-sub">覆盖 4 个一级部门</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon purple">📐</div>
+        <div class="kpi-label">活跃 PDU 数</div>
+        <div class="kpi-value" id="kpiPdu">6</div>
+        <div class="kpi-sub">覆盖 6 个产品研发单元</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon orange">🌾</div>
+        <div class="kpi-label">责任田覆盖数</div>
+        <div class="kpi-value" id="kpiResp">18</div>
+        <div class="kpi-sub">覆盖 18 个责任田</div>
+      </div>
+    </div>
+
+    <!-- Chart Row 1: Trend + Type Distribution -->
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">📈 生成趋势 (近 30 天)</div>
+        <div class="chart-wrap" style="height:320px"><canvas id="chartTrend"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🥧 巡检类型分布</div>
+        <div class="chart-wrap" style="height:320px"><canvas id="chartTypeDist"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Chart Row 2: User Ranking + Category Coverage -->
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-title">🏆 用户贡献排名 TOP 15</div>
+        <div class="chart-wrap" style="height:340px"><canvas id="chartUserRank"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📊 分类覆盖统计</div>
+        <div class="chart-wrap" style="height:340px"><canvas id="chartCategoryCover"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Recent Activity Table -->
+    <div class="table-card">
+      <div class="table-header">
+        <span class="table-title">📋 最近生成明细</span>
+        <a class="table-link" onclick="switchTab('detail')">查看更多 →</a>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr><th>用户</th><th>部门</th><th>PDU</th><th>巡检类型</th><th>巡检目标</th><th>责任田</th><th>OMRP</th><th>行数</th><th>时间</th></tr>
+          </thead>
+          <tbody id="recentTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Tab 2: 用户分析 ========== -->
+  <div class="tab-content" id="tab-users">
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-title">👤 用户生成量排名 TOP 20</div>
+        <div class="chart-wrap" style="height:400px"><canvas id="chartUserFullRank"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">👥 团队巡检生成对比</div>
+        <div class="chart-wrap" style="height:400px"><canvas id="chartTeamBar"></canvas></div>
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="table-header"><span class="table-title">用户排名明细</span></div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>排名</th><th>用户 ID</th><th>姓名</th><th>团队</th><th>部门</th><th>PDU</th><th>生成量</th><th>代码行数</th><th>常用类型</th><th>最近生成</th></tr></thead>
+          <tbody id="userRankTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Tab 3: 类型分析 ========== -->
+  <div class="tab-content" id="tab-types">
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">📦 巡检类型使用排名</div>
+        <div class="chart-wrap" style="height:380px"><canvas id="chartTypeRank"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📊 分类占比</div>
+        <div class="chart-wrap" style="height:380px"><canvas id="chartCategoryPie"></canvas></div>
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="table-header"><span class="table-title">类型使用明细</span></div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>巡检类型</th><th>显示名称</th><th>分类</th><th>生成次数</th><th>使用人数</th><th>人均生成</th><th>总代码行数</th></tr></thead>
+          <tbody id="typeTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Tab 4: 组织分析 ========== -->
+  <div class="tab-content" id="tab-org">
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">🏢 部门巡检生成量对比</div>
+        <div class="chart-wrap" style="height:380px"><canvas id="chartDeptBar"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📐 PDU 巡检生成量对比</div>
+        <div class="chart-wrap" style="height:380px"><canvas id="chartPduBar"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-grid-2">
+      <div class="chart-card">
+        <div class="chart-title">🌾 责任田巡检项分布</div>
+        <div class="chart-wrap" style="height:340px"><canvas id="chartRespDist"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📊 部门 × PDU 交叉统计</div>
+        <div class="chart-wrap" style="height:340px"><canvas id="chartDeptPduStack"></canvas></div>
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="table-header"><span class="table-title">责任田覆盖明细</span></div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>责任田负责人</th><th>部门</th><th>PDU</th><th>巡检项数</th><th>覆盖类型数</th><th>总代码行数</th><th>最近活跃</th></tr></thead>
+          <tbody id="respTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Tab 5: OMRP 分析 ========== -->
+  <div class="tab-content" id="tab-omrp">
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-title">🖥️ 各 OMRP 实例生成量对比</div>
+        <div class="chart-wrap" style="height:380px"><canvas id="chartOmrpBar"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📈 OMRP 实例生成趋势对比</div>
+        <div class="chart-wrap" style="height:380px"><canvas id="chartOmrpTrend"></canvas></div>
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="table-header"><span class="table-title">OMRP 实例统计明细</span></div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>OMRP 地址</th><th>生成量</th><th>代码行数</th><th>平均行数</th><th>活跃用户</th><th>常用类型</th><th>最近活跃</th></tr></thead>
+          <tbody id="omrpTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Tab 6: 明细查询 ========== -->
+  <div class="tab-content" id="tab-detail">
+    <div class="table-card">
+      <div class="table-title" style="margin-bottom:16px">🔍 明细查询</div>
+      <div class="filter-bar">
+        <select id="filterUser"><option value="">全部用户</option></select>
+        <select id="filterDepartment"><option value="">全部部门</option></select>
+        <select id="filterPdu"><option value="">全部PDU</option></select>
+        <select id="filterType"><option value="">全部类型</option></select>
+        <select id="filterCategory"><option value="">全部分类</option><option>infrastructure</option><option>application</option><option>database</option><option>middleware</option><option>network</option><option>security</option></select>
+        <select id="filterOmrp"><option value="">全部 OMRP</option></select>
+        <select id="filterResponsibility"><option value="">全部责任田</option></select>
+        <input type="date" id="filterStart" value="2026-06-01" style="width:130px">
+        <span>—</span>
+        <input type="date" id="filterEnd" value="2026-06-07" style="width:130px">
+        <button class="btn btn-primary" onclick="applyFilter()">🔍 查询</button>
+        <button class="btn btn-outline" onclick="exportCSV()">📥 导出 CSV</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>#</th><th>用户</th><th>部门</th><th>PDU</th><th>类型</th><th>目标</th><th>责任田</th><th>OMRP</th><th>行数</th><th>时间</th><th>操作</th></tr></thead>
+          <tbody id="detailTableBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="detailPagination"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================
+// Mock Data Generation
+// ============================
+const USERS = [
+  { id:'zhang.san', name:'张三', team:'基础运维组', department:'平台研发部', pdu:'PDU-基础平台' },
+  { id:'li.si', name:'李四', team:'应用运维组', department:'平台研发部', pdu:'PDU-基础平台' },
+  { id:'wang.wu', name:'王五', team:'基础运维组', department:'平台研发部', pdu:'PDU-基础平台' },
+  { id:'zhao.liu', name:'赵六', team:'DBA团队', department:'数据平台部', pdu:'PDU-数据服务' },
+  { id:'sun.qi', name:'孙七', team:'基础运维组', department:'平台研发部', pdu:'PDU-基础平台' },
+  { id:'zhou.ba', name:'周八', team:'应用运维组', department:'业务研发部', pdu:'PDU-业务支撑' },
+  { id:'wu.jiu', name:'吴九', team:'安全团队', department:'安全合规部', pdu:'PDU-安全' },
+  { id:'zheng.shi', name:'郑十', team:'DBA团队', department:'数据平台部', pdu:'PDU-数据服务' },
+  { id:'qian.yi', name:'钱一', team:'基础运维组', department:'平台研发部', pdu:'PDU-基础平台' },
+  { id:'chen.er', name:'陈二', team:'网络团队', department:'平台研发部', pdu:'PDU-基础平台' },
+  { id:'yang.san', name:'杨三', team:'应用运维组', department:'业务研发部', pdu:'PDU-业务支撑' },
+  { id:'huang.si', name:'黄四', team:'中间件团队', department:'平台研发部', pdu:'PDU-基础平台' },
+  { id:'xu.wu', name:'徐五', team:'安全团队', department:'安全合规部', pdu:'PDU-安全' },
+  { id:'lin.liu', name:'林六', team:'网络团队', department:'平台研发部', pdu:'PDU-基础平台' },
+  { id:'he.qi', name:'何七', team:'中间件团队', department:'平台研发部', pdu:'PDU-基础平台' },
+  { id:'ma.ba', name:'马八', team:'基础运维组', department:'平台研发部', pdu:'PDU-基础平台' },
+  { id:'luo.jiu', name:'罗九', team:'应用运维组', department:'业务研发部', pdu:'PDU-业务支撑' },
+  { id:'gao.shi', name:'高十', team:'DBA团队', department:'数据平台部', pdu:'PDU-数据服务' },
+  { id:'xiao.yi', name:'萧一', team:'安全团队', department:'安全合规部', pdu:'PDU-安全' },
+  { id:'du.er', name:'杜二', team:'中间件团队', department:'平台研发部', pdu:'PDU-基础平台' },
+];
+const TEAMS = ['基础运维组','应用运维组','DBA团队','安全团队','网络团队','中间件团队'];
+const DEPARTMENTS = ['平台研发部','数据平台部','业务研发部','安全合规部'];
+const PDUS = ['PDU-基础平台','PDU-数据服务','PDU-业务支撑','PDU-安全'];
+const TYPES = [
+  { code:'disk_usage', name:'磁盘使用率检查', cat:'infrastructure' },
+  { code:'cpu_load', name:'CPU负载检查', cat:'infrastructure' },
+  { code:'memory_usage', name:'内存使用率检查', cat:'infrastructure' },
+  { code:'process_status', name:'进程状态检查', cat:'application' },
+  { code:'service_status', name:'服务状态检查', cat:'application' },
+  { code:'http_status', name:'HTTP状态检查', cat:'application' },
+  { code:'port_check', name:'端口连通性检查', cat:'network' },
+  { code:'db_connection', name:'数据库连接检查', cat:'database' },
+  { code:'db_replication_lag', name:'数据库主从延迟检查', cat:'database' },
+  { code:'db_slow_query', name:'数据库慢查询检查', cat:'database' },
+  { code:'redis_memory', name:'Redis内存检查', cat:'middleware' },
+  { code:'kafka_lag', name:'Kafka消费延迟', cat:'middleware' },
+  { code:'nginx_status', name:'Nginx状态检查', cat:'middleware' },
+  { code:'ssl_expiry', name:'SSL证书过期检查', cat:'security' },
+  { code:'ping_check', name:'Ping连通性检查', cat:'network' },
+  { code:'dns_resolve', name:'DNS解析检查', cat:'network' },
+  { code:'disk_io', name:'磁盘IO检查', cat:'infrastructure' },
+  { code:'network_bandwidth', name:'网络带宽检查', cat:'infrastructure' },
+  { code:'log_error_check', name:'日志错误检查', cat:'application' },
+  { code:'file_permission', name:'文件权限检查', cat:'security' },
+];
+const OMRPS = [
+  'http://10.0.1.50:8080',
+  'http://10.0.2.50:8080',
+  'http://10.0.3.50:8080',
+  'http://192.168.1.100:8080',
+  'http://192.168.2.100:8080',
+  'http://172.16.1.50:8080',
+  'http://172.16.2.50:8080',
+  'http://10.100.1.50:8080',
+];
+const TARGETS = ['web-server-01','web-server-02','db-master-01','db-slave-01','redis-cluster-01','mq-broker-01','nginx-proxy-01','app-node-01','app-node-02','monitor-01'];
+
+function rand(min,max) { return Math.floor(Math.random()*(max-min+1))+min; }
+function pick(arr) { return arr[rand(0,arr.length-1)]; }
+
+// Generate trend data
+function generateTrendData(days) {
+  const labels = [], counts = [];
+  const d = new Date(2026,5,7); // June 7, 2026
+  for (let i = days-1; i >= 0; i--) {
+    const date = new Date(d); date.setDate(date.getDate() - i);
+    labels.push(date.toISOString().slice(5,10));
+    counts.push(rand(250, 550));
+  }
+  return { labels, counts };
+}
+
+// Generate user ranking
+function generateUserRank(topN) {
+  return USERS.slice(0, topN).map((u,i) => ({
+    ...u,
+    count: rand(1200, 80) - i * 30,
+    codeLines: rand(45000, 2000) - i * 800,
+    favType: pick(TYPES).code,
+    lastAt: `2026-06-0${rand(1,7)} ${rand(8,18)}:${String(rand(0,59)).padStart(2,'0')}`
+  })).sort((a,b) => b.count - a.count);
+}
+
+// Generate type stats
+function generateTypeStats() {
+  return TYPES.map(t => ({
+    ...t,
+    count: rand(800, 30),
+    userCount: rand(50, 5),
+    totalLines: rand(28000, 800),
+  })).sort((a,b) => b.count - a.count);
+}
+
+// Generate recent records
+function generateRecords(n) {
+  const records = [];
+  for (let i=0; i<n; i++) {
+    const user = pick(USERS);
+    const type = pick(TYPES);
+    const d = new Date(2026,5,7);
+    d.setHours(d.getHours() - rand(0, 72));
+    d.setMinutes(rand(0,59));
+    records.push({
+      user, type,
+      target: pick(TARGETS),
+      omrp: pick(OMRPS),
+      responsibility_area: pick(USERS).id,  // 责任田：被巡检目标的负责人
+      codeLines: rand(15, 120),
+      time: d
+    });
+  }
+  records.sort((a,b) => b.time - a.time);
+  return records;
+}
+
+// ============================
+// Chart Instances
+// ============================
+let trendChart, typeDistChart, userRankChart, categoryCoverChart;
+let userFullRankChart, teamBarChart, typeRankChart, categoryPieChart;
+let deptBarChart, pduBarChart, respDistChart, deptPduStackChart;
+let omrpBarChart, omrpTrendChart;
+let currentRange = 30;
+
+function destroyCharts() {
+  [trendChart, typeDistChart, userRankChart, categoryCoverChart,
+   userFullRankChart, teamBarChart, typeRankChart, categoryPieChart,
+   deptBarChart, pduBarChart, respDistChart, deptPduStackChart,
+   omrpBarChart, omrpTrendChart].forEach(c => { if (c) c.destroy(); });
+}
+
+// ============================
+// Render Overview Tab
+// ============================
+function renderOverview(rangeDays) {
+  const trend = generateTrendData(rangeDays);
+  const userRank = generateUserRank(15);
+  const typeStats = generateTypeStats();
+  const records = generateRecords(10);
+
+  // KPI update
+  const totalGen = trend.counts.reduce((a,b)=>a+b,0);
+  document.getElementById('kpiTotal').textContent = totalGen.toLocaleString();
+  document.getElementById('kpiUsers').textContent = rand(140, 170);
+  document.getElementById('kpiLines').textContent = (totalGen * rand(35,42)).toLocaleString();
+  document.getElementById('kpiOmrp').textContent = rand(7, 10);
+  document.getElementById('kpiTypes').textContent = TYPES.length;
+  document.getElementById('kpiToday').textContent = rand(180, 300);
+  document.getElementById('kpiDept').textContent = DEPARTMENTS.length;
+  document.getElementById('kpiPdu').textContent = PDUS.length;
+  document.getElementById('kpiResp').textContent = rand(16, 20);
+
+  // Trend Chart
+  const trendCtx = document.getElementById('chartTrend').getContext('2d');
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(trendCtx, {
+    type: 'bar',
+    data: {
+      labels: trend.labels,
+      datasets: [
+        {
+          type: 'bar',
+          label: '日生成量',
+          data: trend.counts,
+          backgroundColor: 'rgba(59,130,246,0.35)',
+          borderColor: 'rgba(59,130,246,0.6)',
+          borderWidth: 1,
+          borderRadius: 4,
+        },
+        {
+          type: 'line',
+          label: '7日均值',
+          data: movingAvg(trend.counts, 7),
+          borderColor: '#ef4444',
+          backgroundColor: 'transparent',
+          borderWidth: 2,
+          pointRadius: 0,
+          tension: 0.3,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: { legend: { position: 'top', labels: { usePointStyle: true, padding: 20 } } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: false, grid: { color: '#f3f4f6' } }
+      }
+    }
+  });
+
+  // Type Distribution Doughnut
+  const typeDistCtx = document.getElementById('chartTypeDist').getContext('2d');
+  if (typeDistChart) typeDistChart.destroy();
+  const top8 = typeStats.slice(0,8);
+  const colors = ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316','#84cc16'];
+  typeDistChart = new Chart(typeDistCtx, {
+    type: 'doughnut',
+    data: {
+      labels: top8.map(t => t.name),
+      datasets: [{
+        data: top8.map(t => t.count),
+        backgroundColor: colors,
+        borderWidth: 2,
+        borderColor: '#fff',
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { padding: 12, usePointStyle: true, font: { size: 12 } } }
+      }
+    }
+  });
+
+  // User Ranking Bar
+  const userCtx = document.getElementById('chartUserRank').getContext('2d');
+  if (userRankChart) userRankChart.destroy();
+  userRankChart = new Chart(userCtx, {
+    type: 'bar',
+    data: {
+      labels: userRank.map(u => u.name),
+      datasets: [{
+        label: '生成量',
+        data: userRank.map(u => u.count),
+        backgroundColor: userRank.map((_,i) => `rgba(59,130,246,${1 - i*0.05})`),
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: '#f3f4f6' } },
+        y: { grid: { display: false }, ticks: { font: { size: 12 } } }
+      }
+    }
+  });
+
+  // Category Coverage Polar Area
+  const catCtx = document.getElementById('chartCategoryCover').getContext('2d');
+  if (categoryCoverChart) categoryCoverChart.destroy();
+  const catData = { infrastructure:0, application:0, database:0, middleware:0, network:0, security:0 };
+  typeStats.forEach(t => { catData[t.cat] += t.count; });
+  categoryCoverChart = new Chart(catCtx, {
+    type: 'polarArea',
+    data: {
+      labels: ['基础设施','应用','数据库','中间件','网络','安全'],
+      datasets: [{
+        data: Object.values(catData),
+        backgroundColor: ['rgba(59,130,246,0.5)','rgba(16,185,129,0.5)','rgba(245,158,11,0.5)','rgba(139,92,246,0.5)','rgba(6,182,212,0.5)','rgba(239,68,68,0.5)'],
+        borderWidth: 2,
+        borderColor: '#fff',
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { padding: 16 } } }
+    }
+  });
+
+  // Recent table
+  const tbody = document.getElementById('recentTableBody');
+  tbody.innerHTML = records.map(r => `
+    <tr>
+      <td><strong>${r.user.name}</strong> <span style="color:#9ca3af">@${r.user.id}</span></td>
+      <td><span class="badge purple">${r.user.department}</span></td>
+      <td><span class="badge blue">${r.user.pdu}</span></td>
+      <td><span class="badge blue">${r.type.code}</span></td>
+      <td>${r.target}</td>
+      <td><span class="badge orange">${r.responsibility_area}</span></td>
+      <td style="font-family:monospace;font-size:11px;color:#6b7280">${r.omrp.replace('http://','').replace(':8080','')}</td>
+      <td>${r.codeLines}</td>
+      <td style="color:#9ca3af;white-space:nowrap">${timeAgo(r.time)}</td>
+    </tr>
+  `).join('');
+}
+
+// ============================
+// Render Users Tab
+// ============================
+function renderUsers() {
+  const userRank = generateUserRank(20);
+
+  const ctx1 = document.getElementById('chartUserFullRank').getContext('2d');
+  if (userFullRankChart) userFullRankChart.destroy();
+  userFullRankChart = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: userRank.map(u => u.name),
+      datasets: [{
+        label: '生成量',
+        data: userRank.map(u => u.count),
+        backgroundColor: 'rgba(59,130,246,0.6)',
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { font:{size:11} } }, y: { grid:{color:'#f3f4f6'} } }
+    }
+  });
+
+  // Team bar
+  const teamCtx = document.getElementById('chartTeamBar').getContext('2d');
+  if (teamBarChart) teamBarChart.destroy();
+  const teamData = TEAMS.map(t => ({
+    team: t,
+    count: rand(3000, 300),
+    lines: rand(120000, 8000),
+  }));
+  teamBarChart = new Chart(teamCtx, {
+    type: 'bar',
+    data: {
+      labels: TEAMS,
+      datasets: [
+        { label: '生成量', data: teamData.map(t=>t.count), backgroundColor: 'rgba(59,130,246,0.6)', borderRadius: 4 },
+        { label: '代码行数(百行)', data: teamData.map(t=>Math.round(t.lines/100)), backgroundColor: 'rgba(139,92,246,0.6)', borderRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position:'top' } },
+      scales: { y: { grid:{color:'#f3f4f6'} } }
+    }
+  });
+
+  // User table
+  document.getElementById('userRankTableBody').innerHTML = userRank.map((u,i) => `
+    <tr>
+      <td><strong>#${i+1}</strong></td>
+      <td>${u.id}</td>
+      <td>${u.name}</td>
+      <td><span class="badge purple">${u.team}</span></td>
+      <td>${u.department}</td>
+      <td><span class="badge blue">${u.pdu}</span></td>
+      <td><strong>${u.count.toLocaleString()}</strong></td>
+      <td>${u.codeLines.toLocaleString()} 行</td>
+      <td><span class="badge blue">${u.favType}</span></td>
+      <td style="color:#9ca3af">${u.lastAt}</td>
+    </tr>
+  `).join('');
+}
+
+// ============================
+// Render Types Tab
+// ============================
+function renderTypes() {
+  const typeStats = generateTypeStats();
+
+  const ctx1 = document.getElementById('chartTypeRank').getContext('2d');
+  if (typeRankChart) typeRankChart.destroy();
+  typeRankChart = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: typeStats.map(t => t.code),
+      datasets: [{
+        label: '生成次数',
+        data: typeStats.map(t => t.count),
+        backgroundColor: typeStats.map(t => {
+          const cats = { infrastructure: 'rgba(59,130,246,0.6)', application: 'rgba(16,185,129,0.6)', database: 'rgba(245,158,11,0.6)', middleware: 'rgba(139,92,246,0.6)', network: 'rgba(6,182,212,0.6)', security: 'rgba(239,68,68,0.6)' };
+          return cats[t.cat] || 'rgba(156,163,175,0.6)';
+        }),
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid:{color:'#f3f4f6'} }, y: { ticks:{font:{size:11}} } }
+    }
+  });
+
+  // Category pie
+  const ctx2 = document.getElementById('chartCategoryPie').getContext('2d');
+  if (categoryPieChart) categoryPieChart.destroy();
+  const catAgg = {};
+  typeStats.forEach(t => { catAgg[t.cat] = (catAgg[t.cat]||0) + t.count; });
+  categoryPieChart = new Chart(ctx2, {
+    type: 'pie',
+    data: {
+      labels: Object.keys(catAgg),
+      datasets: [{ data: Object.values(catAgg), backgroundColor: ['#3b82f6','#10b981','#f59e0b','#8b5cf6','#06b6d4','#ef4444'] }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position:'bottom', labels:{padding:14} } }
+    }
+  });
+
+  // Type table
+  document.getElementById('typeTableBody').innerHTML = typeStats.map(t => `
+    <tr>
+      <td><span class="badge blue">${t.code}</span></td>
+      <td>${t.name}</td>
+      <td><span class="badge green">${t.cat}</span></td>
+      <td><strong>${t.count.toLocaleString()}</strong></td>
+      <td>${t.userCount}</td>
+      <td>${(t.count/t.userCount).toFixed(1)}</td>
+      <td>${t.totalLines.toLocaleString()} 行</td>
+    </tr>
+  `).join('');
+}
+
+// ============================
+// Render Org Tab
+// ============================
+
+function renderOrg() {
+  const deptStats = DEPARTMENTS.map(d => {
+    const usersInDept = USERS.filter(u => u.department === d);
+    return { name: d, count: rand(3500, 600), users: usersInDept.length, lines: rand(130000, 20000) };
+  }).sort((a,b) => b.count - a.count);
+
+  const pduStats = PDUS.map(p => {
+    const usersInPdu = USERS.filter(u => u.pdu === p);
+    return { name: p, count: rand(3000, 400), users: usersInPdu.length, lines: rand(110000, 15000) };
+  }).sort((a,b) => b.count - a.count);
+
+  const respStats = USERS.slice(0,12).map(u => ({
+    name: u.name,
+    id: u.id,
+    dept: u.department,
+    pdu: u.pdu,
+    count: rand(600, 30),
+    types: rand(10, 2),
+    lines: rand(22000, 800),
+    lastActive: `2026-06-0${rand(1,7)}`
+  })).sort((a,b) => b.count - a.count);
+
+  // Department bar
+  const ctx1 = document.getElementById('chartDeptBar').getContext('2d');
+  if (deptBarChart) deptBarChart.destroy();
+  deptBarChart = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: deptStats.map(d => d.name),
+      datasets: [
+        { label: '生成量', data: deptStats.map(d=>d.count), backgroundColor: 'rgba(59,130,246,0.6)', borderRadius: 6 },
+        { label: '代码行数(百行)', data: deptStats.map(d=>Math.round(d.lines/100)), backgroundColor: 'rgba(139,92,246,0.6)', borderRadius: 6 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position:'top' } },
+      scales: { y: { grid:{color:'#f3f4f6'} } }
+    }
+  });
+
+  // PDU bar
+  const ctx2 = document.getElementById('chartPduBar').getContext('2d');
+  if (pduBarChart) pduBarChart.destroy();
+  pduBarChart = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: pduStats.map(p => p.name),
+      datasets: [
+        { label: '生成量', data: pduStats.map(p=>p.count), backgroundColor: 'rgba(16,185,129,0.6)', borderRadius: 6 },
+        { label: '代码行数(百行)', data: pduStats.map(p=>Math.round(p.lines/100)), backgroundColor: 'rgba(245,158,11,0.6)', borderRadius: 6 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position:'top' } },
+      scales: { y: { grid:{color:'#f3f4f6'} } }
+    }
+  });
+
+  // Responsibility distribution - doughnut
+  const ctx3 = document.getElementById('chartRespDist').getContext('2d');
+  if (respDistChart) respDistChart.destroy();
+  respDistChart = new Chart(ctx3, {
+    type: 'doughnut',
+    data: {
+      labels: respStats.slice(0,10).map(r => r.name),
+      datasets: [{ data: respStats.slice(0,10).map(r=>r.count), backgroundColor: [
+        '#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316','#84cc16','#ec4899','#6366f1'
+      ], borderWidth:2, borderColor:'#fff' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position:'right', labels:{padding:10,font:{size:11}} } }
+    }
+  });
+
+  // Department × PDU stack
+  const ctx4 = document.getElementById('chartDeptPduStack').getContext('2d');
+  if (deptPduStackChart) deptPduStackChart.destroy();
+  deptPduStackChart = new Chart(ctx4, {
+    type: 'bar',
+    data: {
+      labels: DEPARTMENTS,
+      datasets: PDUS.map((p,i) => ({
+        label: p,
+        data: DEPARTMENTS.map(d => rand(800, 50)),
+        backgroundColor: ['rgba(59,130,246,0.6)','rgba(16,185,129,0.6)','rgba(245,158,11,0.6)','rgba(139,92,246,0.6)'][i],
+      }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position:'top' } },
+      scales: { x: { stacked:true }, y: { stacked:true, grid:{color:'#f3f4f6'} } }
+    }
+  });
+
+  // Responsibility table
+  document.getElementById('respTableBody').innerHTML = respStats.map(r => `
+    <tr>
+      <td><strong>${r.name}</strong> <span style="color:#9ca3af">@${r.id}</span></td>
+      <td>${r.dept}</td>
+      <td><span class="badge blue">${r.pdu}</span></td>
+      <td><strong>${r.count}</strong></td>
+      <td>${r.types} 种</td>
+      <td>${r.lines.toLocaleString()} 行</td>
+      <td>${r.lastActive}</td>
+    </tr>
+  `).join('');
+}
+
+// Render OMRP Tab
+// ============================
+function renderOmrp() {
+  const omrpStats = OMRPS.map(o => ({
+    address: o,
+    count: rand(2200, 200),
+    lines: rand(80000, 6000),
+    users: rand(30, 5),
+    favType: pick(TYPES).code,
+    lastActive: `2026-06-0${rand(1,7)}`,
+  })).sort((a,b) => b.count - a.count);
+
+  const ctx1 = document.getElementById('chartOmrpBar').getContext('2d');
+  if (omrpBarChart) omrpBarChart.destroy();
+  omrpBarChart = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: omrpStats.map(o => o.address.replace('http://','')),
+      datasets: [
+        { label: '生成量', data: omrpStats.map(o=>o.count), backgroundColor: 'rgba(59,130,246,0.6)', borderRadius: 4 },
+        { label: '代码行数(十行)', data: omrpStats.map(o=>Math.round(o.lines/10)), backgroundColor: 'rgba(139,92,246,0.6)', borderRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position:'top' } },
+      scales: { x: { ticks:{font:{size:10}} }, y: { grid:{color:'#f3f4f6'} } }
+    }
+  });
+
+  // OMRP trend (simplified)
+  const ctx2 = document.getElementById('chartOmrpTrend').getContext('2d');
+  if (omrpTrendChart) omrpTrendChart.destroy();
+  const omrpTop3 = omrpStats.slice(0,3);
+  const dates = [];
+  const d = new Date(2026,5,7);
+  for (let i=13; i>=0; i--) { const dt = new Date(d); dt.setDate(dt.getDate()-i); dates.push(dt.toISOString().slice(5,10)); }
+  omrpTrendChart = new Chart(ctx2, {
+    type: 'line',
+    data: {
+      labels: dates,
+      datasets: omrpTop3.map((o,i) => ({
+        label: o.address.replace('http://','').replace(':8080',''),
+        data: dates.map(() => rand(200,30)),
+        borderColor: ['#3b82f6','#ef4444','#10b981'][i],
+        backgroundColor: 'transparent',
+        tension: 0.3,
+        pointRadius: 1,
+      }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position:'top' } },
+      scales: { y: { grid:{color:'#f3f4f6'} } }
+    }
+  });
+
+  // OMRP table
+  document.getElementById('omrpTableBody').innerHTML = omrpStats.map(o => `
+    <tr>
+      <td style="font-family:monospace;font-size:12px">${o.address}</td>
+      <td><strong>${o.count.toLocaleString()}</strong></td>
+      <td>${o.lines.toLocaleString()} 行</td>
+      <td>${(o.lines/o.count).toFixed(1)} 行</td>
+      <td>${o.users}</td>
+      <td><span class="badge blue">${o.favType}</span></td>
+      <td>${o.lastActive}</td>
+    </tr>
+  `).join('');
+}
+
+// ============================
+// Render Detail Tab
+// ============================
+let allRecords = [];
+let detailPage = 1;
+const PAGE_SIZE = 15;
+
+function renderDetail() {
+  allRecords = generateRecords(150);
+
+  // Populate filters
+  const userSelect = document.getElementById('filterUser');
+  userSelect.innerHTML = '<option value="">全部用户</option>' + USERS.map(u => `<option>${u.id}</option>`).join('');
+  const deptSelect = document.getElementById('filterDepartment');
+  deptSelect.innerHTML = '<option value="">全部部门</option>' + DEPARTMENTS.map(d => `<option>${d}</option>`).join('');
+  const pduSelect = document.getElementById('filterPdu');
+  pduSelect.innerHTML = '<option value="">全部PDU</option>' + PDUS.map(p => `<option>${p}</option>`).join('');
+  const typeSelect = document.getElementById('filterType');
+  typeSelect.innerHTML = '<option value="">全部类型</option>' + TYPES.map(t => `<option>${t.code}</option>`).join('');
+  const omrpSelect = document.getElementById('filterOmrp');
+  omrpSelect.innerHTML = '<option value="">全部 OMRP</option>' + OMRPS.map(o => `<option>${o}</option>`).join('');
+  const respSelect = document.getElementById('filterResponsibility');
+  respSelect.innerHTML = '<option value="">全部责任田</option>' + USERS.map(u => `<option>${u.id}</option>`).join('');
+
+  applyFilter();
+}
+
+function applyFilter() {
+  const user = document.getElementById('filterUser').value;
+  const department = document.getElementById('filterDepartment').value;
+  const pdu = document.getElementById('filterPdu').value;
+  const type = document.getElementById('filterType').value;
+  const category = document.getElementById('filterCategory').value;
+  const omrp = document.getElementById('filterOmrp').value;
+  const responsibility = document.getElementById('filterResponsibility').value;
+  const start = document.getElementById('filterStart').value;
+  const end = document.getElementById('filterEnd').value;
+
+  let filtered = allRecords;
+  if (user) filtered = filtered.filter(r => r.user.id === user);
+  if (department) filtered = filtered.filter(r => r.user.department === department);
+  if (pdu) filtered = filtered.filter(r => r.user.pdu === pdu);
+  if (type) filtered = filtered.filter(r => r.type.code === type);
+  if (category) filtered = filtered.filter(r => r.type.cat === category);
+  if (omrp) filtered = filtered.filter(r => r.omrp === omrp);
+  if (responsibility) filtered = filtered.filter(r => r.responsibility_area === responsibility);
+  if (start) filtered = filtered.filter(r => r.time >= new Date(start));
+  if (end) {
+    const endDate = new Date(end); endDate.setDate(endDate.getDate()+1);
+    filtered = filtered.filter(r => r.time < endDate);
+  }
+
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+  detailPage = Math.min(detailPage, Math.max(1, totalPages));
+  const page = filtered.slice((detailPage-1)*PAGE_SIZE, detailPage*PAGE_SIZE);
+
+  document.getElementById('detailTableBody').innerHTML = page.map((r,i) => `
+    <tr>
+      <td>${(detailPage-1)*PAGE_SIZE + i + 1}</td>
+      <td>${r.user.name} <span style="color:#9ca3af">@${r.user.id}</span></td>
+      <td><span class="badge purple">${r.user.department}</span></td>
+      <td><span class="badge blue">${r.user.pdu}</span></td>
+      <td><span class="badge blue">${r.type.code}</span></td>
+      <td>${r.target}</td>
+      <td><span class="badge orange">${r.responsibility_area}</span></td>
+      <td style="font-family:monospace;font-size:11px;color:#6b7280">${r.omrp.replace('http://','').replace(':8080','')}</td>
+      <td>${r.codeLines}</td>
+      <td style="white-space:nowrap">${r.time.toISOString().slice(0,16).replace('T',' ')}</td>
+      <td><span style="color:var(--primary);cursor:pointer;font-size:12px">查看代码</span></td>
+    </tr>
+  `).join('');
+
+  // Pagination
+  const pagDiv = document.getElementById('detailPagination');
+  let pagHTML = `<span>共 ${filtered.length} 条，第 ${detailPage}/${totalPages} 页</span>`;
+  pagHTML += `<button ${detailPage<=1?'disabled':''} onclick="detailPage=1;applyFilter()">首页</button>`;
+  pagHTML += `<button ${detailPage<=1?'disabled':''} onclick="detailPage--;applyFilter()">上一页</button>`;
+  for (let p = Math.max(1,detailPage-2); p <= Math.min(totalPages,detailPage+2); p++) {
+    pagHTML += `<button class="${p===detailPage?'active':''}" onclick="detailPage=${p};applyFilter()">${p}</button>`;
+  }
+  pagHTML += `<button ${detailPage>=totalPages?'disabled':''} onclick="detailPage++;applyFilter()">下一页</button>`;
+  pagHTML += `<button ${detailPage>=totalPages?'disabled':''} onclick="detailPage=${totalPages};applyFilter()">末页</button>`;
+  pagDiv.innerHTML = pagHTML;
+}
+
+function exportCSV() {
+  const rows = [['用户ID','用户姓名','部门','PDU','巡检类型','巡检目标','责任田','OMRP地址','分类','代码行数','生成时间']];
+  allRecords.forEach(r => {
+    rows.push([r.user.id, r.user.name, r.user.department, r.user.pdu, r.type.code, r.target, r.responsibility_area, r.omrp, r.type.cat, r.codeLines, r.time.toISOString()]);
+  });
+  const csv = rows.map(r => r.map(c => '"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob = new Blob(['﻿'+csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='巡检统计明细.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ============================
+// Helpers
+// ============================
+function movingAvg(arr, window) {
+  const result = [];
+  for (let i=0; i<arr.length; i++) {
+    const start = Math.max(0, i-window+1);
+    const slice = arr.slice(start, i+1);
+    result.push(Math.round(slice.reduce((a,b)=>a+b,0) / slice.length));
+  }
+  return result;
+}
+
+function timeAgo(date) {
+  const mins = Math.floor((new Date() - date) / 60000);
+  if (mins < 1) return '刚刚';
+  if (mins < 60) return `${mins} 分钟前`;
+  const hours = Math.floor(mins/60);
+  if (hours < 24) return `${hours} 小时前`;
+  return `${Math.floor(hours/24)} 天前`;
+}
+
+// ============================
+// Tab Switching
+// ============================
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+  document.getElementById(`tab-${tabName}`).classList.add('active');
+
+  destroyCharts();
+  if (tabName === 'overview') renderOverview(currentRange);
+  else if (tabName === 'users') renderUsers();
+  else if (tabName === 'types') renderTypes();
+  else if (tabName === 'org') renderOrg();
+  else if (tabName === 'omrp') renderOmrp();
+  else if (tabName === 'detail') renderDetail();
+}
+
+// ============================
+// Init
+// ============================
+document.getElementById('tabs').addEventListener('click', function(e) {
+  if (e.target.classList.contains('tab-btn')) {
+    switchTab(e.target.dataset.tab);
+  }
+});
+
+document.getElementById('timeRange').addEventListener('click', function(e) {
+  if (e.target.tagName === 'BUTTON') {
+    document.querySelectorAll('#timeRange button').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    currentRange = parseInt(e.target.dataset.range);
+    destroyCharts();
+    renderOverview(currentRange);
+  }
+});
+
+renderOverview(currentRange);
+</script>
+</body>
+</html>

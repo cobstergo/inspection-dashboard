@@ -5,10 +5,11 @@ import org.apache.ibatis.annotations.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 
 /**
  * 巡检生成记录 Mapper (MyBatis)。
+ * 聚合查询统一返回 List<Map<String,Object>>，通过列别名访问。
  */
 @Mapper
 public interface InspectGenerationRecordMapper {
@@ -57,64 +58,61 @@ public interface InspectGenerationRecordMapper {
     @Select("SELECT COUNT(*) > 0 FROM inspect_generation_records WHERE request_id = #{requestId}")
     boolean existsByRequestId(String requestId);
 
-    // ---- 统计查询 ----
+    // ---- 统计查询 (全部返回 List<Map<String,Object>>) ----
 
-    /** 时间范围内的总生成量和代码行数 */
-    @Select("SELECT COUNT(*), COALESCE(SUM(code_lines), 0) FROM inspect_generation_records " +
-            "WHERE generated_at BETWEEN #{start} AND #{end}")
-    List<Object[]> totalStats(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    @Select("SELECT COUNT(*) AS cnt, COALESCE(SUM(code_lines), 0) AS total_lines " +
+            "FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end}")
+    List<Map<String, Object>> totalStats(@Param("start") String start, @Param("end") String end);
 
-    /** 各分类统计 */
-    @Select("SELECT category, COUNT(*) FROM inspect_generation_records " +
+    @Select("SELECT category, COUNT(*) AS cnt FROM inspect_generation_records " +
             "WHERE generated_at BETWEEN #{start} AND #{end} GROUP BY category")
-    List<Object[]> countByCategory(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    List<Map<String, Object>> countByCategory(@Param("start") String start, @Param("end") String end);
 
-    /** 按用户统计排名 */
-    @Select("SELECT user_id, user_name, team, COUNT(*), MAX(generated_at) FROM inspect_generation_records " +
-            "WHERE generated_at BETWEEN #{start} AND #{end} GROUP BY user_id, user_name, team ORDER BY COUNT(*) DESC")
-    List<Object[]> rankingByUser(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    @Select("SELECT user_id, user_name, team, COUNT(*) AS cnt, MAX(generated_at) AS last_at " +
+            "FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end} " +
+            "GROUP BY user_id, user_name, team ORDER BY cnt DESC")
+    List<Map<String, Object>> rankingByUser(@Param("start") String start, @Param("end") String end);
 
-    /** 按类型统计 */
-    @Select("SELECT inspect_type, category, COUNT(*), COUNT(DISTINCT user_id) FROM inspect_generation_records " +
-            "WHERE generated_at BETWEEN #{start} AND #{end} GROUP BY inspect_type, category ORDER BY COUNT(*) DESC")
-    List<Object[]> statsByType(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    @Select("SELECT inspect_type, category, COUNT(*) AS cnt, COUNT(DISTINCT user_id) AS user_cnt " +
+            "FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end} " +
+            "GROUP BY inspect_type, category ORDER BY cnt DESC")
+    List<Map<String, Object>> statsByType(@Param("start") String start, @Param("end") String end);
 
-    /** 按 OMRP 统计 */
-    @Select("SELECT omrp_address, COUNT(*), COALESCE(SUM(code_lines), 0), " +
-            "COUNT(DISTINCT user_id), MAX(generated_at) FROM inspect_generation_records " +
-            "WHERE generated_at BETWEEN #{start} AND #{end} GROUP BY omrp_address ORDER BY COUNT(*) DESC")
-    List<Object[]> statsByOmrp(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    @Select("SELECT omrp_address, COUNT(*) AS cnt, COALESCE(SUM(code_lines), 0) AS total_lines, " +
+            "COUNT(DISTINCT user_id) AS user_cnt, MAX(generated_at) AS last_at " +
+            "FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end} " +
+            "GROUP BY omrp_address ORDER BY cnt DESC")
+    List<Map<String, Object>> statsByOmrp(@Param("start") String start, @Param("end") String end);
 
-    /** 按部门统计 */
-    @Select("SELECT department, COUNT(*), COALESCE(SUM(code_lines), 0), " +
-            "COUNT(DISTINCT user_id), MAX(generated_at) FROM inspect_generation_records " +
-            "WHERE generated_at BETWEEN #{start} AND #{end} GROUP BY department ORDER BY COUNT(*) DESC")
-    List<Object[]> statsByDepartment(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    @Select("SELECT department AS name, COUNT(*) AS cnt, COALESCE(SUM(code_lines), 0) AS total_lines, " +
+            "COUNT(DISTINCT user_id) AS user_cnt, MAX(generated_at) AS last_at " +
+            "FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end} " +
+            "GROUP BY department ORDER BY cnt DESC")
+    List<Map<String, Object>> statsByDepartment(@Param("start") String start, @Param("end") String end);
 
-    /** 按 PDU 统计 */
-    @Select("SELECT pdu, COUNT(*), COALESCE(SUM(code_lines), 0), " +
-            "COUNT(DISTINCT user_id), MAX(generated_at) FROM inspect_generation_records " +
-            "WHERE generated_at BETWEEN #{start} AND #{end} GROUP BY pdu ORDER BY COUNT(*) DESC")
-    List<Object[]> statsByPdu(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    @Select("SELECT pdu AS name, COUNT(*) AS cnt, COALESCE(SUM(code_lines), 0) AS total_lines, " +
+            "COUNT(DISTINCT user_id) AS user_cnt, MAX(generated_at) AS last_at " +
+            "FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end} " +
+            "GROUP BY pdu ORDER BY cnt DESC")
+    List<Map<String, Object>> statsByPdu(@Param("start") String start, @Param("end") String end);
 
-    /** 按责任田统计 */
-    @Select("SELECT responsibility_area, COUNT(*), COALESCE(SUM(code_lines), 0), " +
-            "COUNT(DISTINCT user_id), MAX(generated_at) FROM inspect_generation_records " +
-            "WHERE generated_at BETWEEN #{start} AND #{end} GROUP BY responsibility_area ORDER BY COUNT(*) DESC")
-    List<Object[]> statsByResponsibility(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    @Select("SELECT responsibility_area AS name, COUNT(*) AS cnt, COALESCE(SUM(code_lines), 0) AS total_lines, " +
+            "COUNT(DISTINCT user_id) AS user_cnt, MAX(generated_at) AS last_at " +
+            "FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end} " +
+            "GROUP BY responsibility_area ORDER BY cnt DESC")
+    List<Map<String, Object>> statsByResponsibility(@Param("start") String start, @Param("end") String end);
 
-    /** 按团队统计 */
-    @Select("SELECT team, COUNT(*), COALESCE(SUM(code_lines), 0), " +
-            "COUNT(DISTINCT user_id), MAX(generated_at) FROM inspect_generation_records " +
-            "WHERE generated_at BETWEEN #{start} AND #{end} GROUP BY team ORDER BY COUNT(*) DESC")
-    List<Object[]> statsByTeam(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    @Select("SELECT team AS name, COUNT(*) AS cnt, COALESCE(SUM(code_lines), 0) AS total_lines, " +
+            "COUNT(DISTINCT user_id) AS user_cnt, MAX(generated_at) AS last_at " +
+            "FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end} " +
+            "GROUP BY team ORDER BY cnt DESC")
+    List<Map<String, Object>> statsByTeam(@Param("start") String start, @Param("end") String end);
 
-    /** 趋势查询 */
-    @Select("SELECT DATE(generated_at), COUNT(*), COUNT(DISTINCT user_id) FROM inspect_generation_records " +
-            "WHERE generated_at BETWEEN #{start} AND #{end} GROUP BY DATE(generated_at) ORDER BY DATE(generated_at)")
-    List<Object[]> trendByDay(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    @Select("SELECT DATE(generated_at) AS dt, COUNT(*) AS cnt, COUNT(DISTINCT user_id) AS user_cnt " +
+            "FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end} " +
+            "GROUP BY dt ORDER BY dt")
+    List<Map<String, Object>> trendByDay(@Param("start") String start, @Param("end") String end);
 
-    /** 明细查询（动态条件） */
     @Select("<script>" +
             "SELECT * FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end} " +
             "<if test='userId != null'> AND user_id = #{userId}</if>" +
@@ -123,32 +121,31 @@ public interface InspectGenerationRecordMapper {
             "<if test='team != null'> AND team = #{team}</if>" +
             " ORDER BY generated_at DESC" +
             "</script>")
-    List<InspectGenerationRecord> detailQuery(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end,
+    List<InspectGenerationRecord> detailQuery(@Param("start") String start, @Param("end") String end,
                                @Param("userId") String userId, @Param("type") String type,
                                @Param("category") String category, @Param("team") String team);
 
-    /** 活跃用户数 */
-    @Select("SELECT COUNT(DISTINCT user_id) FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end}")
-    long countDistinctUsers(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    @Select("SELECT COUNT(DISTINCT user_id) AS cnt FROM inspect_generation_records " +
+            "WHERE generated_at BETWEEN #{start} AND #{end}")
+    Long countDistinctUsers(@Param("start") String start, @Param("end") String end);
 
-    /** 活跃团队数 */
-    @Select("SELECT COUNT(DISTINCT team) FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end}")
-    long countDistinctTeams(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    @Select("SELECT COUNT(DISTINCT team) AS cnt FROM inspect_generation_records " +
+            "WHERE generated_at BETWEEN #{start} AND #{end}")
+    Long countDistinctTeams(@Param("start") String start, @Param("end") String end);
 
-    /** 活跃部门数 */
-    @Select("SELECT COUNT(DISTINCT department) FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end}")
-    long countDistinctDepartments(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    @Select("SELECT COUNT(DISTINCT department) AS cnt FROM inspect_generation_records " +
+            "WHERE generated_at BETWEEN #{start} AND #{end}")
+    Long countDistinctDepartments(@Param("start") String start, @Param("end") String end);
 
-    /** 活跃 PDU 数 */
-    @Select("SELECT COUNT(DISTINCT pdu) FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end}")
-    long countDistinctPdus(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    @Select("SELECT COUNT(DISTINCT pdu) AS cnt FROM inspect_generation_records " +
+            "WHERE generated_at BETWEEN #{start} AND #{end}")
+    Long countDistinctPdus(@Param("start") String start, @Param("end") String end);
 
-    /** 活跃 OMRP 实例数 */
-    @Select("SELECT COUNT(DISTINCT omrp_address) FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end}")
-    long countDistinctOmrp(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+    @Select("SELECT COUNT(DISTINCT omrp_address) AS cnt FROM inspect_generation_records " +
+            "WHERE generated_at BETWEEN #{start} AND #{end}")
+    Long countDistinctOmrp(@Param("start") String start, @Param("end") String end);
 
-    /** 用户最常用巡检类型 */
-    @Select("SELECT inspect_type, COUNT(*) FROM inspect_generation_records " +
-            "WHERE user_id = #{userId} GROUP BY inspect_type ORDER BY COUNT(*) DESC")
-    List<Object[]> favoriteTypeByUser(@Param("userId") String userId);
+    @Select("SELECT inspect_type, COUNT(*) AS cnt FROM inspect_generation_records " +
+            "WHERE user_id = #{userId} GROUP BY inspect_type ORDER BY cnt DESC")
+    List<Map<String, Object>> favoriteTypeByUser(@Param("userId") String userId);
 }

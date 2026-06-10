@@ -155,7 +155,7 @@
 
 <h4>4.3.7 技术实现建议</h4>
 
-<div class="table-wrap"><table><tr><th>组件</th><th>推荐方案</th></tr><tr><td>**前端框架**</td><td>Vue 3 + TypeScript 或 React 18 + TypeScript</td></tr><tr><td>**UI 组件库**</td><td>Ant Design Vue / Element Plus (Vue) 或 Ant Design / MUI (React)</td></tr><tr><td>**图表库**</td><td>ECharts 5 或 Chart.js 4</td></tr><tr><td>**状态管理**</td><td>Pinia (Vue) 或 Zustand (React)</td></tr><tr><td>**路由**</td><td>Vue Router / React Router</td></tr><tr><td>**HTTP 客户端**</td><td>Axios (带拦截器统一处理认证和错误)</td></tr><tr><td>**日期处理**</td><td>dayjs</td></tr><tr><td>**表格组件**</td><td>AG Grid Community 或 VXE Table (高性能大数据表格)</td></tr></table></div>
+<div class="table-wrap"><table><tr><th>组件</th><th>推荐方案</th></tr><tr><td>**前端框架**</td><td>Vue 3 + TypeScript 或 React 18 + TypeScript</td></tr><tr><td>**UI 组件库**</td><td>Ant Design Vue / Element Plus (Vue) 或 Ant Design / MUI (React)</td></tr><tr><td>**图表库**</td><td>ECharts 5 或 Chart.js 4</td></tr><tr><td>**状态管理**</td><td>Pinia (Vue) 或 Zustand (React)</td></tr><tr><td>**路由**</td><td>Vue Router / React Router</td></tr><tr><td>**HTTP 客户端**</td><td>Axios (带拦截器统一处理（无需认证）和错误)</td></tr><tr><td>**日期处理**</td><td>dayjs</td></tr><tr><td>**表格组件**</td><td>AG Grid Community 或 VXE Table (高性能大数据表格)</td></tr></table></div>
 
 <h4>4.3.8 Demo 样例说明</h4>
 
@@ -318,7 +318,7 @@
 
 <h4>错误码体系</h4>
 
-<div class="table-wrap"><table><tr><th>错误码</th><th>含义</th><th>触发条件</th><th>HTTP 状态码</th></tr><tr><td>0</td><td>成功</td><td>—</td><td>200</td></tr><tr><td>1001</td><td>缺少必填参数</td><td>@Valid 校验失败 / X-Request-ID 缺失</td><td>400</td></tr><tr><td>1002</td><td>认证失败</td><td>Token 无效/过期/签名错误</td><td>401</td></tr><tr><td>1003</td><td>客户端未注册</td><td>ClientRepository 未找到 clientId</td><td>401</td></tr><tr><td>1004</td><td>请求已重复（幂等）</td><td>IdempotencyCache 命中 / uk_request_id 冲突</td><td>200</td></tr><tr><td>2001</td><td>巡检类型不合法</td><td>TypeDictCache 未命中</td><td>400</td></tr><tr><td>5000</td><td>服务端内部错误</td><td>未捕获异常</td><td>500</td></tr></table></div>
+<div class="table-wrap"><table><tr><th>错误码</th><th>含义</th><th>触发条件</th><th>HTTP 状态码</th></tr><tr><td>0</td><td>成功</td><td>—</td><td>200</td></tr><tr><td>1001</td><td>缺少必填参数</td><td>@Valid 校验失败 / X-Request-ID 缺失</td><td>400</td></tr><tr><td>1002</td><td>（无需认证）失败</td><td>Token 无效/过期/签名错误</td><td>401</td></tr><tr><td>1003</td><td>客户端未注册</td><td>ClientRepository 未找到 clientId</td><td>401</td></tr><tr><td>1004</td><td>请求已重复（幂等）</td><td>IdempotencyCache 命中 / uk_request_id 冲突</td><td>200</td></tr><tr><td>2001</td><td>巡检类型不合法</td><td>TypeDictCache 未命中</td><td>400</td></tr><tr><td>5000</td><td>服务端内部错误</td><td>未捕获异常</td><td>500</td></tr></table></div>
 
 <h4>缓存设计要点</h4>
 
@@ -525,7 +525,7 @@
 
   <rect x="70" y="248" width="350" height="48" rx="6" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
   <text x="245" y="266" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">InspectReportService</text>
-  <text x="245" y="284" text-anchor="middle" font-size="9" fill="#6b7280">认证 → 限流 → 类型校验 → 幂等去重 → DB写入</text>
+  <text x="245" y="284" text-anchor="middle" font-size="9" fill="#6b7280">（无需认证） → 限流 → 类型校验 → 幂等去重 → DB写入</text>
 
   <rect x="450" y="248" width="380" height="48" rx="6" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
   <text x="640" y="266" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">StatsService (12 个统计查询)</text>
@@ -693,7 +693,7 @@
 
 <div class="table-wrap"><table><tr><th>组件</th><th>线程模型</th><th>说明</th></tr><tr><td>**Nginx**</td><td>多进程 (worker×4)</td><td>单线程事件驱动，TLS 终结 + 反向代理</td></tr><tr><td>**Spring Boot**</td><td>Tomcat 线程池 (200)</td><td>请求同步处理，Controller → Service</td></tr><tr><td>**TTLLRUCache**</td><td>ReentrantLock 互斥</td><td>写串行化，读加锁</td></tr><tr><td>**RateLimiter**</td><td>ConcurrentLinkedDeque</td><td>无锁 CAS 操作</td></tr><tr><td>**TypeDictCache**</td><td>volatile + 双重检查锁</td><td>读无锁快速路径</td></tr><tr><td>**@Scheduled**</td><td>单线程 Executor</td><td>缓存清理 5min + 字典刷新 10min</td></tr><tr><td>**地端 CLI**</td><td>单进程单线程</td><td>同步上报，失败降级离线队列</td></tr><tr><td>**SQLite**</td><td>多进程 + MVCC</td><td>读写不互斥，HikariCP 连接池复用</td></tr></table></div>
 
-<div class="table-wrap"><table><tr><th>指标</th><th>设计值</th><th>瓶颈与应对</th></tr><tr><td>上报 QPS</td><td>500+/s/节点</td><td>缓存吸收认证和幂等的 DB 查询</td></tr><tr><td>统计查询</td><td>100+/s/节点</td><td>StatsQueryCache 1min TTL</td></tr><tr><td>单节点内存</td><td>~64 MB (缓存) + JVM</td><td>IdempotencyCache 50万条≈60MB</td></tr><tr><td>水平扩展</td><td>线性 (无状态)</td><td>限流变为 N×100次/min</td></tr></table></div>
+<div class="table-wrap"><table><tr><th>指标</th><th>设计值</th><th>瓶颈与应对</th></tr><tr><td>上报 QPS</td><td>500+/s/节点</td><td>缓存吸收（无需认证）和幂等的 DB 查询</td></tr><tr><td>统计查询</td><td>100+/s/节点</td><td>StatsQueryCache 1min TTL</td></tr><tr><td>单节点内存</td><td>~64 MB (缓存) + JVM</td><td>IdempotencyCache 50万条≈60MB</td></tr><tr><td>水平扩展</td><td>线性 (无状态)</td><td>限流变为 N×100次/min</td></tr></table></div>
 
 <hr>
 
@@ -1489,7 +1489,7 @@ inspect-dashboard ──REST JSON──► inspect-stats-cloud ──JDBC──�
   <text x="615" y="198" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">«service» Business Logic</text>
   <rect x="470" y="208" width="140" height="30" rx="3" fill="#fff" stroke="#a7f3d0"/>
   <text x="540" y="220" text-anchor="middle" font-size="7" fill="#065f46">InspectReportService</text>
-  <text x="540" y="233" text-anchor="middle" font-size="6" fill="#94a3b8">认证→限流→校验→幂等→写入</text>
+  <text x="540" y="233" text-anchor="middle" font-size="6" fill="#94a3b8">（无需认证）→限流→校验→幂等→写入</text>
   <rect x="620" y="208" width="140" height="30" rx="3" fill="#fff" stroke="#a7f3d0"/>
   <text x="690" y="220" text-anchor="middle" font-size="7" fill="#065f46">StatsService</text>
   <text x="690" y="233" text-anchor="middle" font-size="6" fill="#94a3b8">12个统计维度聚合查询</text>
@@ -1617,7 +1617,7 @@ inspect-dashboard ──REST JSON──► inspect-stats-cloud ──JDBC──�
 
 <div class="table-wrap"><table><tr><th>方法</th><th>路径</th><th>说明</th><th>调用方</th><th>Controller</th></tr><tr><td>`POST`</td><td>`/api/v1/inspect/report`</td><td>上报巡检项生成记录</td><td>地端 CLI</td><td>InspectReportController</td></tr><tr><td>`POST`</td><td>`/api/v1/inspect/report/batch`</td><td>批量上报（离线补传）</td><td>地端 CLI</td><td>InspectReportController</td></tr><tr><td>`POST`</td><td>`/api/v1/auth/token`</td><td>获取 API Token</td><td>地端 CLI</td><td>AuthController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/summary`</td><td>总体统计概览</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/by-user`</td><td>按用户统计排名</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/by-type`</td><td>按巡检类型统计</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/by-omrp`</td><td>按 OMRP 实例统计</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/by-department`</td><td>按部门统计</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/by-pdu`</td><td>按 PDU 统计</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/by-responsibility`</td><td>按责任田统计</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/by-team`</td><td>按团队统计</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/trend`</td><td>生成趋势</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/detail`</td><td>明细查询（分页）</td><td>前端看板</td><td>StatsController</td></tr></table></div>
 
-<blockquote>共 14 个 REST 接口，由 3 个 Controller 处理。上报接口需要 Bearer Token 认证。</blockquote>
+<blockquote>共 14 个 REST 接口，由 3 个 Controller 处理。上报接口需要 Bearer 免鉴权。</blockquote>
 
 <hr>
 
@@ -1687,7 +1687,7 @@ inspect-dashboard ──REST JSON──► inspect-stats-cloud ──JDBC──�
 
 <p><strong>错误码</strong>:</p>
 
-<div class="table-wrap"><table><tr><th>code</th><th>说明</th></tr><tr><td>0</td><td>成功</td></tr><tr><td>1001</td><td>缺少必填参数</td></tr><tr><td>1002</td><td>认证失败</td></tr><tr><td>1003</td><td>客户端未注册</td></tr><tr><td>1004</td><td>请求已重复（幂等）</td></tr><tr><td>2001</td><td>巡检类型不合法</td></tr><tr><td>5000</td><td>服务端内部错误</td></tr></table></div>
+<div class="table-wrap"><table><tr><th>code</th><th>说明</th></tr><tr><td>0</td><td>成功</td></tr><tr><td>1001</td><td>缺少必填参数</td></tr><tr><td>1002</td><td>（无需认证）失败</td></tr><tr><td>1003</td><td>客户端未注册</td></tr><tr><td>1004</td><td>请求已重复（幂等）</td></tr><tr><td>2001</td><td>巡检类型不合法</td></tr><tr><td>5000</td><td>服务端内部错误</td></tr></table></div>
 
 <hr>
 
@@ -1917,7 +1917,7 @@ inspect-dashboard ──REST JSON──► inspect-stats-cloud ──JDBC──�
 
 <hr>
 
-<h3>5.3 认证与鉴权</h3>
+<h3>5.3 （无需认证）与鉴权</h3>
 
 <p>地端上报时需携带 API Token，通过 <code>Authorization: Bearer <token></code> 头传递。Token 在云端用户管理界面生成，每个地端客户端持有一个唯一 Token。</p>
 
@@ -2163,7 +2163,7 @@ COMMENT ON TABLE stats_daily IS &#x27;日聚合统计表&#x27;;</code></pre>
 │                                                                              │
 │  ⑤ API 网关接收请求                                                          │
 │     - TLS 终止                                                              │
-│     - Token 认证                                                            │
+│     - 免鉴权                                                            │
 │     - 限流检查                                                               │
 │     - 请求日志                                                               │
 │                              │                                               │
@@ -2208,7 +2208,7 @@ COMMENT ON TABLE stats_daily IS &#x27;日聚合统计表&#x27;;</code></pre>
 
 <ul><li>云端 API 仅通过 HTTPS 暴露，TLS 1.2+</li><li>地端 CLI 内置 CA 证书，防止中间人攻击</li></ul>
 
-<h3>9.2 认证鉴权</h3>
+<h3>9.2 （无需认证）鉴权</h3>
 
 <ul><li>每个地端 CLI 持有独立的 API Token</li><li>Token 通过用户管理界面生成，与 client_id 绑定</li><li>Token 支持过期时间和吊销</li><li>不在地端存储原始凭据，仅存储 Token</li></ul>
 
@@ -2255,7 +2255,7 @@ COMMENT ON TABLE stats_daily IS &#x27;日聚合统计表&#x27;;</code></pre>
 
 <h3>技术栈（实际实现）</h3>
 
-<div class="table-wrap"><table><tr><th>组件</th><th>技术选型</th><th>说明</th></tr><tr><td>**云端 API**</td><td>Java 17 + Spring Boot 3.2 + Spring Data JPA</td><td>3 个 Controller，2 个 Service</td></tr><tr><td>**数据库**</td><td>SQLite 3</td><td>5 张表，INTEGER PK AUTOINCREMENT 主键，TEXT 参数列</td></tr><tr><td>**缓存**</td><td>进程内 TTLLRUCache（无中间件）</td><td>5 个缓存组件，线程安全，总内存 &lt; 12MB</td></tr><tr><td>**API 网关**</td><td>Nginx（反向代理 + 静态资源）</td><td>统一入口，可追加 limit_req_zone 限流</td></tr><tr><td>**认证**</td><td>自签 HMAC-SHA256 Token</td><td>TokenProvider + ApiTokenAuthFilter</td></tr><tr><td>**定时任务**</td><td>Spring @Scheduled</td><td>缓存清理（5min）+ 字典刷新（10min）</td></tr><tr><td>**Web 前端**</td><td>React 18 + TypeScript + Ant Design 5 + ECharts 5</td><td>Vite 构建，6 个 Tab 页面</td></tr><tr><td>**地端 CLI**</td><td>Python 3.9+ + Click + Jinja2 + Requests + Pydantic</td><td>6 个内置模板，离线队列支持</td></tr><tr><td>**测试**</td><td>JUnit 5 + Mockito（后端）/ pytest（地端）</td><td>8 个后端测试类 + 1 个地端测试类</td></tr><tr><td>**构建工具**</td><td>Maven（后端）/ Vite（前端）/ pip（地端）</td><td></td></tr></table></div>
+<div class="table-wrap"><table><tr><th>组件</th><th>技术选型</th><th>说明</th></tr><tr><td>**云端 API**</td><td>Java 17 + Spring Boot 3.2 + Spring Data JPA</td><td>3 个 Controller，2 个 Service</td></tr><tr><td>**数据库**</td><td>SQLite 3</td><td>5 张表，INTEGER PK AUTOINCREMENT 主键，TEXT 参数列</td></tr><tr><td>**缓存**</td><td>进程内 TTLLRUCache（无中间件）</td><td>5 个缓存组件，线程安全，总内存 &lt; 12MB</td></tr><tr><td>**API 网关**</td><td>Nginx（反向代理 + 静态资源）</td><td>统一入口，可追加 limit_req_zone 限流</td></tr><tr><td>**（无需认证）**</td><td>自签 HMAC-SHA256 Token</td><td>TokenProvider + ApiTokenAuthFilter</td></tr><tr><td>**定时任务**</td><td>Spring @Scheduled</td><td>缓存清理（5min）+ 字典刷新（10min）</td></tr><tr><td>**Web 前端**</td><td>React 18 + TypeScript + Ant Design 5 + ECharts 5</td><td>Vite 构建，6 个 Tab 页面</td></tr><tr><td>**地端 CLI**</td><td>Python 3.9+ + Click + Jinja2 + Requests + Pydantic</td><td>6 个内置模板，离线队列支持</td></tr><tr><td>**测试**</td><td>JUnit 5 + Mockito（后端）/ pytest（地端）</td><td>8 个后端测试类 + 1 个地端测试类</td></tr><tr><td>**构建工具**</td><td>Maven（后端）/ Vite（前端）/ pip（地端）</td><td></td></tr></table></div>
 
 <h3>关键技术决策</h3>
 
@@ -2269,7 +2269,7 @@ COMMENT ON TABLE stats_daily IS &#x27;日聚合统计表&#x27;;</code></pre>
 
 <p>巡检项客户端数量庞大（可达数百甚至上千个地端节点），大量客户端可能在短时间内集中调用云端上报接口，对云端 API 形成高并发冲击。<strong>为简化部署架构、降低运维复杂度，本系统要求缓存方案不依赖任何外部中间件</strong>（如 Redis、Memcached），所有缓存能力在 API 服务进程内部完成。</p>
 
-<div class="table-wrap"><table><tr><th>设计目标</th><th>说明</th></tr><tr><td>**零中间件依赖**</td><td>全部缓存在进程内存中，API 服务启动即可用，无需额外部署 Redis 等组件</td></tr><tr><td>**减轻 DB 压力**</td><td>认证查询、字典校验等高频读操作走缓存，DB 只承担写入和缓存 miss 时的回源查询</td></tr><tr><td>**高并发限流**</td><td>进程内令牌桶/滑动窗口计数器，替代 Redis 限流方案</td></tr><tr><td>**线程安全**</td><td>多 worker 并发场景下，缓存读写操作保证线程安全</td></tr><tr><td>**内存可控**</td><td>所有缓存设定最大容量上限和 TTL，防止 OOM</td></tr><tr><td>**多实例友好**</td><td>兼容负载均衡后的多实例部署，容许各节点缓存短暂不一致（最终一致）</td></tr></table></div>
+<div class="table-wrap"><table><tr><th>设计目标</th><th>说明</th></tr><tr><td>**零中间件依赖**</td><td>全部缓存在进程内存中，API 服务启动即可用，无需额外部署 Redis 等组件</td></tr><tr><td>**减轻 DB 压力**</td><td>（无需认证）查询、字典校验等高频读操作走缓存，DB 只承担写入和缓存 miss 时的回源查询</td></tr><tr><td>**高并发限流**</td><td>进程内令牌桶/滑动窗口计数器，替代 Redis 限流方案</td></tr><tr><td>**线程安全**</td><td>多 worker 并发场景下，缓存读写操作保证线程安全</td></tr><tr><td>**内存可控**</td><td>所有缓存设定最大容量上限和 TTL，防止 OOM</td></tr><tr><td>**多实例友好**</td><td>兼容负载均衡后的多实例部署，容许各节点缓存短暂不一致（最终一致）</td></tr></table></div>
 
 <h3>11.2 缓存架构总览</h3>
 
@@ -2283,7 +2283,7 @@ COMMENT ON TABLE stats_daily IS &#x27;日聚合统计表&#x27;;</code></pre>
           │                                                           │
           │  ┌─────────────┐ ┌─────────────┐ ┌─────────────────────┐  │
           │  │ AuthCache   │ │ RateLimiter │ │ IdempotencyCache    │  │
-          │  │ (认证缓存)  │ │ (限流计数器)│ │ (幂等去重缓存)      │  │
+          │  │ (（无需认证）缓存)  │ │ (限流计数器)│ │ (幂等去重缓存)      │  │
           │  │ TTL: 5 min  │ │ 滑动窗口    │ │ TTL: 24 h           │  │
           │  │ max: 10,000 │ │ 60s 窗口    │ │ max: 500,000        │  │
           │  └──────┬──────┘ └──────┬──────┘ └──────────┬──────────┘  │
@@ -2310,7 +2310,7 @@ COMMENT ON TABLE stats_daily IS &#x27;日聚合统计表&#x27;;</code></pre>
 
 <h3>11.3 缓存模块详细设计</h3>
 
-<h4>11.3.1 认证缓存 (AuthCache)</h4>
+<h4>11.3.1 （无需认证）缓存 (AuthCache)</h4>
 
 <p><strong>用途</strong>：缓存客户端 Token 校验结果，避免每次请求都查询 <code>clients</code> 表。</p>
 
@@ -2336,7 +2336,7 @@ TTL: 5 分钟
     # 2. 缓存未命中 → 回源 DB
     client = db.query(Client).filter_by(client_id=client_id).first()
     if not client or not verify_token(client.api_token, token):
-        result = AuthResult(valid=False, reason=&quot;认证失败&quot;)
+        result = AuthResult(valid=False, reason=&quot;（无需认证）失败&quot;)
     else:
         result = AuthResult(valid=True, client_name=client.client_name)
     
@@ -2637,7 +2637,7 @@ TTL: 1 分钟 (统计数据的实时性要求不高)
 │     ┌─ 命中 → 直接通过       │
 │     └─ 未命中 → DB 查询 → 写缓存
 └──────────────┬───────────────┘
-               │ (认证通过)
+               │ (（无需认证）通过)
                ▼
 ┌──────────────────────────────┐
 │  ② RateLimiter.is_allowed()  │
@@ -2720,7 +2720,7 @@ TTL: 1 分钟 (统计数据的实时性要求不高)
 
 <p>由于无中间件缓存是进程内的，在负载均衡多实例部署时存在以下特性：</p>
 
-<div class="table-wrap"><table><tr><th>现象</th><th>影响</th><th>结论</th></tr><tr><td>**各节点缓存独立**</td><td>同一客户端的不同请求可能落到不同节点，每个节点各自缓存</td><td>认证缓存的 DB 查询量 ≈ `节点数 × 首次访问量`，影响极小</td></tr><tr><td>**限流非全局精确**</td><td>限流粒度变为&quot;每节点 100次/分钟&quot;</td><td>实际全局限额为 `节点数 × 100`，可接受。如需严格限流，在 Nginx 层追加 `limit_req_zone`</td></tr><tr><td>**幂等缓存的最终一致性**</td><td>`X-Request-ID` 首次落在节点 A，重试落在节点 B → B 不认为重复</td><td>DB 层 `uk_request_id` 唯一约束作为最终兜底，节点 B 会因 DB 写入冲突而检测到重复</td></tr><tr><td>**字典缓存一致**</td><td>管理后台修改巡检类型字典后，各节点各自在 10 min 内刷新</td><td>可接受；紧急时可调用各节点的 `invalidate` 接口主动刷新</td></tr></table></div>
+<div class="table-wrap"><table><tr><th>现象</th><th>影响</th><th>结论</th></tr><tr><td>**各节点缓存独立**</td><td>同一客户端的不同请求可能落到不同节点，每个节点各自缓存</td><td>（无需认证）缓存的 DB 查询量 ≈ `节点数 × 首次访问量`，影响极小</td></tr><tr><td>**限流非全局精确**</td><td>限流粒度变为&quot;每节点 100次/分钟&quot;</td><td>实际全局限额为 `节点数 × 100`，可接受。如需严格限流，在 Nginx 层追加 `limit_req_zone`</td></tr><tr><td>**幂等缓存的最终一致性**</td><td>`X-Request-ID` 首次落在节点 A，重试落在节点 B → B 不认为重复</td><td>DB 层 `uk_request_id` 唯一约束作为最终兜底，节点 B 会因 DB 写入冲突而检测到重复</td></tr><tr><td>**字典缓存一致**</td><td>管理后台修改巡检类型字典后，各节点各自在 10 min 内刷新</td><td>可接受；紧急时可调用各节点的 `invalidate` 接口主动刷新</td></tr></table></div>
 
 <h3>11.7 内存预算</h3>
 

@@ -20,7 +20,6 @@ inspect-stats-cloud/
 ├── src/main/java/com/inspectstats/
 │   ├── InspectStatsApplication.java
 │   ├── config/
-│   │   ├── SecurityConfig.java
 │   │   └── CacheConfig.java
 │   ├── controller/
 │   │   ├── InspectReportController.java
@@ -43,13 +42,10 @@ inspect-stats-cloud/
 │   │   └── ...
 │   ├── cache/
 │   │   ├── TTLLRUCache.java
-│   │   ├── AuthCache.java
 │   │   ├── RateLimiter.java
 │   │   ├── IdempotencyCache.java
 │   │   └── TypeDictCache.java
-│   ├── security/
-│   │   ├── ApiTokenAuthFilter.java
-│   │   └── TokenProvider.java
+
 │   ├── exception/
 │   │   ├── GlobalExceptionHandler.java
 │   │   └── BusinessException.java
@@ -67,5 +63,6 @@ inspect-stats-cloud/
 1. **必须兼容设计文档中的所有 API 接口和数据结构**
 2. **进程内缓存**：不依赖 Redis，自己实现 TTLLRUCache（参考设计文档第10章）
 3. **幂等设计**：基于 X-Request-ID 的去重
-4. **API 版本化**：URL 路径 /api/v1/
-5. **统一响应格式**：{code, message, data}
+4. **无需鉴权**：接口开放访问，通过 IP 限流
+5. **API 版本化**：URL 路径 /api/v1/
+6. **统一响应格式**：{code, message, data}

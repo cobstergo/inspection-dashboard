@@ -19,9 +19,6 @@ mybatis:
   type-aliases-package: com.inspectstats.entity
 
 cache:
-  auth:
-    ttl-seconds: 300
-    max-size: 10000
   rate-limiter:
     window-seconds: 60
     max-requests: 100
@@ -34,11 +31,6 @@ cache:
   stats-query:
     ttl-seconds: 60
     max-size: 5000
-
-auth:
-  token:
-    secret: ${JWT_SECRET:change-me-in-production-min-32-chars}
-    expiration-seconds: 86400
 
 logging:
   level:

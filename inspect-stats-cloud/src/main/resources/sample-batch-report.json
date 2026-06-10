@@ -1,0 +1,80 @@
+{
+  "reports": [
+    {
+      "reporter": {
+        "user_id": "zhang.san",
+        "user_name": "张三",
+        "team": "基础运维组",
+        "department": "平台研发部",
+        "pdu": "PDU-基础平台"
+      },
+      "inspect_item": {
+        "inspect_id": "insp-batch-001",
+        "type": "disk_usage",
+        "target": "web-server-01",
+        "target_friendly_name": "Web服务器01",
+        "category": "infrastructure",
+        "omrp_address": "http://10.0.1.50:8080",
+        "responsibility_area": "zhang.san",
+        "parameters": {"timeout": 30, "retry": 3}
+      },
+      "generation": {
+        "template_name": "disk_usage",
+        "template_version": "1.0.0",
+        "cli_version": "2.1.0",
+        "generated_at": "2026-06-09T18:30:00+08:00",
+        "source_ip": "10.53.68.68",
+        "hostname": "ops-bj-04",
+        "code_lines": 85
+      }
+    },
+    {
+      "reporter": {
+        "user_id": "li.si",
+        "user_name": "李四",
+        "team": "应用运维组",
+        "department": "平台研发部",
+        "pdu": "PDU-基础平台"
+      },
+      "inspect_item": {
+        "inspect_id": "insp-batch-002",
+        "type": "http_status",
+        "target": "nginx-proxy-01",
+        "category": "application",
+        "omrp_address": "http://10.0.2.50:8080",
+        "responsibility_area": "li.si"
+      },
+      "generation": {
+        "generated_at": "2026-06-09T17:15:00+08:00",
+        "source_ip": "10.12.34.56",
+        "hostname": "ops-sh-07",
+        "code_lines": 45
+      }
+    },
+    {
+      "reporter": {
+        "user_id": "zhao.liu",
+        "user_name": "赵六",
+        "team": "DBA团队",
+        "department": "数据平台部",
+        "pdu": "PDU-数据服务"
+      },
+      "inspect_item": {
+        "inspect_id": "insp-batch-003",
+        "type": "db_connection",
+        "target": "db-master-01",
+        "category": "database",
+        "omrp_address": "http://10.0.3.50:8080",
+        "responsibility_area": "zhao.liu",
+        "parameters": {"timeout": 10, "retry": 2, "dsn": "mysql://db-master-01:3306/inspect"}
+      },
+      "generation": {
+        "template_name": "db_connection",
+        "generated_at": "2026-06-09T16:45:00+08:00",
+        "source_ip": "10.77.88.99",
+        "hostname": "ops-gz-12",
+        "code_lines": 110
+      }
+    }
+  ]
+}

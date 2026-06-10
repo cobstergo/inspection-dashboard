@@ -11,6 +11,8 @@ spring:
     init:
       mode: always
       continue-on-error: true
+  jackson:
+    property-naming-strategy: SNAKE_CASE
 
 mybatis:
   configuration:

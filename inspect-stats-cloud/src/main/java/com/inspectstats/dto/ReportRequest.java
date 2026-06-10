@@ -17,14 +17,17 @@ public class ReportRequest {
 
     @Valid
     @NotNull(message = "reporter 不能为空")
+    @JsonProperty("reporter")
     private ReporterInfo reporter;
 
     @Valid
     @NotNull(message = "inspect_item 不能为空")
+    @JsonProperty("inspect_item")
     private InspectItemInfo inspectItem;
 
     @Valid
     @NotNull(message = "generation 不能为空")
+    @JsonProperty("generation")
     private GenerationInfo generation;
 
     @Data

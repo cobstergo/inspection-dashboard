@@ -1,0 +1,28 @@
+{
+  "reporter": {
+    "user_id": "zhang.san",
+    "user_name": "张三",
+    "team": "基础运维组",
+    "department": "平台研发部",
+    "pdu": "PDU-基础平台"
+  },
+  "inspect_item": {
+    "inspect_id": "insp-a1b2c3",
+    "type": "disk_usage",
+    "target": "web-server-01",
+    "target_friendly_name": "Web服务器01",
+    "category": "infrastructure",
+    "omrp_address": "http://10.0.1.50:8080",
+    "responsibility_area": "zhang.san",
+    "parameters": {"timeout": 30, "retry": 3, "threshold": 85}
+  },
+  "generation": {
+    "template_name": "disk_usage",
+    "template_version": "1.0.0",
+    "cli_version": "2.1.0",
+    "generated_at": "2026-06-09T18:30:00+08:00",
+    "source_ip": "10.53.68.68",
+    "hostname": "ops-bj-04",
+    "code_lines": 85
+  }
+}

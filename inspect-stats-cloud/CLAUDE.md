@@ -6,10 +6,11 @@
 ## 技术栈
 - Java 17+
 - Spring Boot 3.x
-- Spring Data JPA
+- MyBatis
 - SQLite3
 - Maven
 - 无中间件缓存（进程内 TTLLRUCache，不依赖 Redis）
+- MyBatis 3.x（SQL 映射框架）
 - SQLite3（嵌入式数据库，零配置）
 
 ## 项目结构
@@ -28,9 +29,10 @@ inspect-stats-cloud/
 │   │   ├── InspectReportService.java
 │   │   ├── StatsService.java
 │   │   └── impl/
-│   ├── repository/
-│   │   ├── InspectGenerationRecordRepository.java
-│   │   └── ClientRepository.java
+│   ├── mapper/
+│   │   ├── InspectGenerationRecordMapper.java
+│   │   ├── ClientMapper.java
+│   │   └── InspectTypeMapper.java
 │   ├── entity/
 │   │   ├── InspectGenerationRecord.java
 │   │   ├── Client.java

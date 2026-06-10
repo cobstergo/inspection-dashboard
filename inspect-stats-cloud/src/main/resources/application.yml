@@ -7,19 +7,16 @@ spring:
   datasource:
     url: jdbc:sqlite:inspect_stats.db
     driver-class-name: org.sqlite.JDBC
-  jpa:
-    hibernate:
-      ddl-auto: update
-    show-sql: false
-    properties:
-      hibernate:
-        dialect: org.hibernate.community.dialect.SQLiteDialect
-        format_sql: true
-    open-in-view: false
   sql:
     init:
       mode: always
       continue-on-error: true
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+  type-aliases-package: com.inspectstats.entity
 
 cache:
   auth:

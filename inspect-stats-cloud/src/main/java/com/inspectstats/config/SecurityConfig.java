@@ -2,7 +2,7 @@ package com.inspectstats.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inspectstats.cache.AuthCache;
-import com.inspectstats.repository.ClientRepository;
+import com.inspectstats.mapper.ClientMapper;
 import com.inspectstats.security.ApiTokenAuthFilter;
 import com.inspectstats.security.TokenProvider;
 import org.springframework.context.annotation.Bean;
@@ -15,7 +15,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 /**
  * Spring Security 配置。
- * <p>禁用默认的 Session/CSRF，使用自定义 {@link ApiTokenAuthFilter}。</p>
  */
 @Configuration
 @EnableWebSecurity
@@ -23,14 +22,14 @@ public class SecurityConfig {
 
     private final TokenProvider tokenProvider;
     private final AuthCache authCache;
-    private final ClientRepository clientRepository;
+    private final ClientMapper clientMapper;
     private final ObjectMapper objectMapper;
 
     public SecurityConfig(TokenProvider tokenProvider, AuthCache authCache,
-                          ClientRepository clientRepository, ObjectMapper objectMapper) {
+                          ClientMapper clientMapper, ObjectMapper objectMapper) {
         this.tokenProvider = tokenProvider;
         this.authCache = authCache;
-        this.clientRepository = clientRepository;
+        this.clientMapper = clientMapper;
         this.objectMapper = objectMapper;
     }
 
@@ -45,7 +44,7 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
             .addFilterBefore(
-                new ApiTokenAuthFilter(tokenProvider, authCache, clientRepository, objectMapper),
+                new ApiTokenAuthFilter(tokenProvider, authCache, clientMapper, objectMapper),
                 UsernamePasswordAuthenticationFilter.class
             );
 

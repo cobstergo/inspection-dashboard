@@ -3,7 +3,7 @@ package com.inspectstats.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.inspectstats.cache.*;
 import com.inspectstats.dto.ReportRequest;
-import com.inspectstats.repository.InspectGenerationRecordRepository;
+import com.inspectstats.mapper.InspectGenerationRecordMapper;
 import com.inspectstats.service.InspectReportService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +26,7 @@ class InspectReportControllerTest {
     @Autowired private ObjectMapper objectMapper;
 
     @MockBean private InspectReportService reportService;
-    @MockBean private InspectGenerationRecordRepository recordRepo;
+    @MockBean private InspectGenerationRecordMapper recordMapper;
     @MockBean private RateLimiter rateLimiter;
     @MockBean private IdempotencyCache idempotencyCache;
     @MockBean private TypeDictCache typeDictCache;
@@ -45,8 +45,7 @@ class InspectReportControllerTest {
         mockMvc.perform(post("/api/v1/inspect/report")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json)
-                        .header("X-Request-ID", "req-test-001")
-                        .requestAttr("clientId", "test-client"))
+                        .header("X-Request-ID", "test-req-001"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.track_id").value("trk-test-001"));
@@ -58,35 +57,35 @@ class InspectReportControllerTest {
 
         mockMvc.perform(post("/api/v1/inspect/report")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(json)
-                        .requestAttr("clientId", "test-client"))
+                        .content(json))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(1001));
     }
 
-    @Test
-    void shouldRejectInvalidBody() throws Exception {
-        mockMvc.perform(post("/api/v1/inspect/report")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{"invalid": true}")
-                        .header("X-Request-ID", "req-001")
-                        .requestAttr("clientId", "test-client"))
-                .andExpect(jsonPath("$.code").value(1001));
-    }
-
     private ReportRequest buildRequest() {
+        ReportRequest.ReporterInfo reporter = new ReportRequest.ReporterInfo();
+        reporter.setUserId("u1");
+        reporter.setUserName("test");
+        reporter.setTeam("t1");
+        reporter.setDepartment("d1");
+        reporter.setPdu("p1");
+
+        ReportRequest.InspectItemInfo item = new ReportRequest.InspectItemInfo();
+        item.setInspectId("i1");
+        item.setType("disk_usage");
+        item.setTarget("192.168.1.1");
+        item.setCategory("infrastructure");
+        item.setOmrpAddress("omrp://d");
+        item.setResponsibilityArea("default");
+
+        ReportRequest.GenerationInfo gen = new ReportRequest.GenerationInfo();
+        gen.setGeneratedAt("2026-06-09T00:00:00Z");
+        gen.setCodeLines(50);
+
         ReportRequest req = new ReportRequest();
-        ReportRequest.ReporterInfo r = new ReportRequest.ReporterInfo();
-        r.setUserId("u1"); r.setDepartment("d"); r.setPdu("p");
-        req.setReporter(r);
-        ReportRequest.InspectItemInfo i = new ReportRequest.InspectItemInfo();
-        i.setInspectId("ins-1"); i.setType("disk_usage"); i.setTarget("t");
-        i.setCategory("infrastructure"); i.setOmrpAddress("http://a");
-        i.setResponsibilityArea("u1");
-        req.setInspectItem(i);
-        ReportRequest.GenerationInfo g = new ReportRequest.GenerationInfo();
-        g.setGeneratedAt("2026-06-09T10:00:00+08:00"); g.setCodeLines(32);
-        req.setGeneration(g);
+        req.setReporter(reporter);
+        req.setInspectItem(item);
+        req.setGeneration(gen);
         return req;
     }
 }

@@ -3,7 +3,7 @@ package com.inspectstats.exception;
 import com.inspectstats.common.ApiResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -64,8 +64,8 @@ public class GlobalExceptionHandler {
     /**
      * 数据库唯一约束冲突（幂等兜底）。
      */
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ApiResponse<Void> handleDataIntegrity(DataIntegrityViolationException e) {
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ApiResponse<Void> handleDuplicateKey(DuplicateKeyException e) {
         String msg = e.getMostSpecificCause().getMessage();
         if (msg != null && msg.contains("uk_request_id")) {
             return ApiResponse.fail(1004, "请求已重复（幂等）");

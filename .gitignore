@@ -1,0 +1,52 @@
+# === Java / Maven ===
+**/target/
+*.class
+*.jar
+*.war
+
+# === Python ===
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.venv/
+**/venv/
+**/*.egg-info/
+**/dist/
+**/build/
+
+# === Node / React ===
+**/node_modules/
+**/.next/
+
+# === IDE ===
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.project
+.classpath
+.settings/
+
+# === OS ===
+.DS_Store
+Thumbs.db
+
+# === Data ===
+*.db
+*.sqlite
+*.sqlite3
+
+# === Archives ===
+*.zip
+*.tar.gz
+*.rar
+
+# === Env ===
+.env
+.env.local
+.env.*.local
+
+# === Logs ===
+*.log
+logs/

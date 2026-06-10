@@ -1,0 +1,30 @@
+# -*- coding: utf-8 -*-
+"""
+巡检项: 磁盘使用率检查
+目标: {{ target }}
+阈值: {{ threshold }}%
+挂载点: {{ mount_point }}
+生成时间: {{ generated_at }}
+生成者: {{ generated_by }}
+巡检项ID: {{ inspect_id }}
+"""
+
+import shutil
+import sys
+
+
+def check_disk_usage(mount_point="{{ mount_point }}", threshold={{ threshold }}):
+    """检查磁盘使用率"""
+    usage = shutil.disk_usage(mount_point)
+    percent = (usage.used / usage.total) * 100
+
+    if percent > threshold:
+        print(f"[CRITICAL] 磁盘使用率 {percent:.1f}% > 阈值 {threshold}%")
+        return 1
+    else:
+        print(f"[OK] 磁盘使用率 {percent:.1f}% <= 阈值 {threshold}%")
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(check_disk_usage())

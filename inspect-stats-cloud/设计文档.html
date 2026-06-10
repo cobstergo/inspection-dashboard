@@ -1,0 +1,2851 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>巡检项统计运营系统 — 设计文档 v2.3</title><style>*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth;font-size:16px}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.75;color:#1a1a2e;background:#f8f9fc}.container{max-width:960px;margin:0 auto;padding:0 24px}header{background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%);color:#fff;padding:36px 0 24px;position:sticky;top:0;z-index:100;box-shadow:0 4px 20px rgba(0,0,0,.15)}header h1{font-size:1.6rem;font-weight:700;margin-bottom:4px}header .meta{font-size:.78rem;color:#a0aec0;display:flex;gap:16px;flex-wrap:wrap}.page{display:flex;gap:24px;max-width:1300px;margin:0 auto;padding:24px 16px}.toc-sidebar{width:240px;flex-shrink:0;position:sticky;top:120px;align-self:flex-start;max-height:calc(100vh - 140px);overflow-y:auto}.toc-sidebar h3{font-size:.78rem;letter-spacing:.05em;color:#718096;margin-bottom:8px}.toc-sidebar ul{list-style:none}.toc-sidebar li{margin-bottom:2px}.toc-sidebar a{display:block;padding:4px 8px;font-size:.75rem;color:#4a5568;text-decoration:none;border-radius:4px;transition:all .15s;border-left:2px solid transparent}.toc-sidebar a:hover{background:#edf2f7;color:#2d3748;border-left-color:#3b82f6}main{flex:1;min-width:0;background:#fff;border-radius:12px;padding:32px 40px;box-shadow:0 1px 3px rgba(0,0,0,.06)}h1{font-size:1.6rem;font-weight:700;color:#1a1a2e;margin:32px 0 12px;padding-bottom:8px;border-bottom:2px solid #e2e8f0}h2{font-size:1.25rem;font-weight:700;color:#1a1a2e;margin:28px 0 10px;padding-bottom:6px;border-bottom:1px solid #edf2f7}h3{font-size:1.05rem;font-weight:600;color:#2d3748;margin:22px 0 6px}h4{font-size:.92rem;font-weight:600;color:#4a5568;margin:16px 0 4px}p{margin-bottom:8px}strong{color:#1a1a2e;font-weight:600}a{color:#3b82f6;text-decoration:none}code{font-family:"JetBrains Mono","Fira Code",Consolas,monospace;font-size:.84em;background:#f1f5f9;padding:2px 5px;border-radius:4px;color:#e53e3e}pre code{background:transparent;padding:0;color:inherit}blockquote{margin:12px 0;padding:8px 16px;background:#f0f7ff;border-left:4px solid #3b82f6;border-radius:0 8px 8px 0;color:#2c5282;font-size:.88rem}hr{border:none;border-top:1px solid #e2e8f0;margin:24px 0}.table-wrap{overflow-x:auto;margin:12px 0;border-radius:8px;border:1px solid #e2e8f0}table{width:100%;border-collapse:collapse;font-size:.82rem}th{background:#f7fafc;color:#2d3748;font-weight:600;text-align:left;padding:8px 10px;border-bottom:2px solid #e2e8f0;white-space:nowrap}td{padding:7px 10px;border-bottom:1px solid #f0f0f5;color:#4a5568}tr:last-child td{border-bottom:none}tr:hover td{background:#f7fafc}pre{margin:12px 0;padding:16px 20px;background:#1e293b;color:#e2e8f0;border-radius:10px;overflow-x:auto;font-size:.78rem;line-height:1.6}pre code{font-family:"JetBrains Mono","Fira Code",Consolas,monospace}pre.diagram{background:#f8f9fc;color:#2d3748;border:1px solid #e2e8f0;font-size:.7rem;line-height:1.2;padding:12px 16px}.diagram-svg{margin:16px 0;text-align:center;overflow-x:auto}.diagram-svg svg{max-width:100%;height:auto;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.06)}ul,ol{margin:4px 0 8px 20px}li{margin-bottom:2px}@media print{.toc-sidebar{display:none}header{position:static;background:#fff;color:#000;box-shadow:none;padding:12px 0}header h1{font-size:1.3rem}.page{display:block;padding:0}main{box-shadow:none;padding:0}pre{background:#f5f5f5;color:#000;border:1px solid #ccc}table{page-break-inside:avoid}}@media (max-width:960px){.toc-sidebar{display:none}main{padding:20px 16px}header{padding:20px 0 16px}header h1{font-size:1.15rem}}</style></head><body><header><div class="container"><h1>巡检项统计运营系统 — 设计文档</h1><div class="meta"><span>📋 v2.3</span><span>📅 2026-06-09</span><span>🏗️ 4+1</span><span>📐 UML</span><span>🖥️ 三端设计</span><span>🗄️ PG15</span><span>☕ Java17</span><span>🐍 Py3.9</span><span>⚛️ React18</span></div></div></header><div class="page"><nav class="toc-sidebar"><h3>📑 目录</h3><li><a href="#1-系统概述">1. 系统概述</a></li><li><a href="#2-系统架构">2. 系统架构</a></li><li><a href="#3-三端设计">3. 三端设计</a></li><li><a href="#4-4-1-架构视图">4. 4+1 架构视图</a></li><li><a href="#5-uml-设计图">5. UML 设计图</a></li><li><a href="#6-接口设计">6. 接口设计</a></li><li><a href="#7-数据模型设计">7. 数据模型设计</a></li><li><a href="#8-数据流转">8. 数据流转</a></li><li><a href="#9-安全设计">9. 安全设计</a></li><li><a href="#10-部署架构建议">10. 部署架构建议</a></li><li><a href="#11-无中间件缓存机制设计">11. 无中间件缓存机制设计</a></li><li><a href="#附录-a-巡检类型分类建议">附录 A: 巡检类型分类建议</a></li><li><a href="#附录-b-后续迭代方向">附录 B: 后续迭代方向</a></li><li><a href="#12-前端运营看板设计">12. 前端运营看板设计</a></li><li><a href="#13-项目结构总览">13. 项目结构总览</a></li><li><a href="#14-变更记录">14. 变更记录</a></li></nav><main><h1>巡检项统计运营系统 — 设计文档</h1>
+
+<blockquote>版本: v2.3<br>日期: 2026-06-09<br>作者: -<br>更新: 新增三端设计章节（客户端/服务端/前端），含模块架构、数据流、错误码、组件树；版本号 v2.2 → v2.3</blockquote>
+
+<hr>
+
+<h2 id="目录">目录</h2>
+
+
+<h2 id="1-系统概述">1. 系统概述</h2>
+
+<h3>1.1 背景</h3>
+
+<p>运维团队在日常工作中需要编写大量的巡检脚本（Python），用于检查服务器、数据库、中间件、应用等基础设施和业务系统的健康状态。为了量化团队产出、跟踪巡检覆盖情况、评估巡检质量，需要建设一套<strong>巡检项统计运营系统</strong>。</p>
+
+<h3>1.2 系统定位</h3>
+
+<div class="table-wrap"><table><tr><th>子系统</th><th>定位</th><th>说明</th></tr><tr><td>**地端（On-Premise）**</td><td>巡检项生成工具</td><td>部署在客户/运维人员本地环境，负责生成巡检项的 Python 代码，并在生成过程中向云端上报统计数据</td></tr><tr><td>**云端（Cloud）**</td><td>统计运营平台</td><td>部署在中心侧，负责聚合所有地端上报的统计数据，提供报表、看板、查询等运营能力</td></tr></table></div>
+
+<h3>1.3 核心目标</h3>
+
+<p>2. <strong>统计生成数据</strong>：云端统计每一次巡检项的生成行为，记录<strong>谁</strong>在<strong>什么时间</strong>通过<strong>哪个地端</strong>在<strong>哪个 OMRP</strong> 上生成了<strong>什么样的巡检项</strong>、生成的<strong>代码行数</strong>是多少 3. <strong>支撑运营决策</strong>：基于统计数据，分析巡检覆盖热点、团队产出趋势、最常用巡检类型、代码量分布等</p>
+
+<hr>
+
+<h2 id="2-系统架构">2. 系统架构</h2>
+
+<div class="diagram-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" font-family="Microsoft YaHei,Noto Sans SC,sans-serif">
+  <defs>
+    <filter id="sh"><feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.10"/></filter>
+  </defs>
+  <rect width="900" height="620" fill="#f8f9fc" rx="12"/>
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1a1a2e">物理视图 — Deployment Topology</text>
+
+  <!-- DMZ Zone -->
+  <rect x="30" y="60" width="840" height="160" rx="12" fill="#fef2f2" stroke="#ef4444" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="60" y="85" font-size="14" font-weight="700" fill="#dc2626">🌐 DMZ 区 (公网可达)</text>
+
+  <!-- Browser -->
+  <rect x="340" y="70" width="200" height="40" rx="8" fill="#fff" stroke="#fca5a5" stroke-width="1"/>
+  <text x="440" y="94" text-anchor="middle" font-size="11" font-weight="600" fill="#991b1b">用户浏览器 (Chrome/Edge)</text>
+
+  <line x1="440" y1="112" x2="440" y2="135" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="448" y="127" font-size="9" fill="#ef4444">HTTPS :443</text>
+
+  <!-- Nginx -->
+  <rect x="120" y="140" width="640" height="65" rx="8" fill="#fff" stroke="#ef4444" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="120" y="140" width="640" height="26" rx="8" fill="#fee2e2"/>
+  <text x="440" y="158" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">Nginx (CentOS 8 · 4 vCPU · 8 GB RAM)</text>
+  <text x="160" y="186" font-size="9" fill="#64748b">🔒 TLS 1.2+ (Let's Encrypt)</text>
+  <text x="400" y="186" font-size="9" fill="#64748b">📦 /assets/* → inspect-dashboard dist/</text>
+  <text x="650" y="186" font-size="9" fill="#64748b">🔄 /api/v1/* → upstream (最少连接)</text>
+
+  <!-- Arrow DMZ→App -->
+  <line x1="440" y1="207" x2="440" y2="240" stroke="#3b82f6" stroke-width="2"/>
+  <text x="448" y="227" font-size="9" fill="#3b82f6">内网 HTTP :8080</text>
+
+  <!-- App Zone -->
+  <rect x="30" y="245" width="840" height="140" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="60" y="270" font-size="14" font-weight="700" fill="#1e40af">☁️ 应用区 (内网 VPC)</text>
+
+  <rect x="60" y="285" width="230" height="80" rx="8" fill="#fff" stroke="#93c5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="175" y="307" text-anchor="middle" font-size="10" font-weight="700" fill="#1e40af">API Server 1</text>
+  <text x="175" y="323" text-anchor="middle" font-size="9" fill="#64748b">JVM 17 · 2vCPU/4GB</text>
+  <text x="175" y="339" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <text x="175" y="355" text-anchor="middle" font-size="8" fill="#93c5fd">无状态 · 独立缓存</text>
+
+  <rect x="335" y="285" width="230" height="80" rx="8" fill="#fff" stroke="#93c5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="450" y="307" text-anchor="middle" font-size="10" font-weight="700" fill="#1e40af">API Server 2</text>
+  <text x="450" y="323" text-anchor="middle" font-size="9" fill="#64748b">JVM 17 · 2vCPU/4GB</text>
+  <text x="450" y="339" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <text x="450" y="355" text-anchor="middle" font-size="8" fill="#93c5fd">无状态 · 独立缓存</text>
+
+  <rect x="610" y="285" width="230" height="80" rx="8" fill="#fff" stroke="#93c5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="725" y="307" text-anchor="middle" font-size="10" font-weight="700" fill="#1e40af">API Server N</text>
+  <text x="725" y="323" text-anchor="middle" font-size="9" fill="#64748b">JVM 17 · 2vCPU/4GB</text>
+  <text x="725" y="339" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <text x="725" y="355" text-anchor="middle" font-size="8" fill="#93c5fd">无状态 · 独立缓存</text>
+
+  <!-- Arrow App→Data -->
+  <line x1="440" y1="368" x2="440" y2="400" stroke="#8b5cf6" stroke-width="2"/>
+  <text x="448" y="388" font-size="9" fill="#8b5cf6">内网 TCP :5432</text>
+
+  <!-- Data Zone -->
+  <rect x="30" y="405" width="840" height="110" rx="12" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="60" y="430" font-size="14" font-weight="700" fill="#5b21b6">🗄️ 数据区 (内网)</text>
+
+  <rect x="60" y="445" width="370" height="55" rx="8" fill="#fff" stroke="#c4b5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="245" y="465" text-anchor="middle" font-size="10" font-weight="700" fill="#5b21b6">SQLite Primary (读写)</text>
+  <text x="245" y="483" text-anchor="middle" font-size="9" fill="#64748b">4vCPU · 16GB RAM · 500GB SSD</text>
+  <text x="245" y="495" text-anchor="middle" font-size="8" fill="#a78bfa">WAL → 流复制</text>
+
+  <rect x="470" y="445" width="370" height="55" rx="8" fill="#fff" stroke="#c4b5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="655" y="465" text-anchor="middle" font-size="10" font-weight="700" fill="#5b21b6">SQLite Replica ×1-2 (只读)</text>
+  <text x="655" y="483" text-anchor="middle" font-size="9" fill="#64748b">2vCPU · 8GB RAM · 500GB SSD</text>
+  <text x="655" y="495" text-anchor="middle" font-size="8" fill="#a78bfa">统计查询分流</text>
+
+  <!-- Terminal Zone -->
+  <rect x="30" y="530" width="840" height="72" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="60" y="555" font-size="14" font-weight="700" fill="#065f46">💻 运维终端区 (客户环境 · 独立部署)</text>
+
+  <rect x="60" y="565" width="230" height="28" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="175" y="583" text-anchor="middle" font-size="9" fill="#065f46">终端 A: Python 3.9+ · inspect-cli</text>
+
+  <rect x="335" y="565" width="230" height="28" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="450" y="583" text-anchor="middle" font-size="9" fill="#065f46">终端 B: Python 3.9+ · inspect-cli</text>
+
+  <rect x="610" y="565" width="230" height="28" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="725" y="583" text-anchor="middle" font-size="9" fill="#065f46">终端 N: Python 3.9+ · inspect-cli</text>
+
+  <text x="450" y="598" text-anchor="middle" font-size="8" fill="#6b7280">← HTTPS 上报 / 离线队列: ~/.inspect-cli/pending_reports/ →</text>
+</svg></div>
+
+<h4>4.3.2 页面结构 (Tab 切换)</h4>
+
+<pre><code>┌─────────────────────────────────────────────────────────────┐
+│  [ 概览总览 ] [ 用户分析 ] [ 类型分析 ] [ OMRP分析 ] [ 明细查询 ]  │
+└─────────────────────────────────────────────────────────────┘</code></pre>
+
+<div class="table-wrap"><table><tr><th>Tab 页</th><th>路由</th><th>核心内容</th><th>对应 API</th></tr><tr><td>**概览总览**</td><td>`/dashboard/overview`</td><td>6 个 KPI 卡片 + 趋势图 + 类型分布图 + 用户排名 + 最近明细</td><td>summary + trend + by-type</td></tr><tr><td>**用户分析**</td><td>`/dashboard/users`</td><td>用户排名表 + 用户趋势对比 + 团队分布 + 单人详情</td><td>by-user + by-team</td></tr><tr><td>**类型分析**</td><td>`/dashboard/types`</td><td>类型排名 + 分类占比 + 类型趋势 + 参数热力图</td><td>by-type + trend</td></tr><tr><td>**OMRP分析**</td><td>`/dashboard/omrp`</td><td>OMRP 实例排名 + OMRP 对比图 + 各 OMRP 类型分布</td><td>by-omrp</td></tr><tr><td>**明细查询**</td><td>`/dashboard/detail`</td><td>多维筛选表单 + 分页表格 + 导出</td><td>detail</td></tr></table></div>
+
+<h4>4.3.3 KPI 卡片设计</h4>
+
+<div class="table-wrap"><table><tr><th>卡片</th><th>主指标</th><th>副指标</th><th>图标色</th><th>说明</th></tr><tr><td>总巡检生成量</td><td>累计总数</td><td>较上周期增长率</td><td>蓝色</td><td>统计周期内所有巡检项生成总次数</td></tr><tr><td>活跃用户数</td><td>UV</td><td>较上周期增长率</td><td>绿色</td><td>统计周期内至少生成过一次的用户数</td></tr><tr><td>累计代码行数</td><td>总行数</td><td>人均行数</td><td>紫色</td><td>所有生成脚本的代码行数总和</td></tr><tr><td>活跃 OMRP 数</td><td>OMRP 实例数</td><td>较上周期变化</td><td>橙色</td><td>统计周期内有上报的 OMRP 实例数</td></tr><tr><td>巡检类型数</td><td>类型种数</td><td>新增类型</td><td>青色</td><td>统计周期内使用过的巡检类型种类</td></tr><tr><td>今日生成量</td><td>今日实时数</td><td>较昨日同时段</td><td>红色</td><td>实时刷新的当日生成计数</td></tr></table></div>
+
+<h4>4.3.4 图表类型定义</h4>
+
+<div class="table-wrap"><table><tr><th>图表</th><th>类型</th><th>数据来源</th><th>刷新频率</th></tr><tr><td>生成趋势</td><td>折线 + 柱状组合图</td><td>`GET /stats/trend?granularity=day`</td><td>5 分钟</td></tr><tr><td>巡检类型分布</td><td>环形图 (Doughnut)</td><td>`GET /stats/by-type`</td><td>10 分钟</td></tr><tr><td>用户贡献排名</td><td>横向柱状图 (Bar)</td><td>`GET /stats/by-user?top_n=15`</td><td>10 分钟</td></tr><tr><td>分类覆盖统计</td><td>极区图 (Polar Area)</td><td>`GET /stats/summary` → coverage</td><td>10 分钟</td></tr><tr><td>团队分布</td><td>堆叠柱状图</td><td>`GET /stats/by-team`</td><td>10 分钟</td></tr><tr><td>OMRP 对比</td><td>分组柱状图</td><td>`GET /stats/by-omrp`</td><td>10 分钟</td></tr><tr><td>用户趋势对比</td><td>多线折线图</td><td>`GET /stats/trend?user_id=xxx`</td><td>按需加载</td></tr></table></div>
+
+<h4>4.3.5 明细查询页面设计</h4>
+
+<pre><code>┌──────────────────────────────────────────────────────────────────┐
+│  明细查询                                                        │
+│                                                                  │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌────────┐ │
+│  │ 用户ID ▼ │ │ 巡检类型▼│ │ 分类  ▼  │ │ OMRP地址 │ │ 时间范围│ │
+│  └──────────┘ └──────────┘ └──────────┘ └──────────┘ └────────┘ │
+│                                                   [查询] [导出]  │
+│                                                                  │
+│  ┌──────────────────────────────────────────────────────────────┐│
+│  │ # │用户│类型│目标│OMRP│分类│行数│生成时间│操作            ││
+│  │ 1 │张三│disk│web │... │基础│32 │06-07  │[查看代码]      ││
+│  │ 2 │李四│port│db  │... │中间│28 │06-07  │[查看代码]      ││
+│  │...│                                                   ││
+│  └──────────────────────────────────────────────────────────────┘│
+│                                       &lt; 1  2  3 ... 25 &gt;        │
+└──────────────────────────────────────────────────────────────────┘</code></pre>
+
+<p>筛选器说明：</p>
+<ul><li>&lt;strong&gt;用户 ID&lt;/strong&gt;：下拉搜索，支持拼音模糊匹配</li><li>&lt;strong&gt;巡检类型&lt;/strong&gt;：下拉多选，常见类型置顶</li><li>&lt;strong&gt;分类&lt;/strong&gt;：单选下拉，6 个固定分类</li><li>&lt;strong&gt;OMRP 地址&lt;/strong&gt;：下拉选择已上报的 OMRP 实例</li><li>&lt;strong&gt;时间范围&lt;/strong&gt;：日期范围选择器，预设&quot;今日/近7天/近30天/自定义&quot;</li></ul>
+
+<h4>4.3.6 交互行为</h4>
+
+<div class="table-wrap"><table><tr><th>交互</th><th>触发方式</th><th>行为</th></tr><tr><td>趋势图下钻</td><td>点击某一天柱状图</td><td>弹出该日明细列表</td></tr><tr><td>类型分布联动</td><td>点击饼图扇区</td><td>右侧面板切换为该类型的用户排名</td></tr><tr><td>用户排名点击</td><td>点击用户行</td><td>跳转到用户分析页，聚焦该用户</td></tr><tr><td>实时刷新</td><td>页面顶部&quot;刷新&quot;按钮 或 自动定时</td><td>重新拉取全部 KPI 和图表数据</td></tr><tr><td>数据导出</td><td>明细页&quot;导出&quot;按钮</td><td>导出当前筛选结果为 CSV/Excel</td></tr><tr><td>时间范围切换</td><td>KPI 卡片区上方时间选择器</td><td>全部卡片和图表按新时间范围刷新</td></tr></table></div>
+
+<h4>4.3.7 技术实现建议</h4>
+
+<div class="table-wrap"><table><tr><th>组件</th><th>推荐方案</th></tr><tr><td>**前端框架**</td><td>Vue 3 + TypeScript 或 React 18 + TypeScript</td></tr><tr><td>**UI 组件库**</td><td>Ant Design Vue / Element Plus (Vue) 或 Ant Design / MUI (React)</td></tr><tr><td>**图表库**</td><td>ECharts 5 或 Chart.js 4</td></tr><tr><td>**状态管理**</td><td>Pinia (Vue) 或 Zustand (React)</td></tr><tr><td>**路由**</td><td>Vue Router / React Router</td></tr><tr><td>**HTTP 客户端**</td><td>Axios (带拦截器统一处理认证和错误)</td></tr><tr><td>**日期处理**</td><td>dayjs</td></tr><tr><td>**表格组件**</td><td>AG Grid Community 或 VXE Table (高性能大数据表格)</td></tr></table></div>
+
+<h4>4.3.8 Demo 样例说明</h4>
+
+<p>完整的运营看板 HTML Demo 文件位于 <code>运营看板-Demo.html</code>，包含：</p>
+<ul><li>6 个 KPI 概览卡片</li><li>30 天生成趋势组合图（折线+柱状）</li><li>巡检类型分布环形图</li><li>用户贡献 TOP 15 横向柱状图</li><li>分类覆盖极区图</li><li>最近生成明细表格</li><li>时间范围切换和 Tab 页切换交互</li><li>使用 Chart.js 渲染图表，模拟数据填充，可直接在浏览器中打开</li></ul>
+
+<hr>
+
+
+
+<hr>
+
+<h2 id="3-三端设计">3. 三端设计</h2>
+
+<blockquote>系统由客户端（inspect-cli）、服务端（inspect-stats-cloud）、前端（inspect-dashboard）三端组成。</blockquote>
+
+<hr>
+
+<h3>3.1 客户端 — inspect-cli</h3>
+
+<p>客户端是部署在运维人员本地的 Python CLI 工具，负责生成巡检脚本并上报统计数据。</p>
+
+<p><strong>技术栈：</strong> Python 3.9+ / Click 8 / Jinja2 3 / Requests 2 / Pydantic 2</p>
+
+<h4>模块架构</h4>
+
+<pre><code>inspect_cli/
+├── cli.py          Click 命令行入口（6 个命令）
+├── config.py       配置管理（JSON 文件 + 环境变量覆盖）
+├── codegen.py      代码生成器（Jinja2 模板引擎）
+├── reporter.py     HTTP 上报客户端（重试 + 离线降级）
+├── offline.py      离线队列管理（本地 JSON 文件）
+├── models.py       Pydantic 数据模型（与云端 API 一致）
+└── templates/      6 个内置 Jinja2 巡检模板</code></pre>
+
+<h4>CLI 命令</h4>
+
+<div class="table-wrap"><table><tr><th>命令</th><th>说明</th></tr><tr><td>`inspect-cli generate --type &lt;T&gt; --target &lt;T&gt; --category &lt;C&gt; --omrp &lt;URL&gt; --responsibility &lt;U&gt;`</td><td>生成巡检脚本并上报</td></tr><tr><td>`inspect-cli flush`</td><td>批量补传离线队列数据</td></tr><tr><td>`inspect-cli config init`</td><td>交互式初始化配置</td></tr><tr><td>`inspect-cli config show`</td><td>查看当前配置</td></tr><tr><td>`inspect-cli login --token &lt;T&gt;`</td><td>设置 API Token</td></tr><tr><td>`inspect-cli add-template &lt;NAME&gt;`</td><td>从 stdin 添加自定义模板</td></tr></table></div>
+
+<h4>上报流程</h4>
+
+<pre><code>inspect-cli generate
+  ├── ① CodeGen 根据 Jinja2 模板生成 .py 脚本 → ./inspects/
+  ├── ② Reporter 构建 ReportPayload（Pydantic 模型）
+  │      ├── Headers: Authorization: Bearer &lt;token&gt;, X-Request-ID, X-Client-ID
+  │      └── Body: reporter + inspect_item + generation
+  ├── ③ POST /api/v1/inspect/report（带 3 次重试）
+  │      ├── 成功 → 输出 track_id
+  │      └── 失败（网络/超时/HTTP错误）
+  │          └── OfflineQueue.save() → ~/.inspect-cli/pending_reports/&lt;inspect_id&gt;.json
+  └── ④ 输出结果: &quot;OK 已生成: ./inspects/check_xxx.py (32 行)&quot;</code></pre>
+
+<h4>离线补传</h4>
+
+<pre><code>inspect-cli flush
+  ├── OfflineQueue.list_pending() → 扫描 ~/.inspect-cli/pending_reports/
+  ├── 每 50 条为一批 → POST /api/v1/inspect/report/batch
+  ├── 成功 → OfflineQueue.remove(file)
+  └── 输出: &quot;total=50, success=48, failed=2&quot;</code></pre>
+
+<h4>内置巡检模板（6 个）</h4>
+
+<div class="table-wrap"><table><tr><th>模板</th><th>巡检类型</th><th>分类</th><th>关键参数</th></tr><tr><td>`disk_usage.py.j2`</td><td>disk_usage</td><td>infrastructure</td><td>mount_point, threshold</td></tr><tr><td>`port_check.py.j2`</td><td>port_check</td><td>application</td><td>port, timeout</td></tr><tr><td>`process_status.py.j2`</td><td>process_status</td><td>application</td><td>process_name</td></tr><tr><td>`http_status.py.j2`</td><td>http_status</td><td>application</td><td>expected_status</td></tr><tr><td>`ping_check.py.j2`</td><td>ping_check</td><td>network</td><td>count, timeout</td></tr><tr><td>`db_connection.py.j2`</td><td>db_connection</td><td>database</td><td>dsn</td></tr></table></div>
+
+<h4>配置管理</h4>
+
+<p>配置文件：<code>~/.inspect-cli/config.json</code></p>
+
+<pre><code class="language-json">{
+  &quot;cloud_url&quot;: &quot;http://localhost:8080&quot;,
+  &quot;client_id&quot;: &quot;ops-laptop-01&quot;,
+  &quot;user_id&quot;: &quot;zhang.san&quot;,
+  &quot;department&quot;: &quot;平台研发部&quot;,
+  &quot;pdu&quot;: &quot;PDU-基础平台&quot;,
+  &quot;report_enabled&quot;: true,
+  &quot;offline_enabled&quot;: true,
+  &quot;offline_queue_dir&quot;: &quot;~/.inspect-cli/pending_reports&quot;
+}</code></pre>
+
+<p>环境变量覆盖（前缀 <code>INSPECT_</code>）：<code>INSPECT_CLOUD_URL</code>, <code>INSPECT_API_TOKEN</code>, <code>INSPECT_DEPARTMENT</code> 等。</p>
+
+<hr>
+
+<h3>3.2 服务端 — inspect-stats-cloud</h3>
+
+<p>服务端是基于 Spring Boot 3.2 的 Java 后端，提供 REST API 接收上报并聚合统计查询。</p>
+
+<p><strong>技术栈：</strong> Java 17 / Spring Boot 3.2 / Spring Data JPA / SQLite 3 / Maven</p>
+
+<h4>分层架构</h4>
+
+<pre><code>com.inspectstats/
+├── controller/     REST 控制器（3 个）
+│   ├── InspectReportController    POST /api/v1/inspect/report[/batch]
+│   ├── StatsController            GET  /api/v1/stats/*（11 个接口）
+│   └── AuthController             POST /api/v1/auth/token
+├── service/        业务逻辑（2 个）
+│   ├── InspectReportService       上报流水线编排
+│   └── StatsService               统计聚合查询
+├── cache/          进程内缓存（6 个）
+│   ├── TTLLRUCache&lt;K,V&gt;           通用 LRU+TTL 缓存基类
+│   ├── AuthCache                  TTL 5min, max 10K
+│   ├── RateLimiter                滑动窗口 60s/100次
+│   ├── IdempotencyCache           TTL 24h, max 500K, SHA256 key
+│   ├── TypeDictCache              全量字典 TTL 10min
+│   └── StatsQueryCache            TTL 1min, max 5K
+├── security/       安全（2 个）
+│   ├── ApiTokenAuthFilter         Bearer Token 过滤器（继承 OncePerRequestFilter）
+│   └── TokenProvider              HMAC-SHA256 自签 Token
+├── repository/     JPA 数据访问（3 个）
+│   ├── InspectGenerationRecordRepository    15+ JPQL 聚合查询
+│   ├── ClientRepository
+│   └── InspectTypeRepository
+├── entity/         JPA 实体（3 个）
+│   ├── InspectGenerationRecord    25 字段，对应主表
+│   ├── Client                     客户端注册信息
+│   └── InspectType                巡检类型字典
+├── dto/            数据传输对象（10 个）
+│   ├── ReportRequest              含 3 个内部类（ReporterInfo, InspectItemInfo, GenerationInfo）
+│   ├── BatchReportRequest
+│   ├── StatsSummaryResponse       含内部类 PeriodInfo
+│   ├── UserStatsResponse          含内部类 UserRankItem
+│   ├── TypeStatsResponse          含内部类 TypeStatItem
+│   ├── OmrpStatsResponse          含内部类 OmrpStatItem
+│   ├── OrgStatsItem               通用组织统计条目
+│   ├── TrendResponse              含内部类 TrendPoint
+│   ├── DetailQueryResponse        14 个字段明细
+│   └── TokenResponse
+├── exception/      异常处理（2 个）
+│   ├── BusinessException           7 个预定义错误码（1001-5000）
+│   └── GlobalExceptionHandler      6 个 @ExceptionHandler
+├── common/         通用类（2 个）
+│   ├── ApiResponse&lt;T&gt;              统一响应 {code, message, data}
+│   └── PageResult&lt;T&gt;               分页 {total, page, pageSize, records}
+└── config/         配置（2 个）
+    ├── SecurityConfig              Spring Security 配置
+    └── CacheConfig                 @Scheduled 缓存清理 + 字典刷新</code></pre>
+
+<h4>上报处理流水线</h4>
+
+<pre><code>POST /api/v1/inspect/report
+  │
+  ├── ① ApiTokenAuthFilter
+  │      ├── 提取 Bearer Token → verifyToken() (HMAC-SHA256)
+  │      ├── AuthCache.get(clientId, tokenHash) → 缓存命中去⑤
+  │      └── 缓存 miss → ClientRepository.findByClientId() → DB
+  │
+  ├── ② InspectReportController.report()
+  │      └── 提取 X-Request-ID header, clientId attribute
+  │
+  ├── ③ InspectReportService.report()
+  │      ├── RateLimiter.isAllowed(clientId)         → 超限抛 429
+  │      ├── TypeDictCache.isValid(inspectType)      → 非法抛 2001
+  │      ├── IdempotencyCache.checkAndRecord(reqId)  → 重复返回已有 trackId
+  │      ├── buildRecord() → InspectGenerationRecord
+  │      └── recordRepo.save(record)                 → DB
+  │          └── DataIntegrityViolationException → uk_request_id 兜底
+  │
+  └── ④ 返回 ApiResponse {code:0, data:{track_id, recorded_at, is_duplicate}}</code></pre>
+
+<h4>错误码体系</h4>
+
+<div class="table-wrap"><table><tr><th>错误码</th><th>含义</th><th>触发条件</th><th>HTTP 状态码</th></tr><tr><td>0</td><td>成功</td><td>—</td><td>200</td></tr><tr><td>1001</td><td>缺少必填参数</td><td>@Valid 校验失败 / X-Request-ID 缺失</td><td>400</td></tr><tr><td>1002</td><td>认证失败</td><td>Token 无效/过期/签名错误</td><td>401</td></tr><tr><td>1003</td><td>客户端未注册</td><td>ClientRepository 未找到 clientId</td><td>401</td></tr><tr><td>1004</td><td>请求已重复（幂等）</td><td>IdempotencyCache 命中 / uk_request_id 冲突</td><td>200</td></tr><tr><td>2001</td><td>巡检类型不合法</td><td>TypeDictCache 未命中</td><td>400</td></tr><tr><td>5000</td><td>服务端内部错误</td><td>未捕获异常</td><td>500</td></tr></table></div>
+
+<h4>缓存设计要点</h4>
+
+<ul><li>&lt;strong&gt;零中间件依赖&lt;/strong&gt;：全部缓存在 JVM 堆内，无需 Redis/Memcached</li><li>&lt;strong&gt;TTLLRUCache&lt;/strong&gt;：LinkedHashMap(access-order) + ReentrantLock，支持 TTL 惰性删除 + LRU 淘汰</li><li>&lt;strong&gt;线程安全&lt;/strong&gt;：写串行化（lock），读加锁；RateLimiter 用 ConcurrentLinkedDeque 无锁</li><li>&lt;strong&gt;TypeDictCache&lt;/strong&gt;：volatile + 双重检查锁，读无锁快速路径</li><li>&lt;strong&gt;后台清理&lt;/strong&gt;：@Scheduled 每 5min 清理过期条目，每 10min 刷新字典</li><li>&lt;strong&gt;内存预算&lt;/strong&gt;：日均 5 万次上报 ≈ 12MB 缓存；日均 50 万次 ≈ 120MB</li></ul>
+
+<hr>
+
+<h3>3.3 前端 — inspect-dashboard</h3>
+
+<p>前端是基于 React 18 的运营看板，提供 6 个分析 Tab 页的数据可视化。</p>
+
+<p><strong>技术栈：</strong> React 18 / TypeScript / Ant Design 5 / ECharts 5 / Vite 5 / Axios</p>
+
+<h4>组件树</h4>
+
+<pre><code>src/
+├── main.tsx                 入口: ConfigProvider(中文) + BrowserRouter
+├── App.tsx                  顶栏 + 6 Tab 菜单切换
+├── api/
+│   └── stats.ts             Axios 实例 + 13 个 API 方法 + TS 类型定义
+├── components/
+│   ├── KPICard.tsx           KPI 统计卡片（标题/数值/副指标/图标）
+│   ├── EChart.tsx            ECharts 通用封装（useRef + useEffect + resize）
+│   └── DetailTable.tsx       明细表格（Ant Table + 分页 + Tag 着色）
+├── pages/
+│   ├── Overview.tsx          概览总览: 6 KPI + 趋势图 + 饼图 + 排名图 + 明细
+│   ├── UserAnalysis.tsx      用户分析: TOP20 横向柱状图
+│   ├── TypeAnalysis.tsx      类型分析: 环形图 + 排名柱状图
+│   ├── OrgAnalysis.tsx       组织分析: 部门/PDU/团队/责任田 四维 Tab
+│   ├── OmrpAnalysis.tsx      OMRP 分析: OMRP 实例排名柱状图
+│   └── DetailQuery.tsx       明细查询: 多维筛选表单 + 分页表格
+└── styles/
+    └── global.css            响应式 Grid 布局（3/2/1 列断点）</code></pre>
+
+<h4>Tab 与 API 映射</h4>
+
+<div class="table-wrap"><table><tr><th>Tab</th><th>组件</th><th>调用的 API</th><th>图表</th></tr><tr><td>概览总览</td><td>Overview</td><td>summary + trend + by-type + by-user + detail</td><td>组合图 + 饼图 + 条形图</td></tr><tr><td>用户分析</td><td>UserAnalysis</td><td>by-user (top_n=20)</td><td>横向柱状图</td></tr><tr><td>类型分析</td><td>TypeAnalysis</td><td>by-type</td><td>环形图 + 柱状图</td></tr><tr><td>组织分析</td><td>OrgAnalysis</td><td>by-department / by-pdu / by-team / by-responsibility</td><td>4 Tab × 柱状图</td></tr><tr><td>OMRP 分析</td><td>OmrpAnalysis</td><td>by-omrp</td><td>横向柱状图</td></tr><tr><td>明细查询</td><td>DetailQuery</td><td>detail (分页 + 多维筛选)</td><td>表格</td></tr></table></div>
+
+<h4>数据流</h4>
+
+<pre><code>用户操作（切换 Tab / 选择日期）
+  │
+  ├── React state 更新（dateRange / filters）
+  │
+  ├── useEffect 触发 API 调用
+  │     └── api/stats.ts → axios.get(&#x27;/api/v1/stats/...&#x27;)
+  │
+  ├── Vite proxy → http://localhost:8080
+  │
+  ├── 响应 JSON → setState(data)
+  │
+  └── ECharts setOption() → 图表渲染</code></pre>
+
+<h4>KPI 卡片定义</h4>
+
+<div class="table-wrap"><table><tr><th>卡片</th><th>数据字段</th><th>图标色</th><th>副指标</th></tr><tr><td>总巡检生成量</td><td>total_generations</td><td>蓝色 #3b82f6</td><td>较上周期 ↑↓</td></tr><tr><td>活跃用户数</td><td>active_users</td><td>绿色 #10b981</td><td>较上周期 ↑↓</td></tr><tr><td>累计代码行数</td><td>total_code_lines</td><td>紫色 #8b5cf6</td><td>人均行数</td></tr><tr><td>活跃 OMRP 数</td><td>active_omrp_instances</td><td>橙色 #f97316</td><td>较上周期 ±</td></tr><tr><td>巡检类型数</td><td>inspect_types_count</td><td>青色 #06b6d4</td><td>新增类型</td></tr><tr><td>人均代码行数</td><td>avg_code_lines</td><td>红色 #ef4444</td><td>较昨日</td></tr></table></div>
+
+<h4>构建与部署</h4>
+
+<pre><code>开发: npm run dev        → http://localhost:3000（Vite proxy → :8080）
+构建: npm run build      → dist/（静态资源）
+生产: Nginx serve dist/  + reverse proxy /api/v1/* → API Server</code></pre>
+
+<hr>
+
+
+
+<h2 id="4-4-1-架构视图">4. 4+1 架构视图</h2>
+
+<blockquote>采用 Philippe Kruchten 的 4+1 视图模型描述系统架构。+1 场景视图串联其他四个视图。</blockquote>
+
+<hr>
+
+<h3>3.1 场景视图 (Scenarios) — +1</h3>
+
+<p>场景视图是架构的核心，通过关键用例串联其他四个视图。</p>
+
+<div class="diagram-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 580" font-family="Microsoft YaHei,Noto Sans SC,sans-serif">
+  <defs>
+    <filter id="shadow"><feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.12"/></filter>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#3b82f6"/></marker>
+  </defs>
+  <rect width="900" height="580" fill="#f8f9fc" rx="12"/>
+  <text x="450" y="38" text-anchor="middle" font-size="20" font-weight="700" fill="#1a1a2e">场景视图 — Use Case Diagram</text>
+  <line x1="280" y1="48" x2="620" y2="48" stroke="#3b82f6" stroke-width="2"/>
+
+  <!-- System boundary -->
+  <rect x="250" y="100" width="580" height="430" rx="16" fill="#fff" stroke="#3b82f6" stroke-width="2" stroke-dasharray="8,4" filter="url(#shadow)"/>
+  <text x="540" y="128" text-anchor="middle" font-size="13" fill="#3b82f6" font-weight="600">巡检项统计运营系统</text>
+
+  <!-- Actors -->
+  <!-- Actor 1: 运维人员 -->
+  <circle cx="95" cy="200" r="10" fill="#3b82f6"/><line x1="95" y1="210" x2="95" y2="245" stroke="#3b82f6" stroke-width="2"/>
+  <line x1="70" y1="225" x2="120" y2="225" stroke="#3b82f6" stroke-width="2"/>
+  <line x1="95" y1="245" x2="75" y2="280" stroke="#3b82f6" stroke-width="2"/>
+  <line x1="95" y1="245" x2="115" y2="280" stroke="#3b82f6" stroke-width="2"/>
+  <text x="95" y="300" text-anchor="middle" font-size="12" fill="#1a1a2e">运维人员</text>
+  <text x="95" y="315" text-anchor="middle" font-size="10" fill="#718096">(张三/李四)</text>
+
+  <!-- Actor 2: 运营管理 -->
+  <circle cx="95" cy="400" r="10" fill="#10b981"/>
+  <line x1="95" y1="410" x2="95" y2="445" stroke="#10b981" stroke-width="2"/>
+  <line x1="70" y1="425" x2="120" y2="425" stroke="#10b981" stroke-width="2"/>
+  <line x1="95" y1="445" x2="75" y2="480" stroke="#10b981" stroke-width="2"/>
+  <line x1="95" y1="445" x2="115" y2="480" stroke="#10b981" stroke-width="2"/>
+  <text x="95" y="500" text-anchor="middle" font-size="12" fill="#1a1a2e">运营管理</text>
+  <text x="95" y="515" text-anchor="middle" font-size="10" fill="#718096">(王五)</text>
+
+  <!-- Actor 3: 管理员 -->
+  <circle cx="805" cy="400" r="10" fill="#8b5cf6"/>
+  <line x1="805" y1="410" x2="805" y2="445" stroke="#8b5cf6" stroke-width="2"/>
+  <line x1="780" y1="425" x2="830" y2="425" stroke="#8b5cf6" stroke-width="2"/>
+  <line x1="805" y1="445" x2="785" y2="480" stroke="#8b5cf6" stroke-width="2"/>
+  <line x1="805" y1="445" x2="825" y2="480" stroke="#8b5cf6" stroke-width="2"/>
+  <text x="805" y="500" text-anchor="middle" font-size="12" fill="#1a1a2e">系统管理员</text>
+  <text x="805" y="515" text-anchor="middle" font-size="10" fill="#718096">(Admin)</text>
+
+  <!-- Use Cases -->
+  <ellipse cx="440" cy="190" rx="120" ry="28" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="440" y="186" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a2e">UC-1 生成巡检项</text>
+  <text x="440" y="202" text-anchor="middle" font-size="10" fill="#718096">并上报统计</text>
+
+  <ellipse cx="440" cy="270" rx="120" ry="28" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="440" y="266" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a2e">UC-2 离线补传</text>
+  <text x="440" y="282" text-anchor="middle" font-size="10" fill="#718096">上报数据</text>
+
+  <ellipse cx="440" cy="350" rx="120" ry="28" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="440" y="346" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a2e">UC-3 查看运营</text>
+  <text x="440" y="362" text-anchor="middle" font-size="10" fill="#718096">看板报表</text>
+
+  <ellipse cx="440" cy="430" rx="120" ry="28" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="440" y="426" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a2e">UC-4 管理客户端</text>
+  <text x="440" y="442" text-anchor="middle" font-size="10" fill="#718096">和巡检类型</text>
+
+  <!-- Connections -->
+  <line x1="130" y1="200" x2="318" y2="190" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="130" y1="200" x2="318" y2="270" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="130" y1="400" x2="318" y2="350" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="770" y1="400" x2="562" y2="430" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrow)"/>
+</svg></div>
+
+<h4>UC-1: 生成巡检项并上报统计（主流程）</h4>
+
+<div class="table-wrap"><table><tr><th>步骤</th><th>角色</th><th>动作</th></tr><tr><td>1</td><td>运维人员</td><td>执行 `inspect-cli generate --type disk_usage --target web-01 ...`</td></tr><tr><td>2</td><td>地端 CLI</td><td>CodeGen 根据 Jinja2 模板生成巡检 Python 脚本</td></tr><tr><td>3</td><td>地端 CLI</td><td>Reporter 构建上报数据，携带 Bearer Token + X-Request-ID</td></tr><tr><td>4</td><td>云端</td><td>ApiTokenAuthFilter 验证 Token → RateLimiter 限流检查</td></tr><tr><td>5</td><td>云端</td><td>TypeDictCache 校验巡检类型合法性</td></tr><tr><td>6</td><td>云端</td><td>IdempotencyCache 幂等去重（X-Request-ID → SHA256）</td></tr><tr><td>7</td><td>云端</td><td>InspectReportService 写入 inspect_generation_records 表</td></tr><tr><td>8</td><td>地端 CLI</td><td>输出: `OK 已上报云端统计 (track_id: trk-xxx)`</td></tr></table></div>
+
+<h4>UC-2: 离线补传</h4>
+
+<div class="table-wrap"><table><tr><th>步骤</th><th>动作</th></tr><tr><td>1</td><td>隔离网络中执行 `inspect-cli generate` → 上报失败 → 降级写入 `~/.inspect-cli/pending_reports/`</td></tr><tr><td>2</td><td>联网后执行 `inspect-cli flush` → OfflineQueue 扫描 → 批量 POST `/api/v1/inspect/report/batch`</td></tr></table></div>
+
+<h4>UC-3: 查看运营看板</h4>
+
+<div class="table-wrap"><table><tr><th>步骤</th><th>动作</th></tr><tr><td>1</td><td>浏览器打开看板 → Overview 并发请求 summary + trend + by-type + by-user + detail</td></tr><tr><td>2</td><td>ECharts 渲染: 6 KPI 卡片 + 趋势图 + 饼图 + 排名图</td></tr></table></div>
+
+<h4>UC-4: 管理员维护</h4>
+
+<div class="table-wrap"><table><tr><th>步骤</th><th>动作</th></tr><tr><td>1</td><td>在 clients 表中注册新地端，生成 API Token</td></tr><tr><td>2</td><td>在 inspect_types 表中管理巡检类型 → TypeDictCache 10min 自动刷新</td></tr></table></div>
+
+<hr>
+
+<h3>3.2 逻辑视图 (Logical View)</h3>
+
+<p>描述系统的功能分解和四层分层架构。</p>
+
+<div class="diagram-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" font-family="Microsoft YaHei,Noto Sans SC,sans-serif">
+  <defs>
+    <filter id="sh"><feDropShadow dx="2" dy="2" stdDeviation="4" flood-opacity="0.10"/></filter>
+    <linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#059669"/></linearGradient>
+    <linearGradient id="lg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+    <linearGradient id="lg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient>
+  </defs>
+  <rect width="900" height="620" fill="#f8f9fc" rx="12"/>
+  <text x="450" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#1a1a2e">逻辑视图 — Layered Architecture</text>
+
+  <!-- Layer 1: Presentation -->
+  <rect x="40" y="60" width="820" height="110" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="40" y="60" width="200" height="36" rx="10" fill="url(#lg1)"/>
+  <text x="140" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">前端层 (Presentation)</text>
+
+  <rect x="70" y="108" width="170" height="48" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="155" y="128" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">Overview</text>
+  <text x="155" y="144" text-anchor="middle" font-size="9" fill="#6b7280">概览总览 Tab</text>
+
+  <rect x="260" y="108" width="130" height="48" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="325" y="128" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">User/Types</text>
+  <text x="325" y="144" text-anchor="middle" font-size="9" fill="#6b7280">用户+类型分析</text>
+
+  <rect x="410" y="108" width="140" height="48" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="480" y="128" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">Org/OMRP</text>
+  <text x="480" y="144" text-anchor="middle" font-size="9" fill="#6b7280">组织+OMRP分析</text>
+
+  <rect x="570" y="108" width="130" height="48" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="635" y="128" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">DetailQuery</text>
+  <text x="635" y="144" text-anchor="middle" font-size="9" fill="#6b7280">多维筛选+导出</text>
+
+  <!-- Arrow down -->
+  <polygon points="450,175 440,185 460,185" fill="#94a3b8"/>
+  <line x1="450" y1="175" x2="450" y2="195" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- Layer 2: Business -->
+  <rect x="40" y="200" width="820" height="110" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="40" y="200" width="200" height="36" rx="10" fill="url(#lg2)"/>
+  <text x="140" y="223" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">服务层 (Business Logic)</text>
+
+  <rect x="70" y="248" width="350" height="48" rx="6" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="245" y="266" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">InspectReportService</text>
+  <text x="245" y="284" text-anchor="middle" font-size="9" fill="#6b7280">认证 → 限流 → 类型校验 → 幂等去重 → DB写入</text>
+
+  <rect x="450" y="248" width="380" height="48" rx="6" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="640" y="266" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">StatsService (12 个统计查询)</text>
+  <text x="640" y="284" text-anchor="middle" font-size="9" fill="#6b7280">summary / by-user / by-type / by-omrp / by-dept / by-pdu / trend / detail ...</text>
+
+  <polygon points="450,315 440,325 460,325" fill="#94a3b8"/>
+  <line x1="450" y1="315" x2="450" y2="335" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- Layer 3: Cache -->
+  <rect x="40" y="340" width="820" height="95" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="40" y="340" width="200" height="36" rx="10" fill="url(#lg3)"/>
+  <text x="140" y="363" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">缓存层 (Caching)</text>
+
+  <rect x="70" y="385" width="140" height="38" rx="4" fill="#fff" stroke="#fcd34d" stroke-width="1"/>
+  <text x="140" y="401" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">AuthCache</text>
+  <text x="140" y="415" text-anchor="middle" font-size="8" fill="#6b7280">TTL 5min</text>
+
+  <rect x="225" y="385" width="140" height="38" rx="4" fill="#fff" stroke="#fcd34d" stroke-width="1"/>
+  <text x="295" y="401" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">RateLimiter</text>
+  <text x="295" y="415" text-anchor="middle" font-size="8" fill="#6b7280">60s/100次</text>
+
+  <rect x="380" y="385" width="160" height="38" rx="4" fill="#fff" stroke="#fcd34d" stroke-width="1"/>
+  <text x="460" y="401" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">IdempotencyCache</text>
+  <text x="460" y="415" text-anchor="middle" font-size="8" fill="#6b7280">TTL 24h / 500K</text>
+
+  <rect x="555" y="385" width="140" height="38" rx="4" fill="#fff" stroke="#fcd34d" stroke-width="1"/>
+  <text x="625" y="401" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">TypeDictCache</text>
+  <text x="625" y="415" text-anchor="middle" font-size="8" fill="#6b7280">TTL 10min</text>
+
+  <rect x="710" y="385" width="120" height="38" rx="4" fill="#fff" stroke="#fcd34d" stroke-width="1"/>
+  <text x="770" y="401" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">StatsCache</text>
+  <text x="770" y="415" text-anchor="middle" font-size="8" fill="#6b7280">TTL 1min</text>
+
+  <polygon points="450,440 440,450 460,450" fill="#94a3b8"/>
+  <line x1="450" y1="440" x2="450" y2="460" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- Layer 4: Persistence -->
+  <rect x="40" y="465" width="820" height="130" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="40" y="465" width="200" height="36" rx="10" fill="url(#lg4)"/>
+  <text x="140" y="488" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">数据层 (Persistence)</text>
+
+  <rect x="70" y="515" width="230" height="65" rx="6" fill="#fff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="185" y="535" text-anchor="middle" font-size="11" font-weight="600" fill="#5b21b6">inspect_generation_records</text>
+  <text x="185" y="552" text-anchor="middle" font-size="9" fill="#6b7280">INTEGER PK AUTOINCREMENT PK · TEXT · 14索引</text>
+  <text x="185" y="566" text-anchor="middle" font-size="9" fill="#6b7280">uk_request_id 唯一约束兜底</text>
+
+  <rect x="320" y="515" width="150" height="65" rx="6" fill="#fff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="395" y="535" text-anchor="middle" font-size="11" font-weight="600" fill="#5b21b6">clients</text>
+  <text x="395" y="552" text-anchor="middle" font-size="9" fill="#6b7280">地端注册·Token哈希</text>
+  <text x="395" y="566" text-anchor="middle" font-size="9" fill="#6b7280">uk_client_id</text>
+
+  <rect x="490" y="515" width="150" height="65" rx="6" fill="#fff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="565" y="535" text-anchor="middle" font-size="11" font-weight="600" fill="#5b21b6">inspect_types</text>
+  <text x="565" y="552" text-anchor="middle" font-size="9" fill="#6b7280">26种巡检类型</text>
+  <text x="565" y="566" text-anchor="middle" font-size="9" fill="#6b7280">uk_type_code</text>
+
+  <rect x="660" y="515" width="170" height="65" rx="6" fill="#fff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="745" y="535" text-anchor="middle" font-size="11" font-weight="600" fill="#5b21b6">users + stats_daily</text>
+  <text x="745" y="552" text-anchor="middle" font-size="9" fill="#6b7280">用户管理·日聚合统计</text>
+  <text x="745" y="566" text-anchor="middle" font-size="9" fill="#6b7280">uk_user_id · uk_stat_date</text>
+</svg></div>
+
+<div class="table-wrap"><table><tr><th>层次</th><th>模块</th><th>职责</th></tr><tr><td>**前端层**</td><td>Overview / UserAnalysis / TypeAnalysis / OrgAnalysis / OmrpAnalysis / DetailQuery</td><td>数据可视化、用户交互、时间范围筛选</td></tr><tr><td>**服务层**</td><td>InspectReportService / StatsService</td><td>上报流水线编排、12 个统计维度聚合查询</td></tr><tr><td>**安全层**</td><td>ApiTokenAuthFilter + TokenProvider</td><td>Bearer Token 验证、自签 Token</td></tr><tr><td>**缓存层**</td><td>TTLLRUCache + 5 个专用缓存</td><td>进程内热点数据缓存、限流计数、幂等去重</td></tr><tr><td>**数据层**</td><td>JPA Repository + SQLite 3</td><td>ORM 映射、JPQL 聚合、唯一约束兜底</td></tr></table></div>
+
+<hr>
+
+<h3>3.3 进程视图 (Process View)</h3>
+
+<p>描述系统的并发模型、线程划分和性能特性。</p>
+
+<div class="diagram-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" font-family="Microsoft YaHei,Noto Sans SC,sans-serif">
+  <defs>
+    <filter id="sh"><feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.10"/></filter>
+    <marker id="ar" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto"><path d="M0,0 L6,2 L0,4 Z" fill="#94a3b8"/></marker>
+  </defs>
+  <rect width="900" height="600" fill="#f8f9fc" rx="12"/>
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1a1a2e">进程视图 — Process / Concurrency</text>
+
+  <!-- Nginx zone -->
+  <rect x="60" y="55" width="780" height="55" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="100" y="78" font-size="13" font-weight="700" fill="#334155">Nginx</text>
+  <text x="100" y="96" font-size="10" fill="#64748b">worker×4 · TLS终结 · limit_req_zone · 静态资源</text>
+
+  <!-- API Server cluster -->
+  <rect x="60" y="130" width="780" height="170" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="100" y="153" font-size="13" font-weight="700" fill="#1e40af">Spring Boot API Server × N (无状态 · 水平扩展)</text>
+
+  <!-- JVM 1 -->
+  <rect x="90" y="170" width="220" height="115" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="200" y="190" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">JVM Instance 1</text>
+  <text x="200" y="206" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <rect x="105" y="215" width="190" height="22" rx="3" fill="#dbeafe"/>
+  <text x="200" y="230" text-anchor="middle" font-size="9" fill="#1e40af">Tomcat Thread Pool (200)</text>
+  <rect x="105" y="243" width="90" height="22" rx="3" fill="#fef3c7"/>
+  <text x="150" y="258" text-anchor="middle" font-size="8" fill="#92400e">TTLLRUCache</text>
+  <rect x="200" y="243" width="95" height="22" rx="3" fill="#fef3c7"/>
+  <text x="248" y="258" text-anchor="middle" font-size="8" fill="#92400e">RateLimiter</text>
+
+  <!-- JVM 2 -->
+  <rect x="340" y="170" width="220" height="115" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="450" y="190" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">JVM Instance 2</text>
+  <text x="450" y="206" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <rect x="355" y="215" width="190" height="22" rx="3" fill="#dbeafe"/>
+  <text x="450" y="230" text-anchor="middle" font-size="9" fill="#1e40af">Tomcat Thread Pool (200)</text>
+  <rect x="355" y="243" width="90" height="22" rx="3" fill="#fef3c7"/>
+  <text x="400" y="258" text-anchor="middle" font-size="8" fill="#92400e">TTLLRUCache</text>
+  <rect x="450" y="243" width="95" height="22" rx="3" fill="#fef3c7"/>
+  <text x="497" y="258" text-anchor="middle" font-size="8" fill="#92400e">RateLimiter</text>
+
+  <!-- JVM N -->
+  <rect x="590" y="170" width="220" height="115" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="700" y="190" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">JVM Instance N</text>
+  <text x="700" y="206" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <rect x="605" y="215" width="190" height="22" rx="3" fill="#dbeafe"/>
+  <text x="700" y="230" text-anchor="middle" font-size="9" fill="#1e40af">Tomcat Thread Pool (200)</text>
+  <rect x="605" y="243" width="90" height="22" rx="3" fill="#fef3c7"/>
+  <text x="650" y="258" text-anchor="middle" font-size="8" fill="#92400e">TTLLRUCache</text>
+  <rect x="700" y="243" width="95" height="22" rx="3" fill="#fef3c7"/>
+  <text x="748" y="258" text-anchor="middle" font-size="8" fill="#92400e">RateLimiter</text>
+
+  <!-- Connection arrows JVM→DB -->
+  <line x1="200" y1="288" x2="200" y2="340" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <line x1="450" y1="288" x2="450" y2="340" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <line x1="700" y1="288" x2="700" y2="340" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="160" y="318" font-size="9" fill="#64748b">HikariCP</text>
+  <text x="410" y="318" font-size="9" fill="#64748b">HikariCP</text>
+  <text x="660" y="318" font-size="9" fill="#64748b">HikariCP</text>
+
+  <!-- SQLite -->
+  <rect x="60" y="350" width="780" height="100" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="100" y="373" font-size="13" font-weight="700" fill="#5b21b6">SQLite 3</text>
+
+  <rect x="100" y="388" width="310" height="48" rx="5" fill="#fff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="255" y="407" text-anchor="middle" font-size="11" font-weight="600" fill="#5b21b6">Primary (读写) — 4vCPU / 16GB / 500GB SSD</text>
+  <text x="255" y="425" text-anchor="middle" font-size="9" fill="#6b7280">WAL 日志 → 流复制 → Replica</text>
+
+  <rect x="440" y="388" width="280" height="48" rx="5" fill="#fff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="580" y="407" text-anchor="middle" font-size="11" font-weight="600" fill="#5b21b6">Replica ×1-2 (只读) — 2vCPU / 8GB</text>
+  <text x="580" y="425" text-anchor="middle" font-size="9" fill="#6b7280">统计查询分流 · 异步复制</text>
+
+  <!-- @Scheduled -->
+  <rect x="740" y="388" width="80" height="48" rx="5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="780" y="407" text-anchor="middle" font-size="9" font-weight="600" fill="#92400e">@Scheduled</text>
+  <text x="780" y="422" text-anchor="middle" font-size="8" fill="#64748b">5min/10min</text>
+
+  <!-- CLI zone -->
+  <rect x="60" y="470" width="780" height="105" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="100" y="493" font-size="13" font-weight="700" fill="#065f46">地端 CLI × N (Python 进程 · 独立部署)</text>
+
+  <rect x="100" y="508" width="210" height="55" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="205" y="526" text-anchor="middle" font-size="10" font-weight="600" fill="#065f46">运维终端 A</text>
+  <text x="205" y="542" text-anchor="middle" font-size="8" fill="#64748b">inspect-cli generate → HTTP→</text>
+  <text x="205" y="554" text-anchor="middle" font-size="8" fill="#64748b">~/.inspect-cli/pending_reports/</text>
+
+  <rect x="340" y="508" width="210" height="55" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="445" y="526" text-anchor="middle" font-size="10" font-weight="600" fill="#065f46">运维终端 B</text>
+  <text x="445" y="542" text-anchor="middle" font-size="8" fill="#64748b">inspect-cli generate → HTTP→</text>
+  <text x="445" y="554" text-anchor="middle" font-size="8" fill="#64748b">~/.inspect-cli/pending_reports/</text>
+
+  <rect x="580" y="508" width="210" height="55" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="685" y="526" text-anchor="middle" font-size="10" font-weight="600" fill="#065f46">运维终端 N</text>
+  <text x="685" y="542" text-anchor="middle" font-size="8" fill="#64748b">inspect-cli generate → HTTP→</text>
+  <text x="685" y="554" text-anchor="middle" font-size="8" fill="#64748b">~/.inspect-cli/pending_reports/</text>
+</svg></div>
+
+<div class="table-wrap"><table><tr><th>组件</th><th>线程模型</th><th>说明</th></tr><tr><td>**Nginx**</td><td>多进程 (worker×4)</td><td>单线程事件驱动，TLS 终结 + 反向代理</td></tr><tr><td>**Spring Boot**</td><td>Tomcat 线程池 (200)</td><td>请求同步处理，Controller → Service</td></tr><tr><td>**TTLLRUCache**</td><td>ReentrantLock 互斥</td><td>写串行化，读加锁</td></tr><tr><td>**RateLimiter**</td><td>ConcurrentLinkedDeque</td><td>无锁 CAS 操作</td></tr><tr><td>**TypeDictCache**</td><td>volatile + 双重检查锁</td><td>读无锁快速路径</td></tr><tr><td>**@Scheduled**</td><td>单线程 Executor</td><td>缓存清理 5min + 字典刷新 10min</td></tr><tr><td>**地端 CLI**</td><td>单进程单线程</td><td>同步上报，失败降级离线队列</td></tr><tr><td>**SQLite**</td><td>多进程 + MVCC</td><td>读写不互斥，HikariCP 连接池复用</td></tr></table></div>
+
+<div class="table-wrap"><table><tr><th>指标</th><th>设计值</th><th>瓶颈与应对</th></tr><tr><td>上报 QPS</td><td>500+/s/节点</td><td>缓存吸收认证和幂等的 DB 查询</td></tr><tr><td>统计查询</td><td>100+/s/节点</td><td>StatsQueryCache 1min TTL</td></tr><tr><td>单节点内存</td><td>~64 MB (缓存) + JVM</td><td>IdempotencyCache 50万条≈60MB</td></tr><tr><td>水平扩展</td><td>线性 (无状态)</td><td>限流变为 N×100次/min</td></tr></table></div>
+
+<hr>
+
+<h3>3.4 开发视图 (Development View)</h3>
+
+<p>描述软件模块划分、包结构和技术选型。</p>
+
+<div class="diagram-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 580" font-family="Microsoft YaHei,Noto Sans SC,sans-serif">
+  <defs>
+    <filter id="sh"><feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.10"/></filter>
+  </defs>
+  <rect width="900" height="580" fill="#f8f9fc" rx="12"/>
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1a1a2e">开发视图 — Package / Component Diagram</text>
+
+  <!-- Project 1: Frontend -->
+  <rect x="30" y="55" width="260" height="500" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="30" y="55" width="260" height="34" rx="10" fill="#3b82f6"/>
+  <text x="160" y="77" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">inspect-dashboard</text>
+  <text x="160" y="102" text-anchor="middle" font-size="9" fill="#64748b">React 18 + TypeScript</text>
+  <text x="160" y="114" text-anchor="middle" font-size="9" fill="#64748b">Ant Design 5 + ECharts 5</text>
+
+  <rect x="45" y="125" width="230" height="28" rx="4" fill="#fff" stroke="#bfdbfe"/>
+  <text x="160" y="143" text-anchor="middle" font-size="9" fill="#1e40af">src/main.tsx · App.tsx</text>
+  <rect x="45" y="158" width="230" height="28" rx="4" fill="#fff" stroke="#bfdbfe"/>
+  <text x="160" y="176" text-anchor="middle" font-size="9" fill="#1e40af">api/stats.ts (Axios + 13 API)</text>
+  <rect x="45" y="191" width="230" height="28" rx="4" fill="#fff" stroke="#bfdbfe"/>
+  <text x="160" y="209" text-anchor="middle" font-size="9" fill="#1e40af">components/ (KPI/EChart/Table)</text>
+  <rect x="45" y="224" width="230" height="28" rx="4" fill="#fff" stroke="#bfdbfe"/>
+  <text x="160" y="242" text-anchor="middle" font-size="9" fill="#1e40af">pages/ (6 页面组件)</text>
+  <rect x="45" y="257" width="230" height="28" rx="4" fill="#fff" stroke="#bfdbfe"/>
+  <text x="160" y="275" text-anchor="middle" font-size="9" fill="#1e40af">styles/global.css</text>
+
+  <!-- Arrow -->
+  <line x1="292" y1="250" x2="320" y2="250" stroke="#3b82f6" stroke-width="2" stroke-dasharray="5,3"/>
+  <text x="306" y="242" text-anchor="middle" font-size="8" fill="#3b82f6">REST</text>
+
+  <!-- Project 2: Backend -->
+  <rect x="322" y="55" width="340" height="500" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="322" y="55" width="340" height="34" rx="10" fill="#10b981"/>
+  <text x="492" y="77" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">inspect-stats-cloud</text>
+  <text x="492" y="102" text-anchor="middle" font-size="9" fill="#64748b">Java 17 · Spring Boot 3.2</text>
+  <text x="492" y="114" text-anchor="middle" font-size="9" fill="#64748b">Spring Data JPA + HikariCP</text>
+
+  <rect x="337" y="125" width="155" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="414" y="143" text-anchor="middle" font-size="9" fill="#065f46">controller/ (3个)</text>
+  <rect x="500" y="125" width="148" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="574" y="143" text-anchor="middle" font-size="9" fill="#065f46">service/ (2个)</text>
+  <rect x="337" y="158" width="155" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="414" y="176" text-anchor="middle" font-size="9" fill="#065f46">dto/ (10个)</text>
+  <rect x="500" y="158" width="148" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="574" y="176" text-anchor="middle" font-size="9" fill="#065f46">entity/ (4个)</text>
+  <rect x="337" y="191" width="155" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="414" y="209" text-anchor="middle" font-size="9" fill="#065f46">repository/ (3个)</text>
+  <rect x="500" y="191" width="148" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="574" y="209" text-anchor="middle" font-size="9" fill="#065f46">cache/ (6个)</text>
+  <rect x="337" y="224" width="155" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="414" y="242" text-anchor="middle" font-size="9" fill="#065f46">security/ (2个)</text>
+  <rect x="500" y="224" width="148" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="574" y="242" text-anchor="middle" font-size="9" fill="#065f46">config/ (2个)</text>
+  <rect x="337" y="257" width="311" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="492" y="275" text-anchor="middle" font-size="9" fill="#065f46">exception/ · common/ · resources/</text>
+
+  <text x="492" y="310" text-anchor="middle" font-size="10" font-weight="600" fill="#059669">测试: 8 JUnit5 + Mockito 测试类</text>
+
+  <!-- Arrow -->
+  <line x1="664" y1="250" x2="692" y2="250" stroke="#10b981" stroke-width="2" stroke-dasharray="5,3"/>
+  <text x="678" y="242" text-anchor="middle" font-size="8" fill="#10b981">JDBC</text>
+
+  <!-- Project 3: CLI -->
+  <rect x="694" y="55" width="186" height="500" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="694" y="55" width="186" height="34" rx="10" fill="#8b5cf6"/>
+  <text x="787" y="77" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">inspect-cli</text>
+  <text x="787" y="102" text-anchor="middle" font-size="9" fill="#64748b">Python 3.9+</text>
+  <text x="787" y="114" text-anchor="middle" font-size="9" fill="#64748b">Click + Jinja2</text>
+
+  <rect x="709" y="125" width="156" height="28" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="787" y="143" text-anchor="middle" font-size="9" fill="#5b21b6">cli.py (Click 6命令)</text>
+  <rect x="709" y="158" width="156" height="28" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="787" y="176" text-anchor="middle" font-size="9" fill="#5b21b6">codegen.py (Jinja2)</text>
+  <rect x="709" y="191" width="156" height="28" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="787" y="209" text-anchor="middle" font-size="9" fill="#5b21b6">reporter.py (HTTP)</text>
+  <rect x="709" y="224" width="156" height="28" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="787" y="242" text-anchor="middle" font-size="9" fill="#5b21b6">offline.py (离线队列)</text>
+  <rect x="709" y="257" width="156" height="28" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="787" y="275" text-anchor="middle" font-size="9" fill="#5b21b6">config.py · models.py</text>
+  <rect x="709" y="290" width="156" height="28" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="787" y="308" text-anchor="middle" font-size="9" fill="#5b21b6">templates/ (6 Jinja2)</text>
+
+  <text x="787" y="340" text-anchor="middle" font-size="10" font-weight="600" fill="#7c3aed">测试: 1 pytest 测试类</text>
+
+  <!-- Database box at bottom -->
+  <rect x="322" y="340" width="340" height="70" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="492" y="362" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">SQLite 3</text>
+  <text x="492" y="380" text-anchor="middle" font-size="9" fill="#64748b">5 tables · INTEGER PK AUTOINCREMENT · TEXT · 14+ indexes</text>
+  <text x="492" y="396" text-anchor="middle" font-size="9" fill="#64748b">uk_request_id · uk_track_id · uk_client_id · uk_type_code</text>
+
+  <!-- Build tools -->
+  <rect x="55" y="430" width="210" height="55" rx="6" fill="#fff" stroke="#e2e8f0"/>
+  <text x="160" y="450" text-anchor="middle" font-size="10" font-weight="600" fill="#334155">npm run build</text>
+  <text x="160" y="468" text-anchor="middle" font-size="9" fill="#64748b">Vite → dist/ (静态资源)</text>
+
+  <rect x="375" y="430" width="230" height="55" rx="6" fill="#fff" stroke="#e2e8f0"/>
+  <text x="490" y="450" text-anchor="middle" font-size="10" font-weight="600" fill="#334155">mvn package</text>
+  <text x="490" y="468" text-anchor="middle" font-size="9" fill="#64748b">Spring Boot Fat JAR</text>
+
+  <rect x="710" y="430" width="150" height="55" rx="6" fill="#fff" stroke="#e2e8f0"/>
+  <text x="785" y="450" text-anchor="middle" font-size="10" font-weight="600" fill="#334155">pip install -e .</text>
+  <text x="785" y="468" text-anchor="middle" font-size="9" fill="#64748b">inspect-cli → PATH</text>
+</svg></div>
+
+<div class="table-wrap"><table><tr><th>项目</th><th>语言/框架</th><th>构建工具</th><th>测试框架</th><th>代码量</th></tr><tr><td>inspect-stats-cloud</td><td>Java 17 + Spring Boot 3.2</td><td>Maven</td><td>JUnit 5 + Mockito</td><td>44 .java</td></tr><tr><td>inspect-cli</td><td>Python 3.9 + Click + Jinja2</td><td>pip</td><td>pytest</td><td>9 .py + 6 .j2</td></tr><tr><td>inspect-dashboard</td><td>React 18 + TypeScript + Ant Design + ECharts</td><td>Vite</td><td>—</td><td>13 .tsx/.ts</td></tr></table></div>
+
+<pre><code>模块依赖关系:
+inspect-dashboard ──REST JSON──► inspect-stats-cloud ──JDBC──► SQLite
+                                       ▲
+                                       │ Bearer Token
+                                  inspect-cli</code></pre>
+
+<hr>
+
+<h3>3.5 物理视图 (Physical View)</h3>
+
+<p>描述系统的物理部署拓扑、节点配置和网络通信。</p>
+
+<div class="diagram-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" font-family="Microsoft YaHei,Noto Sans SC,sans-serif">
+  <defs>
+    <filter id="sh"><feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.10"/></filter>
+  </defs>
+  <rect width="900" height="620" fill="#f8f9fc" rx="12"/>
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1a1a2e">物理视图 — Deployment Topology</text>
+
+  <!-- DMZ Zone -->
+  <rect x="30" y="60" width="840" height="160" rx="12" fill="#fef2f2" stroke="#ef4444" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="60" y="85" font-size="14" font-weight="700" fill="#dc2626">🌐 DMZ 区 (公网可达)</text>
+
+  <!-- Browser -->
+  <rect x="340" y="70" width="200" height="40" rx="8" fill="#fff" stroke="#fca5a5" stroke-width="1"/>
+  <text x="440" y="94" text-anchor="middle" font-size="11" font-weight="600" fill="#991b1b">用户浏览器 (Chrome/Edge)</text>
+
+  <line x1="440" y1="112" x2="440" y2="135" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="448" y="127" font-size="9" fill="#ef4444">HTTPS :443</text>
+
+  <!-- Nginx -->
+  <rect x="120" y="140" width="640" height="65" rx="8" fill="#fff" stroke="#ef4444" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="120" y="140" width="640" height="26" rx="8" fill="#fee2e2"/>
+  <text x="440" y="158" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">Nginx (CentOS 8 · 4 vCPU · 8 GB RAM)</text>
+  <text x="160" y="186" font-size="9" fill="#64748b">🔒 TLS 1.2+ (Let's Encrypt)</text>
+  <text x="400" y="186" font-size="9" fill="#64748b">📦 /assets/* → inspect-dashboard dist/</text>
+  <text x="650" y="186" font-size="9" fill="#64748b">🔄 /api/v1/* → upstream (最少连接)</text>
+
+  <!-- Arrow DMZ→App -->
+  <line x1="440" y1="207" x2="440" y2="240" stroke="#3b82f6" stroke-width="2"/>
+  <text x="448" y="227" font-size="9" fill="#3b82f6">内网 HTTP :8080</text>
+
+  <!-- App Zone -->
+  <rect x="30" y="245" width="840" height="140" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="60" y="270" font-size="14" font-weight="700" fill="#1e40af">☁️ 应用区 (内网 VPC)</text>
+
+  <rect x="60" y="285" width="230" height="80" rx="8" fill="#fff" stroke="#93c5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="175" y="307" text-anchor="middle" font-size="10" font-weight="700" fill="#1e40af">API Server 1</text>
+  <text x="175" y="323" text-anchor="middle" font-size="9" fill="#64748b">JVM 17 · 2vCPU/4GB</text>
+  <text x="175" y="339" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <text x="175" y="355" text-anchor="middle" font-size="8" fill="#93c5fd">无状态 · 独立缓存</text>
+
+  <rect x="335" y="285" width="230" height="80" rx="8" fill="#fff" stroke="#93c5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="450" y="307" text-anchor="middle" font-size="10" font-weight="700" fill="#1e40af">API Server 2</text>
+  <text x="450" y="323" text-anchor="middle" font-size="9" fill="#64748b">JVM 17 · 2vCPU/4GB</text>
+  <text x="450" y="339" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <text x="450" y="355" text-anchor="middle" font-size="8" fill="#93c5fd">无状态 · 独立缓存</text>
+
+  <rect x="610" y="285" width="230" height="80" rx="8" fill="#fff" stroke="#93c5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="725" y="307" text-anchor="middle" font-size="10" font-weight="700" fill="#1e40af">API Server N</text>
+  <text x="725" y="323" text-anchor="middle" font-size="9" fill="#64748b">JVM 17 · 2vCPU/4GB</text>
+  <text x="725" y="339" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <text x="725" y="355" text-anchor="middle" font-size="8" fill="#93c5fd">无状态 · 独立缓存</text>
+
+  <!-- Arrow App→Data -->
+  <line x1="440" y1="368" x2="440" y2="400" stroke="#8b5cf6" stroke-width="2"/>
+  <text x="448" y="388" font-size="9" fill="#8b5cf6">内网 TCP :5432</text>
+
+  <!-- Data Zone -->
+  <rect x="30" y="405" width="840" height="110" rx="12" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="60" y="430" font-size="14" font-weight="700" fill="#5b21b6">🗄️ 数据区 (内网)</text>
+
+  <rect x="60" y="445" width="370" height="55" rx="8" fill="#fff" stroke="#c4b5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="245" y="465" text-anchor="middle" font-size="10" font-weight="700" fill="#5b21b6">SQLite Primary (读写)</text>
+  <text x="245" y="483" text-anchor="middle" font-size="9" fill="#64748b">4vCPU · 16GB RAM · 500GB SSD</text>
+  <text x="245" y="495" text-anchor="middle" font-size="8" fill="#a78bfa">WAL → 流复制</text>
+
+  <rect x="470" y="445" width="370" height="55" rx="8" fill="#fff" stroke="#c4b5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="655" y="465" text-anchor="middle" font-size="10" font-weight="700" fill="#5b21b6">SQLite Replica ×1-2 (只读)</text>
+  <text x="655" y="483" text-anchor="middle" font-size="9" fill="#64748b">2vCPU · 8GB RAM · 500GB SSD</text>
+  <text x="655" y="495" text-anchor="middle" font-size="8" fill="#a78bfa">统计查询分流</text>
+
+  <!-- Terminal Zone -->
+  <rect x="30" y="530" width="840" height="72" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="60" y="555" font-size="14" font-weight="700" fill="#065f46">💻 运维终端区 (客户环境 · 独立部署)</text>
+
+  <rect x="60" y="565" width="230" height="28" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="175" y="583" text-anchor="middle" font-size="9" fill="#065f46">终端 A: Python 3.9+ · inspect-cli</text>
+
+  <rect x="335" y="565" width="230" height="28" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="450" y="583" text-anchor="middle" font-size="9" fill="#065f46">终端 B: Python 3.9+ · inspect-cli</text>
+
+  <rect x="610" y="565" width="230" height="28" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="725" y="583" text-anchor="middle" font-size="9" fill="#065f46">终端 N: Python 3.9+ · inspect-cli</text>
+
+  <text x="450" y="598" text-anchor="middle" font-size="8" fill="#6b7280">← HTTPS 上报 / 离线队列: ~/.inspect-cli/pending_reports/ →</text>
+</svg></div>
+
+<div class="table-wrap"><table><tr><th>节点</th><th>配置</th><th>数量</th><th>备注</th></tr><tr><td>Nginx</td><td>4 vCPU / 8 GB RAM</td><td>1-2 (HA)</td><td>TLS 终结 + 静态资源 + 反向代理</td></tr><tr><td>API Server</td><td>2 vCPU / 4 GB RAM</td><td>2-4</td><td>无状态水平扩展，-Xmx512m</td></tr><tr><td>SQLite Primary</td><td>4 vCPU / 16 GB / 500 GB SSD</td><td>1</td><td>读写 + WAL 流复制</td></tr><tr><td>SQLite Replica</td><td>2 vCPU / 8 GB / 500 GB SSD</td><td>1-2</td><td>只读查询分流</td></tr><tr><td>运维终端</td><td>Python 3.9+</td><td>N</td><td>独立部署，离线队列</td></tr></table></div>
+
+<div class="table-wrap"><table><tr><th>通信路径</th><th>协议</th><th>端口</th><th>说明</th></tr><tr><td>浏览器 → Nginx</td><td>HTTPS</td><td>443</td><td>TLS 1.2+</td></tr><tr><td>Nginx → API Server</td><td>HTTP</td><td>8080</td><td>内网</td></tr><tr><td>API Server → SQLite</td><td>TCP</td><td>5432</td><td>HikariCP 连接池</td></tr><tr><td>地端 CLI → Nginx</td><td>HTTPS</td><td>443</td><td>Bearer Token + X-Request-ID</td></tr></table></div>
+
+<hr>
+
+
+
+
+<hr>
+
+<h2 id="5-uml-设计图">5. UML 设计图</h2>
+
+<blockquote>基于实际代码反向生成的标准 UML 图，包含类图、时序图和组件图。</blockquote>
+
+<h3>4.1 类图 (Class Diagram)</h3>
+
+<p>展示系统全部 36 个类的属性、方法和依赖关系，按分层着色。</p>
+
+<div class="diagram-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 1020" font-family="Microsoft YaHei,Noto Sans SC,monospace">
+  <defs>
+    <filter id="sh"><feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.12"/></filter>
+    <marker id="ah" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#94a3b8"/></marker>
+    <marker id="ad" markerWidth="6" markerHeight="6" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#64748b"/></marker>
+  </defs>
+  <rect width="1300" height="1020" fill="#f8f9fc" rx="12"/>
+  <text x="650" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#1a1a2e">类图 — Class Diagram</text>
+
+  <!-- Helper: draw a UML class box -->
+  <!-- x, y, w, h, name, stereotype, fields[], methods[], color -->
+
+  <!-- ===== ENTITY LAYER (left) ===== -->
+  <text x="30" y="65" font-size="12" font-weight="700" fill="#3b82f6">«entity»</text>
+
+  <!-- InspectGenerationRecord -->
+  <rect x="20" y="75" width="260" height="340" rx="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="20" y="75" width="260" height="26" rx="6" fill="#3b82f6"/>
+  <text x="150" y="93" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">InspectGenerationRecord</text>
+  <line x1="20" y1="102" x2="280" y2="102" stroke="#bfdbfe"/>
+  <text x="28" y="117" font-size="9" fill="#1e40af">- id: Long</text>
+  <text x="28" y="132" font-size="9" fill="#1e40af">- trackId: String</text>
+  <text x="28" y="147" font-size="9" fill="#1e40af">- inspectId: String</text>
+  <text x="28" y="162" font-size="9" fill="#1e40af">- requestId: String</text>
+  <text x="28" y="177" font-size="9" fill="#1e40af">- userId: String</text>
+  <text x="28" y="192" font-size="9" fill="#1e40af">- userName: String</text>
+  <text x="28" y="207" font-size="9" fill="#1e40af">- team: String</text>
+  <text x="28" y="222" font-size="9" fill="#1e40af">- department: String</text>
+  <text x="28" y="237" font-size="9" fill="#1e40af">- pdu: String</text>
+  <text x="28" y="252" font-size="9" fill="#1e40af">- inspectType: String</text>
+  <text x="28" y="267" font-size="9" fill="#1e40af">- inspectTarget: String</text>
+  <text x="28" y="282" font-size="9" fill="#1e40af">- category: String</text>
+  <text x="28" y="297" font-size="9" fill="#1e40af">- omrpAddress: String</text>
+  <text x="28" y="312" font-size="9" fill="#1e40af">- responsibilityArea: String</text>
+  <text x="28" y="327" font-size="9" fill="#1e40af">- parameters: String {TEXT}</text>
+  <text x="28" y="342" font-size="9" fill="#1e40af">- codeLines: Integer</text>
+  <text x="28" y="357" font-size="9" fill="#1e40af">- generatedAt: LocalDateTime</text>
+  <text x="28" y="372" font-size="9" fill="#1e40af">- recordedAt: LocalDateTime</text>
+  <line x1="20" y1="380" x2="280" y2="380" stroke="#bfdbfe"/>
+  <text x="28" y="395" font-size="9" fill="#64748b">+ prePersist(): void</text>
+
+  <!-- Client -->
+  <rect x="20" y="430" width="260" height="110" rx="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="20" y="430" width="260" height="26" rx="6" fill="#60a5fa"/>
+  <text x="150" y="448" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">Client</text>
+  <line x1="20" y1="457" x2="280" y2="457" stroke="#bfdbfe"/>
+  <text x="28" y="472" font-size="9" fill="#1e40af">- clientId: String</text>
+  <text x="28" y="487" font-size="9" fill="#1e40af">- clientName: String</text>
+  <text x="28" y="502" font-size="9" fill="#1e40af">- apiToken: String</text>
+  <text x="28" y="517" font-size="9" fill="#1e40af">- tokenHash: String</text>
+  <text x="28" y="532" font-size="9" fill="#1e40af">- status: String</text>
+  <line x1="20" y1="540" x2="280" y2="540" stroke="#bfdbfe"/>
+
+  <!-- InspectType -->
+  <rect x="20" y="555" width="260" height="100" rx="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="20" y="555" width="260" height="26" rx="6" fill="#93c5fd"/>
+  <text x="150" y="573" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">InspectType</text>
+  <line x1="20" y1="582" x2="280" y2="582" stroke="#bfdbfe"/>
+  <text x="28" y="597" font-size="9" fill="#1e40af">- typeCode: String</text>
+  <text x="28" y="612" font-size="9" fill="#1e40af">- displayName: String</text>
+  <text x="28" y="627" font-size="9" fill="#1e40af">- category: String</text>
+  <text x="28" y="642" font-size="9" fill="#1e40af">- isActive: Boolean</text>
+  <line x1="20" y1="650" x2="280" y2="650" stroke="#bfdbfe"/>
+
+  <!-- ===== DTO LAYER ===== -->
+  <text x="320" y="65" font-size="12" font-weight="700" fill="#8b5cf6">«dto»</text>
+
+  <!-- ReportRequest -->
+  <rect x="310" y="75" width="230" height="160" rx="6" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="310" y="75" width="230" height="26" rx="6" fill="#8b5cf6"/>
+  <text x="425" y="93" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">ReportRequest</text>
+  <line x1="310" y1="102" x2="540" y2="102" stroke="#ddd6fe"/>
+  <text x="318" y="117" font-size="9" fill="#5b21b6">+ reporter: ReporterInfo</text>
+  <text x="318" y="132" font-size="9" fill="#5b21b6">+ inspectItem: InspectItemInfo</text>
+  <text x="318" y="147" font-size="9" fill="#5b21b6">+ generation: GenerationInfo</text>
+  <line x1="310" y1="155" x2="540" y2="155" stroke="#ddd6fe"/>
+  <text x="318" y="170" font-size="8" fill="#64748b">◁inner▷ ReporterInfo</text>
+  <text x="318" y="183" font-size="8" fill="#64748b">  userId, userName, team,</text>
+  <text x="318" y="196" font-size="8" fill="#64748b">  department, pdu</text>
+  <text x="318" y="211" font-size="8" fill="#64748b">◁inner▷ InspectItemInfo</text>
+  <text x="318" y="224" font-size="8" fill="#64748b">◁inner▷ GenerationInfo</text>
+
+  <!-- StatsSummaryResponse -->
+  <rect x="310" y="250" width="230" height="120" rx="6" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="310" y="250" width="230" height="26" rx="6" fill="#a78bfa"/>
+  <text x="425" y="268" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">StatsSummaryResponse</text>
+  <line x1="310" y1="277" x2="540" y2="277" stroke="#ddd6fe"/>
+  <text x="318" y="292" font-size="9" fill="#5b21b6">+ totalGenerations: long</text>
+  <text x="318" y="307" font-size="9" fill="#5b21b6">+ totalCodeLines: long</text>
+  <text x="318" y="322" font-size="9" fill="#5b21b6">+ activeUsers: long</text>
+  <text x="318" y="337" font-size="9" fill="#5b21b6">+ coverage: Map</text>
+  <line x1="310" y1="345" x2="540" y2="345" stroke="#ddd6fe"/>
+  <text x="318" y="360" font-size="8" fill="#64748b">◁inner▷ PeriodInfo</text>
+
+  <!-- More DTOs -->
+  <rect x="310" y="385" width="110" height="60" rx="4" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="365" y="403" text-anchor="middle" font-size="9" font-weight="600" fill="#5b21b6">UserStatsResponse</text>
+  <line x1="310" y1="410" x2="420" y2="410" stroke="#ddd6fe"/>
+  <text x="365" y="425" text-anchor="middle" font-size="8" fill="#64748b">ranking[]</text>
+  <text x="365" y="438" text-anchor="middle" font-size="8" fill="#64748b">◁inner▷ UserRankItem</text>
+
+  <rect x="430" y="385" width="110" height="60" rx="4" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="485" y="403" text-anchor="middle" font-size="9" font-weight="600" fill="#5b21b6">TrendResponse</text>
+  <line x1="430" y1="410" x2="540" y2="410" stroke="#ddd6fe"/>
+  <text x="485" y="425" text-anchor="middle" font-size="8" fill="#64748b">points[]</text>
+
+  <rect x="310" y="455" width="110" height="60" rx="4" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="365" y="473" text-anchor="middle" font-size="9" font-weight="600" fill="#5b21b6">DetailQueryResp</text>
+  <rect x="430" y="455" width="110" height="60" rx="4" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="485" y="473" text-anchor="middle" font-size="9" font-weight="600" fill="#5b21b6">OmrpStatsResp</text>
+
+  <!-- ===== SERVICE LAYER ===== -->
+  <text x="580" y="65" font-size="12" font-weight="700" fill="#10b981">«service»</text>
+
+  <!-- InspectReportService -->
+  <rect x="570" y="75" width="280" height="200" rx="6" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="570" y="75" width="280" height="26" rx="6" fill="#10b981"/>
+  <text x="710" y="93" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">InspectReportService</text>
+  <line x1="570" y1="102" x2="850" y2="102" stroke="#a7f3d0"/>
+  <text x="578" y="117" font-size="9" fill="#065f46">- recordRepo: InspectGenerationRecordRepo</text>
+  <text x="578" y="132" font-size="9" fill="#065f46">- rateLimiter: RateLimiter</text>
+  <text x="578" y="147" font-size="9" fill="#065f46">- idempotencyCache: IdempotencyCache</text>
+  <text x="578" y="162" font-size="9" fill="#065f46">- typeDictCache: TypeDictCache</text>
+  <line x1="570" y1="170" x2="850" y2="170" stroke="#a7f3d0"/>
+  <text x="578" y="185" font-size="9" fill="#64748b">+ report(clientId, reqId, req): ReportResult</text>
+  <text x="578" y="200" font-size="9" fill="#64748b">+ batchReport(clientId, reqId, req): BatchResult</text>
+  <text x="578" y="215" font-size="9" fill="#64748b">- buildRecord(): InspectGenerationRecord</text>
+  <text x="578" y="230" font-size="9" fill="#64748b">- parseIso8601(): LocalDateTime</text>
+  <line x1="570" y1="240" x2="850" y2="240" stroke="#a7f3d0"/>
+  <text x="578" y="255" font-size="8" fill="#94a3b8">◁record▷ ReportResult</text>
+  <text x="578" y="268" font-size="8" fill="#94a3b8">◁record▷ BatchReportResult</text>
+
+  <!-- StatsService -->
+  <rect x="570" y="290" width="280" height="185" rx="6" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="570" y="290" width="280" height="26" rx="6" fill="#34d399"/>
+  <text x="710" y="308" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">StatsService</text>
+  <line x1="570" y1="317" x2="850" y2="317" stroke="#a7f3d0"/>
+  <text x="578" y="332" font-size="9" fill="#065f46">- recordRepo: InspectGenerationRecordRepo</text>
+  <text x="578" y="347" font-size="9" fill="#065f46">- queryCache: StatsQueryCache</text>
+  <text x="578" y="362" font-size="9" fill="#065f46">- objectMapper: ObjectMapper</text>
+  <line x1="570" y1="370" x2="850" y2="370" stroke="#a7f3d0"/>
+  <text x="578" y="385" font-size="9" fill="#64748b">+ summary(): StatsSummaryResponse</text>
+  <text x="578" y="400" font-size="9" fill="#64748b">+ byUser(): UserStatsResponse</text>
+  <text x="578" y="415" font-size="9" fill="#64748b">+ byType(): TypeStatsResponse</text>
+  <text x="578" y="430" font-size="9" fill="#64748b">+ byOmrp(): OmrpStatsResponse</text>
+  <text x="578" y="445" font-size="9" fill="#64748b">+ byDepartment/Pdu/Team/Resp: List</text>
+  <text x="578" y="460" font-size="9" fill="#64748b">+ trend(): TrendResponse</text>
+  <text x="578" y="475" font-size="9" fill="#64748b">+ detail(): PageResult&lt;DetailQueryResp&gt;</text>
+
+  <!-- ===== CONTROLLER LAYER ===== -->
+  <text x="580" y="510" font-size="12" font-weight="700" fill="#f59e0b">«controller»</text>
+
+  <rect x="570" y="520" width="180" height="80" rx="6" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="570" y="520" width="180" height="26" rx="6" fill="#f59e0b"/>
+  <text x="660" y="538" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">InspectReportController</text>
+  <line x1="570" y1="547" x2="750" y2="547" stroke="#fde68a"/>
+  <text x="578" y="562" font-size="9" fill="#92400e">POST /report</text>
+  <text x="578" y="577" font-size="9" fill="#92400e">POST /report/batch</text>
+  <text x="578" y="592" font-size="9" fill="#92400e">@Valid @RequestBody</text>
+
+  <rect x="760" y="520" width="180" height="80" rx="6" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="760" y="520" width="180" height="26" rx="6" fill="#fbbf24"/>
+  <text x="850" y="538" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">StatsController</text>
+  <line x1="760" y1="547" x2="940" y2="547" stroke="#fde68a"/>
+  <text x="768" y="562" font-size="9" fill="#92400e">GET /summary, /by-user,</text>
+  <text x="768" y="577" font-size="9" fill="#92400e">/by-type, /by-omrp,</text>
+  <text x="768" y="592" font-size="9" fill="#92400e">/by-dept, /trend, /detail</text>
+
+  <!-- ===== CACHE LAYER ===== -->
+  <text x="30" y="688" font-size="12" font-weight="700" fill="#ef4444">«cache»</text>
+
+  <rect x="20" y="700" width="220" height="90" rx="6" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="20" y="700" width="220" height="26" rx="6" fill="#ef4444"/>
+  <text x="130" y="718" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">TTLLRUCache&lt;K,V&gt;</text>
+  <line x1="20" y1="727" x2="240" y2="727" stroke="#fecaca"/>
+  <text x="28" y="742" font-size="9" fill="#991b1b">- maxSize: int</text>
+  <text x="28" y="757" font-size="9" fill="#991b1b">- defaultTtlMs: long</text>
+  <text x="28" y="772" font-size="9" fill="#991b1b">- store: LinkedHashMap</text>
+  <line x1="20" y1="780" x2="240" y2="780" stroke="#fecaca"/>
+  <text x="28" y="788" font-size="8" fill="#64748b">+ get(), put(), remove()...</text>
+
+  <rect x="255" y="700" width="140" height="90" rx="6" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="255" y="700" width="140" height="26" rx="6" fill="#f87171"/>
+  <text x="325" y="718" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">AuthCache</text>
+  <line x1="255" y1="727" x2="395" y2="727" stroke="#fecaca"/>
+  <text x="263" y="742" font-size="9" fill="#991b1b">- cache: TTLLRU</text>
+  <line x1="255" y1="750" x2="395" y2="750" stroke="#fecaca"/>
+  <text x="263" y="765" font-size="8" fill="#64748b">TTL: 5min</text>
+  <text x="263" y="780" font-size="8" fill="#64748b">max: 10,000</text>
+
+  <rect x="410" y="700" width="140" height="90" rx="6" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="410" y="700" width="140" height="26" rx="6" fill="#fca5a5"/>
+  <text x="480" y="718" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">RateLimiter</text>
+  <line x1="410" y1="727" x2="550" y2="727" stroke="#fecaca"/>
+  <text x="418" y="742" font-size="9" fill="#991b1b">- buckets: Map</text>
+  <line x1="410" y1="750" x2="550" y2="750" stroke="#fecaca"/>
+  <text x="418" y="765" font-size="8" fill="#64748b">窗口: 60s</text>
+  <text x="418" y="780" font-size="8" fill="#64748b">限流: 100次/分</text>
+
+  <rect x="565" y="700" width="150" height="90" rx="6" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="565" y="700" width="150" height="26" rx="6" fill="#fca5a5"/>
+  <text x="640" y="718" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">IdempotencyCache</text>
+  <line x1="565" y1="727" x2="715" y2="727" stroke="#fecaca"/>
+  <text x="573" y="742" font-size="9" fill="#991b1b">- cache: TTLLRU</text>
+  <line x1="565" y1="750" x2="715" y2="750" stroke="#fecaca"/>
+  <text x="573" y="765" font-size="8" fill="#64748b">TTL: 24h / max: 500K</text>
+  <text x="573" y="780" font-size="8" fill="#64748b">key: SHA256(reqId)</text>
+
+  <rect x="730" y="700" width="145" height="90" rx="6" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="730" y="700" width="145" height="26" rx="6" fill="#fca5a5"/>
+  <text x="802" y="718" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">TypeDictCache</text>
+  <line x1="730" y1="727" x2="875" y2="727" stroke="#fecaca"/>
+  <text x="738" y="742" font-size="9" fill="#991b1b">- cache: Map</text>
+  <line x1="730" y1="750" x2="875" y2="750" stroke="#fecaca"/>
+  <text x="738" y="765" font-size="8" fill="#64748b">TTL: 10min</text>
+  <text x="738" y="780" font-size="8" fill="#64748b">全量加载</text>
+
+  <!-- ===== SECURITY & EXCEPTION ===== -->
+  <text x="30" y="818" font-size="12" font-weight="700" fill="#64748b">«security» + «exception»</text>
+
+  <rect x="20" y="830" width="180" height="65" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <rect x="20" y="830" width="180" height="26" rx="6" fill="#64748b"/>
+  <text x="110" y="848" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">ApiTokenAuthFilter</text>
+  <line x1="20" y1="857" x2="200" y2="857" stroke="#cbd5e1"/>
+  <text x="28" y="872" font-size="8" fill="#475569">extends OncePerRequestFilter</text>
+  <text x="28" y="886" font-size="8" fill="#475569">+ doFilterInternal()</text>
+
+  <rect x="215" y="830" width="160" height="65" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <rect x="215" y="830" width="160" height="26" rx="6" fill="#94a3b8"/>
+  <text x="295" y="848" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">TokenProvider</text>
+  <line x1="215" y1="857" x2="375" y2="857" stroke="#cbd5e1"/>
+  <text x="223" y="872" font-size="8" fill="#475569">+ generateToken(): String</text>
+  <text x="223" y="886" font-size="8" fill="#475569">+ verifyToken(): TokenResult</text>
+
+  <rect x="390" y="830" width="180" height="65" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <rect x="390" y="830" width="180" height="26" rx="6" fill="#94a3b8"/>
+  <text x="480" y="848" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">BusinessException</text>
+  <line x1="390" y1="857" x2="570" y2="857" stroke="#cbd5e1"/>
+  <text x="398" y="872" font-size="8" fill="#475569">extends RuntimeException</text>
+  <text x="398" y="886" font-size="8" fill="#475569">- code: int</text>
+
+  <rect x="585" y="830" width="200" height="65" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <rect x="585" y="830" width="200" height="26" rx="6" fill="#94a3b8"/>
+  <text x="685" y="848" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">GlobalExceptionHandler</text>
+  <line x1="585" y1="857" x2="785" y2="857" stroke="#cbd5e1"/>
+  <text x="593" y="872" font-size="8" fill="#475569">@RestControllerAdvice</text>
+  <text x="593" y="886" font-size="8" fill="#475569">+ handleBusiness/Validation/...</text>
+
+  <!-- ===== COMMON ===== -->
+  <rect x="800" y="830" width="140" height="65" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <rect x="800" y="830" width="140" height="26" rx="6" fill="#94a3b8"/>
+  <text x="870" y="848" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">ApiResponse&lt;T&gt;</text>
+  <line x1="800" y1="857" x2="940" y2="857" stroke="#cbd5e1"/>
+  <text x="808" y="872" font-size="8" fill="#475569">- code: int</text>
+  <text x="808" y="886" font-size="8" fill="#475569">- message: String</text>
+
+  <!-- ===== RELATIONSHIPS ===== -->
+  <!-- Controller → Service -->
+  <line x1="660" y1="600" x2="660" y2="630" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#ah)"/>
+  <line x1="850" y1="600" x2="710" y2="630" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#ah)"/>
+
+  <!-- Service → Repository -->
+  <line x1="660" y1="275" x2="280" y2="370" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#ah)"/>
+  <line x1="660" y1="475" x2="280" y2="400" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#ah)"/>
+
+  <!-- Service → Cache -->
+  <line x1="660" y1="275" x2="325" y2="700" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,2"/>
+  <line x1="660" y1="275" x2="480" y2="700" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,2"/>
+  <line x1="660" y1="275" x2="640" y2="700" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,2"/>
+
+  <!-- Service → DTO -->
+  <line x1="660" y1="290" x2="540" y2="250" stroke="#8b5cf6" stroke-width="1" stroke-dasharray="4,2"/>
+
+  <!-- Filter → Service (indirect) -->
+  <line x1="200" y1="830" x2="570" y2="800" stroke="#64748b" stroke-width="1" stroke-dasharray="4,2"/>
+
+  <!-- Exception → ApiResponse -->
+  <line x1="685" y1="830" x2="870" y2="830" stroke="#64748b" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#ad)"/>
+
+  <!-- Legend -->
+  <rect x="960" y="65" width="320" height="200" rx="8" fill="#fff" stroke="#e2e8f0" stroke-width="1" filter="url(#sh)"/>
+  <text x="980" y="85" font-size="11" font-weight="700" fill="#1a1a2e">图例 Legend</text>
+  <line x1="980" y1="105" x2="1010" y2="105" stroke="#3b82f6" stroke-width="2"/>
+  <text x="1020" y="109" font-size="9" fill="#64748b">Entity 实体层</text>
+  <line x1="980" y1="122" x2="1010" y2="122" stroke="#8b5cf6" stroke-width="2"/>
+  <text x="1020" y="126" font-size="9" fill="#64748b">DTO 数据传输对象</text>
+  <line x1="980" y1="139" x2="1010" y2="139" stroke="#10b981" stroke-width="2"/>
+  <text x="1020" y="143" font-size="9" fill="#64748b">Service 服务层</text>
+  <line x1="980" y1="156" x2="1010" y2="156" stroke="#f59e0b" stroke-width="2"/>
+  <text x="1020" y="160" font-size="9" fill="#64748b">Controller 控制器层</text>
+  <line x1="980" y1="173" x2="1010" y2="173" stroke="#ef4444" stroke-width="2"/>
+  <text x="1020" y="177" font-size="9" fill="#64748b">Cache 缓存层</text>
+  <line x1="980" y1="190" x2="1010" y2="190" stroke="#64748b" stroke-width="2"/>
+  <text x="1020" y="194" font-size="9" fill="#64748b">Security + Exception</text>
+  <line x1="980" y1="210" x2="1010" y2="210" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="1020" y="214" font-size="9" fill="#64748b">依赖 / 使用</text>
+  <line x1="980" y1="230" x2="1010" y2="230" stroke="#64748b" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="1020" y="234" font-size="9" fill="#64748b">继承 / 实现</text>
+
+  <!-- Repo -->
+  <rect x="960" y="280" width="320" height="50" rx="6" fill="#f0fdf4" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="1120" y="300" text-anchor="middle" font-size="10" font-weight="700" fill="#166534">«repository» JPA Repositories (×3)</text>
+  <text x="1120" y="318" text-anchor="middle" font-size="9" fill="#64748b">InspectGenerationRecordRepo / ClientRepo / InspectTypeRepo</text>
+</svg></div>
+
+<div class="table-wrap"><table><tr><th>层次</th><th>类数</th><th>核心类</th></tr><tr><td>Entity</td><td>3</td><td>InspectGenerationRecord, Client, InspectType</td></tr><tr><td>DTO</td><td>10</td><td>ReportRequest, StatsSummaryResponse, TrendResponse 等</td></tr><tr><td>Service</td><td>2</td><td>InspectReportService, StatsService</td></tr><tr><td>Controller</td><td>3</td><td>InspectReportController, StatsController, AuthController</td></tr><tr><td>Cache</td><td>6</td><td>TTLLRUCache, AuthCache, RateLimiter, IdempotencyCache, TypeDictCache, StatsQueryCache</td></tr><tr><td>Security</td><td>2</td><td>ApiTokenAuthFilter, TokenProvider</td></tr><tr><td>Repository</td><td>3</td><td>InspectGenerationRecordRepository, ClientRepository, InspectTypeRepository</td></tr><tr><td>Exception</td><td>2</td><td>BusinessException, GlobalExceptionHandler</td></tr><tr><td>Common</td><td>2</td><td>ApiResponse, PageResult</td></tr></table></div>
+
+<h3>4.2 时序图 (Sequence Diagram)</h3>
+
+<p>展示三条核心交互流程。</p>
+
+<div class="diagram-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" font-family="Microsoft YaHei,Noto Sans SC,monospace">
+  <defs>
+    <filter id="sh"><feDropShadow dx="1" dy="1" stdDeviation="2" flood-opacity="0.10"/></filter>
+    <marker id="ar" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#3b82f6"/></marker>
+    <marker id="ar2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#10b981"/></marker>
+  </defs>
+  <rect width="1200" height="800" fill="#f8f9fc" rx="12"/>
+  <text x="600" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#1a1a2e">时序图 — Sequence Diagram</text>
+  <text x="600" y="46" text-anchor="middle" font-size="11" fill="#64748b">上报流程（蓝色） + 统计查询流程（绿色）</text>
+
+  <!-- Lifelines -->
+  <!-- CLI -->
+  <rect x="50" y="65" width="80" height="30" rx="4" fill="#1e293b"/>
+  <text x="90" y="84" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">inspect-cli</text>
+  <line x1="90" y1="95" x2="90" y2="750" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- Browser -->
+  <rect x="180" y="65" width="80" height="30" rx="4" fill="#166534"/>
+  <text x="220" y="84" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">Browser</text>
+  <line x1="220" y1="95" x2="220" y2="650" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- ApiTokenAuthFilter -->
+  <rect x="310" y="65" width="100" height="30" rx="4" fill="#64748b"/>
+  <text x="360" y="84" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">AuthFilter</text>
+  <line x1="360" y1="95" x2="360" y2="750" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- InspectReportController -->
+  <rect x="450" y="65" width="100" height="30" rx="4" fill="#f59e0b"/>
+  <text x="500" y="84" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">ReportCtrl</text>
+  <line x1="500" y1="95" x2="500" y2="750" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- InspectReportService -->
+  <rect x="590" y="65" width="100" height="30" rx="4" fill="#10b981"/>
+  <text x="640" y="84" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">ReportSvc</text>
+  <line x1="640" y1="95" x2="640" y2="750" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- RateLimiter -->
+  <rect x="730" y="65" width="80" height="30" rx="4" fill="#ef4444"/>
+  <text x="770" y="84" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">RateLmt</text>
+  <line x1="770" y1="95" x2="770" y2="350" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- IdempotencyCache -->
+  <rect x="850" y="65" width="80" height="30" rx="4" fill="#ef4444"/>
+  <text x="890" y="84" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">IdempCache</text>
+  <line x1="890" y1="95" x2="890" y2="450" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- DB -->
+  <rect x="970" y="65" width="100" height="30" rx="4" fill="#8b5cf6"/>
+  <text x="1020" y="84" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">SQLite</text>
+  <line x1="1020" y1="95" x2="1020" y2="750" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- StatsController -->
+  <rect x="450" y="370" width="100" height="30" rx="4" fill="#fbbf24"/>
+  <text x="500" y="389" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">StatsCtrl</text>
+  <line x1="500" y1="400" x2="500" y2="750" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- StatsService -->
+  <rect x="590" y="370" width="100" height="30" rx="4" fill="#34d399"/>
+  <text x="640" y="389" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">StatsSvc</text>
+  <line x1="640" y1="400" x2="640" y2="700" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- ============================================================ -->
+  <!-- FLOW 1: 上报流程 (BLUE) -->
+  <!-- ============================================================ -->
+  <text x="500" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#3b82f6">上报流程: POST /api/v1/inspect/report</text>
+
+  <!-- 1. POST with Bearer Token + X-Request-ID -->
+  <rect x="55" y="128" width="70" height="36" rx="4" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="90" y="142" text-anchor="middle" font-size="7" fill="#1e40af">POST /report</text>
+  <text x="90" y="154" text-anchor="middle" font-size="7" fill="#1e40af">Bearer + X-Req-ID</text>
+  <line x1="125" y1="146" x2="360" y2="146" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- 2. verifyToken + check client -->
+  <rect x="320" y="155" width="80" height="30" rx="4" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="360" y="174" text-anchor="middle" font-size="7" fill="#1e40af">verifyToken()</text>
+  <line x1="360" y1="185" x2="890" y2="185" stroke="#1e40af" stroke-width="1" stroke-dasharray="3,2"/>
+  <text x="500" y="182" font-size="7" fill="#64748b">AuthCache.get(clientId, tokenHash) — 缓存命中</text>
+
+  <!-- 3. forward to Controller -->
+  <line x1="360" y1="195" x2="500" y2="195" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="430" y="192" font-size="7" fill="#3b82f6">chain.doFilter()</text>
+
+  <!-- 4. Controller → Service.report() -->
+  <line x1="500" y1="210" x2="640" y2="210" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="570" y="207" font-size="7" fill="#3b82f6">report(clientId, reqId, req)</text>
+
+  <!-- 5. RateLimiter check -->
+  <line x1="640" y1="230" x2="770" y2="230" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="700" y="227" font-size="7" fill="#ef4444">isAllowed(clientId)</text>
+  <line x1="770" y1="245" x2="640" y2="245" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+
+  <!-- 6. TypeDictCache check -->
+  <rect x="600" y="260" width="80" height="30" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1"/>
+  <text x="640" y="279" text-anchor="middle" font-size="7" fill="#991b1b">isValidType()</text>
+
+  <!-- 7. IdempotencyCache check -->
+  <line x1="640" y1="300" x2="890" y2="300" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="750" y="297" font-size="7" fill="#ef4444">checkAndRecord(reqId, trackId)</text>
+  <line x1="890" y1="315" x2="640" y2="315" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+
+  <!-- 8. Save to DB -->
+  <line x1="640" y1="335" x2="1020" y2="335" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="800" y="332" font-size="7" fill="#8b5cf6">save(InspectGenerationRecord)</text>
+  <line x1="1020" y1="350" x2="640" y2="350" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+
+  <!-- 9. Return response -->
+  <line x1="640" y1="370" x2="500" y2="370" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="570" y="367" font-size="7" fill="#64748b">ReportResult</text>
+  <line x1="500" y1="385" x2="360" y2="385" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+  <line x1="360" y1="400" x2="90" y2="400" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="200" y="397" font-size="7" fill="#64748b">{code:0, track_id:"trk-xxx"}</text>
+
+  <!-- ============================================================ -->
+  <!-- FLOW 2: 统计查询流程 (GREEN) -->
+  <!-- ============================================================ -->
+  <text x="380" y="430" text-anchor="middle" font-size="12" font-weight="700" fill="#10b981">统计查询流程: GET /api/v1/stats/summary</text>
+
+  <!-- 1. Browser request -->
+  <rect x="185" y="440" width="70" height="36" rx="4" fill="#d1fae5" stroke="#10b981" stroke-width="1"/>
+  <text x="220" y="454" text-anchor="middle" font-size="7" fill="#065f46">GET /summary</text>
+  <text x="220" y="466" text-anchor="middle" font-size="7" fill="#065f46">?start_date=...</text>
+  <line x1="255" y1="458" x2="500" y2="458" stroke="#10b981" stroke-width="1.5" marker-end="url(#ar2)"/>
+
+  <!-- 2. Controller → Service -->
+  <line x1="500" y1="478" x2="640" y2="478" stroke="#10b981" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="570" y="475" font-size="7" fill="#10b981">summary(start, end, team)</text>
+
+  <!-- 3. Service → Repository queries -->
+  <line x1="640" y1="500" x2="1020" y2="500" stroke="#10b981" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="800" y="497" font-size="7" fill="#8b5cf6">totalStats() + countByCategory()</text>
+  <text x="800" y="509" font-size="7" fill="#8b5cf6">+ countDistinctUsers() + countDistinctOmrp()</text>
+  <line x1="1020" y1="525" x2="640" y2="525" stroke="#10b981" stroke-width="1" stroke-dasharray="4,2"/>
+
+  <!-- 4. Build response -->
+  <rect x="600" y="540" width="80" height="28" rx="4" fill="#d1fae5" stroke="#10b981" stroke-width="1"/>
+  <text x="640" y="558" text-anchor="middle" font-size="7" fill="#065f46">StatsSummaryResp</text>
+
+  <!-- 5. Return -->
+  <line x1="640" y1="580" x2="500" y2="580" stroke="#10b981" stroke-width="1" stroke-dasharray="4,2"/>
+  <line x1="500" y1="600" x2="220" y2="600" stroke="#10b981" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="350" y="597" font-size="7" fill="#64748b">{code:0, data:{total:1234, coverage:{...}}}</text>
+
+  <!-- ============================================================ -->
+  <!-- FLOW 3: 离线补传 (optional, dashed) -->
+  <!-- ============================================================ -->
+  <text x="320" y="640" text-anchor="middle" font-size="11" font-weight="700" fill="#f59e0b">离线补传: inspect-cli flush → POST /api/v1/inspect/report/batch</text>
+
+  <rect x="55" y="652" width="70" height="28" rx="4" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="90" y="670" text-anchor="middle" font-size="7" fill="#92400e">flush()</text>
+  <line x1="125" y1="666" x2="360" y2="666" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#ar)"/>
+
+  <rect x="320" y="676" width="80" height="28" rx="4" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="360" y="694" text-anchor="middle" font-size="7" fill="#92400e">扫描pending_reports/</text>
+
+  <line x1="360" y1="710" x2="500" y2="710" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#ar)"/>
+  <text x="430" y="707" font-size="7" fill="#f59e0b">batchReport()</text>
+
+  <line x1="500" y1="730" x2="640" y2="730" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#ar)"/>
+  <text x="570" y="727" font-size="7" fill="#f59e0b">循环: report() × N</text>
+
+  <line x1="640" y1="750" x2="1020" y2="750" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#ar)"/>
+  <text x="800" y="747" font-size="7" fill="#8b5cf6">逐条写入 DB</text>
+
+  <!-- Legend box -->
+  <rect x="940" y="640" width="240" height="140" rx="8" fill="#fff" stroke="#e2e8f0" stroke-width="1" filter="url(#sh)"/>
+  <text x="960" y="660" font-size="11" font-weight="700" fill="#1a1a2e">图例</text>
+  <line x1="960" y1="680" x2="990" y2="680" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="1000" y="684" font-size="9" fill="#64748b">同步调用</text>
+  <line x1="960" y1="700" x2="990" y2="700" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="1000" y="704" font-size="9" fill="#64748b">返回</text>
+  <line x1="960" y1="720" x2="990" y2="720" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="1000" y="724" font-size="9" fill="#64748b">缓存查询</text>
+  <line x1="960" y1="740" x2="990" y2="740" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="1000" y="744" font-size="9" fill="#64748b">离线补传</text>
+  <rect x="960" y="755" width="30" height="14" rx="3" fill="#dbeafe"/>
+  <text x="1000" y="767" font-size="9" fill="#64748b">激活框 (activation)</text>
+</svg></div>
+
+<div class="table-wrap"><table><tr><th>流程</th><th>路径</th><th>关键步骤</th></tr><tr><td>**上报流程** (蓝)</td><td>inspect-cli → POST /report</td><td>AuthFilter 验证 Token → Controller → Service → RateLimiter 限流 → TypeDictCache 校验 → IdempotencyCache 去重 → DB 写入</td></tr><tr><td>**统计查询** (绿)</td><td>Browser → GET /summary</td><td>Controller → Service → Repository → JPQL 聚合查询 → StatsSummaryResponse</td></tr><tr><td>**离线补传** (黄)</td><td>inspect-cli flush → POST /report/batch</td><td>OfflineQueue 扫描 → 批量 POST → 逐条写入 DB</td></tr></table></div>
+
+<h3>4.3 组件图 (Component Diagram)</h3>
+
+<p>展示三层架构中各组件的接口、依赖关系和部署边界。</p>
+
+<div class="diagram-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 820" font-family="Microsoft YaHei,Noto Sans SC,sans-serif">
+  <defs>
+    <filter id="sh"><feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.10"/></filter>
+    <marker id="ar" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto"><path d="M0,0 L6,2 L0,4 Z" fill="#94a3b8"/></marker>
+  </defs>
+  <rect width="1150" height="820" fill="#f8f9fc" rx="12"/>
+  <text x="575" y="30" text-anchor="middle" font-size="18" font-weight="700" fill="#1a1a2e">组件图 — Component Diagram</text>
+
+  <!-- ===== FRONTEND COMPONENT ===== -->
+  <rect x="30" y="50" width="360" height="200" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" filter="url(#sh)"/>
+  <text x="210" y="720" text-anchor="middle" font-size="0"/>
+  <rect x="30" y="50" width="360" height="32" rx="10" fill="#3b82f6"/>
+  <text x="210" y="71" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">«component» inspect-dashboard</text>
+  <text x="210" y="100" text-anchor="middle" font-size="10" fill="#64748b">React 18 + TypeScript + Ant Design 5 + ECharts 5</text>
+
+  <rect x="50" y="112" width="100" height="26" rx="4" fill="#fff" stroke="#93c5fd"/>
+  <text x="100" y="129" text-anchor="middle" font-size="8" fill="#1e40af">Overview 概览</text>
+  <rect x="160" y="112" width="100" height="26" rx="4" fill="#fff" stroke="#93c5fd"/>
+  <text x="210" y="129" text-anchor="middle" font-size="8" fill="#1e40af">UserAnalysis</text>
+  <rect x="270" y="112" width="100" height="26" rx="4" fill="#fff" stroke="#93c5fd"/>
+  <text x="320" y="129" text-anchor="middle" font-size="8" fill="#1e40af">TypeAnalysis</text>
+
+  <rect x="50" y="145" width="100" height="26" rx="4" fill="#fff" stroke="#93c5fd"/>
+  <text x="100" y="162" text-anchor="middle" font-size="8" fill="#1e40af">OrgAnalysis</text>
+  <rect x="160" y="145" width="100" height="26" rx="4" fill="#fff" stroke="#93c5fd"/>
+  <text x="210" y="162" text-anchor="middle" font-size="8" fill="#1e40af">OmrpAnalysis</text>
+  <rect x="270" y="145" width="100" height="26" rx="4" fill="#fff" stroke="#93c5fd"/>
+  <text x="320" y="162" text-anchor="middle" font-size="8" fill="#1e40af">DetailQuery</text>
+
+  <rect x="100" y="182" width="220" height="26" rx="4" fill="#dbeafe"/>
+  <text x="210" y="199" text-anchor="middle" font-size="9" fill="#1e40af">api/stats.ts (Axios + 13 API methods)</text>
+
+  <text x="210" y="230" text-anchor="middle" font-size="9" fill="#64748b">Vite build → dist/ (static)</text>
+
+  <!-- Arrow: Frontend → Backend -->
+  <path d="M390,150 L430,150" stroke="#3b82f6" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#ar)"/>
+  <text x="400" y="140" font-size="8" fill="#3b82f6">REST</text>
+  <text x="400" y="170" font-size="8" fill="#3b82f6">/api/v1/*</text>
+
+  <!-- ===== BACKEND COMPONENT ===== -->
+  <rect x="440" y="50" width="680" height="470" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="2" filter="url(#sh)"/>
+  <rect x="440" y="50" width="680" height="32" rx="12" fill="#10b981"/>
+  <text x="780" y="71" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">«component» inspect-stats-cloud (Spring Boot 3.2)</text>
+
+  <!-- Sub-components -->
+
+  <!-- Security -->
+  <rect x="460" y="95" width="200" height="70" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="560" y="113" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">«security»</text>
+  <rect x="470" y="122" width="85" height="18" rx="3" fill="#fff" stroke="#cbd5e1"/>
+  <text x="512" y="135" text-anchor="middle" font-size="7" fill="#475569">ApiTokenAuthFilter</text>
+  <rect x="560" y="122" width="85" height="18" rx="3" fill="#fff" stroke="#cbd5e1"/>
+  <text x="602" y="135" text-anchor="middle" font-size="7" fill="#475569">TokenProvider</text>
+  <text x="560" y="156" text-anchor="middle" font-size="7" fill="#94a3b8">Bearer Token · HMAC-SHA256</text>
+
+  <!-- Controllers -->
+  <rect x="680" y="95" width="420" height="70" rx="6" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="890" y="113" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">«controller» REST Controllers</text>
+  <rect x="690" y="122" width="130" height="18" rx="3" fill="#fff" stroke="#fde68a"/>
+  <text x="755" y="135" text-anchor="middle" font-size="7" fill="#92400e">InspectReportController</text>
+  <rect x="825" y="122" width="130" height="18" rx="3" fill="#fff" stroke="#fde68a"/>
+  <text x="890" y="135" text-anchor="middle" font-size="7" fill="#92400e">StatsController</text>
+  <rect x="960" y="122" width="130" height="18" rx="3" fill="#fff" stroke="#fde68a"/>
+  <text x="1025" y="135" text-anchor="middle" font-size="7" fill="#92400e">AuthController</text>
+  <text x="890" y="156" text-anchor="middle" font-size="7" fill="#94a3b8">@RestController · @RequestMapping</text>
+
+  <!-- Services -->
+  <rect x="460" y="180" width="310" height="95" rx="6" fill="#ecfdf5" stroke="#34d399" stroke-width="1.5"/>
+  <text x="615" y="198" text-anchor="middle" font-size="10" font-weight="700" fill="#065f46">«service» Business Logic</text>
+  <rect x="470" y="208" width="140" height="30" rx="3" fill="#fff" stroke="#a7f3d0"/>
+  <text x="540" y="220" text-anchor="middle" font-size="7" fill="#065f46">InspectReportService</text>
+  <text x="540" y="233" text-anchor="middle" font-size="6" fill="#94a3b8">认证→限流→校验→幂等→写入</text>
+  <rect x="620" y="208" width="140" height="30" rx="3" fill="#fff" stroke="#a7f3d0"/>
+  <text x="690" y="220" text-anchor="middle" font-size="7" fill="#065f46">StatsService</text>
+  <text x="690" y="233" text-anchor="middle" font-size="6" fill="#94a3b8">12个统计维度聚合查询</text>
+  <text x="615" y="265" text-anchor="middle" font-size="7" fill="#94a3b8">@Service · @Transactional · 分页</text>
+
+  <!-- Cache -->
+  <rect x="790" y="180" width="310" height="95" rx="6" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="945" y="198" text-anchor="middle" font-size="10" font-weight="700" fill="#991b1b">«cache» In-Process Cache</text>
+  <rect x="800" y="210" width="70" height="20" rx="3" fill="#fff" stroke="#fecaca"/>
+  <text x="835" y="224" text-anchor="middle" font-size="7" fill="#991b1b">AuthCache</text>
+  <rect x="878" y="210" width="70" height="20" rx="3" fill="#fff" stroke="#fecaca"/>
+  <text x="913" y="224" text-anchor="middle" font-size="7" fill="#991b1b">RateLimiter</text>
+  <rect x="956" y="210" width="70" height="20" rx="3" fill="#fff" stroke="#fecaca"/>
+  <text x="991" y="224" text-anchor="middle" font-size="7" fill="#991b1b">IdempCache</text>
+  <rect x="800" y="235" width="70" height="20" rx="3" fill="#fff" stroke="#fecaca"/>
+  <text x="835" y="249" text-anchor="middle" font-size="7" fill="#991b1b">TypeDictCache</text>
+  <rect x="878" y="235" width="70" height="20" rx="3" fill="#fff" stroke="#fecaca"/>
+  <text x="913" y="249" text-anchor="middle" font-size="7" fill="#991b1b">StatsCache</text>
+  <rect x="956" y="235" width="70" height="20" rx="3" fill="#e2e8f0" stroke="#cbd5e1"/>
+  <text x="991" y="249" text-anchor="middle" font-size="7" fill="#64748b">TTLLRUCache</text>
+  <text x="945" y="267" text-anchor="middle" font-size="7" fill="#94a3b8">零中间件 · @Component · @Scheduled</text>
+
+  <!-- Repository -->
+  <rect x="460" y="290" width="310" height="60" rx="6" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="615" y="308" text-anchor="middle" font-size="10" font-weight="700" fill="#5b21b6">«repository» JPA Repositories</text>
+  <rect x="470" y="316" width="140" height="18" rx="3" fill="#fff" stroke="#ddd6fe"/>
+  <text x="540" y="329" text-anchor="middle" font-size="7" fill="#5b21b6">InspectGenerationRecordRepo</text>
+  <rect x="620" y="316" width="140" height="18" rx="3" fill="#fff" stroke="#ddd6fe"/>
+  <text x="690" y="329" text-anchor="middle" font-size="7" fill="#5b21b6">ClientRepo · InspectTypeRepo</text>
+
+  <!-- Exception -->
+  <rect x="790" y="290" width="310" height="60" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="945" y="308" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">«exception» Error Handling</text>
+  <rect x="800" y="316" width="140" height="18" rx="3" fill="#fff" stroke="#cbd5e1"/>
+  <text x="870" y="329" text-anchor="middle" font-size="7" fill="#475569">GlobalExceptionHandler</text>
+  <rect x="950" y="316" width="140" height="18" rx="3" fill="#fff" stroke="#cbd5e1"/>
+  <text x="1020" y="329" text-anchor="middle" font-size="7" fill="#475569">BusinessException</text>
+
+  <!-- Internal arrows -->
+  <line x1="660" y1="165" x2="560" y2="180" stroke="#94a3b8" stroke-width="1"/>
+  <line x1="890" y1="165" x2="615" y2="180" stroke="#94a3b8" stroke-width="1"/>
+  <line x1="615" y1="275" x2="615" y2="290" stroke="#94a3b8" stroke-width="1"/>
+  <line x1="615" y1="275" x2="790" y2="240" stroke="#94a3b8" stroke-width="1"/>
+
+  <!-- ===== DATABASE ===== -->
+  <rect x="470" y="370" width="620" height="70" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="780" y="393" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">«database» SQLite 3</text>
+  <rect x="490" y="402" width="130" height="18" rx="3" fill="#fff" stroke="#fde68a"/>
+  <text x="555" y="415" text-anchor="middle" font-size="7" fill="#92400e">inspect_generation_records</text>
+  <rect x="630" y="402" width="80" height="18" rx="3" fill="#fff" stroke="#fde68a"/>
+  <text x="670" y="415" text-anchor="middle" font-size="7" fill="#92400e">clients</text>
+  <rect x="720" y="402" width="90" height="18" rx="3" fill="#fff" stroke="#fde68a"/>
+  <text x="765" y="415" text-anchor="middle" font-size="7" fill="#92400e">inspect_types</text>
+  <rect x="820" y="402" width="70" height="18" rx="3" fill="#fff" stroke="#fde68a"/>
+  <text x="855" y="415" text-anchor="middle" font-size="7" fill="#92400e">users</text>
+  <rect x="900" y="402" width="90" height="18" rx="3" fill="#fff" stroke="#fde68a"/>
+  <text x="945" y="415" text-anchor="middle" font-size="7" fill="#92400e">stats_daily</text>
+
+  <!-- ===== CLI COMPONENT ===== -->
+  <rect x="30" y="280" width="360" height="200" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2" filter="url(#sh)"/>
+  <rect x="30" y="280" width="360" height="32" rx="10" fill="#8b5cf6"/>
+  <text x="210" y="301" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">«component» inspect-cli</text>
+  <text x="210" y="330" text-anchor="middle" font-size="10" fill="#64748b">Python 3.9+ · Click · Jinja2 · Requests · Pydantic</text>
+
+  <rect x="50" y="342" width="155" height="26" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="127" y="359" text-anchor="middle" font-size="8" fill="#5b21b6">cli.py (Click 6 commands)</text>
+  <rect x="215" y="342" width="155" height="26" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="292" y="359" text-anchor="middle" font-size="8" fill="#5b21b6">codegen.py (Jinja2)</text>
+
+  <rect x="50" y="375" width="155" height="26" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="127" y="392" text-anchor="middle" font-size="8" fill="#5b21b6">reporter.py (HTTP+Retry)</text>
+  <rect x="215" y="375" width="155" height="26" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="292" y="392" text-anchor="middle" font-size="8" fill="#5b21b6">offline.py (离线队列)</text>
+
+  <rect x="50" y="408" width="320" height="26" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="210" y="425" text-anchor="middle" font-size="8" fill="#5b21b6">config.py · models.py · templates/ (6 Jinja2模板)</text>
+
+  <text x="210" y="460" text-anchor="middle" font-size="9" fill="#64748b">~/.inspect-cli/pending_reports/ (离线队列)</text>
+
+  <!-- Arrow: CLI → Backend -->
+  <path d="M390,380 L435,380" stroke="#8b5cf6" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#ar)"/>
+  <text x="405" y="370" font-size="8" fill="#8b5cf6">POST</text>
+  <text x="405" y="400" font-size="8" fill="#8b5cf6">Bearer Token</text>
+
+  <!-- ===== INFRASTRUCTURE ===== -->
+  <rect x="30" y="510" width="1090" height="60" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="575" y="535" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">«infrastructure»</text>
+  <text x="200" y="555" text-anchor="middle" font-size="9" fill="#64748b">Nginx (反向代理 + 静态资源)</text>
+  <text x="500" y="555" text-anchor="middle" font-size="9" fill="#64748b">Vite Dev Proxy (开发环境)</text>
+  <text x="750" y="555" text-anchor="middle" font-size="9" fill="#64748b">HikariCP (数据库连接池)</text>
+  <text x="980" y="555" text-anchor="middle" font-size="9" fill="#64748b">Spring @Scheduled (定时任务)</text>
+
+  <!-- ===== DEPLOYMENT NOTES ===== -->
+  <rect x="30" y="590" width="1090" height="100" rx="8" fill="#fff" stroke="#e2e8f0" stroke-width="1" filter="url(#sh)"/>
+  <text x="60" y="612" font-size="11" font-weight="700" fill="#1a1a2e">部署说明</text>
+  <text x="60" y="632" font-size="9" fill="#64748b">• inspect-dashboard: npm run build → dist/ → Nginx 静态资源 或 Vite dev server (port 3000)</text>
+  <text x="60" y="650" font-size="9" fill="#64748b">• inspect-stats-cloud: mvn package → java -jar inspect-stats-cloud.jar (port 8080, 无状态, 可水平扩展)</text>
+  <text x="60" y="668" font-size="9" fill="#64748b">• inspect-cli: pip install -e . → inspect-cli (单进程, 每台运维终端独立部署)</text>
+  <text x="60" y="686" font-size="9" fill="#64748b">• SQLite: schema.sql → 5 tables, INTEGER PK AUTOINCREMENT PK, TEXT columns, 14+ indexes</text>
+
+  <!-- Legend -->
+  <rect x="30" y="710" width="1090" height="90" rx="8" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="60" y="732" font-size="11" font-weight="700" fill="#1a1a2e">图例</text>
+  <rect x="60" y="745" width="16" height="12" rx="2" fill="#3b82f6"/>
+  <text x="82" y="755" font-size="9" fill="#64748b">前端组件</text>
+  <rect x="150" y="745" width="16" height="12" rx="2" fill="#10b981"/>
+  <text x="172" y="755" font-size="9" fill="#64748b">后端组件</text>
+  <rect x="240" y="745" width="16" height="12" rx="2" fill="#8b5cf6"/>
+  <text x="262" y="755" font-size="9" fill="#64748b">CLI组件</text>
+  <rect x="320" y="745" width="16" height="12" rx="2" fill="#f59e0b"/>
+  <text x="342" y="755" font-size="9" fill="#64748b">数据库</text>
+  <line x1="410" y1="751" x2="440" y2="751" stroke="#94a3b8" stroke-width="1" stroke-dasharray="5,3"/>
+  <text x="448" y="755" font-size="9" fill="#64748b">REST/HTTP调用</text>
+  <line x1="550" y1="751" x2="570" y2="751" stroke="#94a3b8" stroke-width="1"/>
+  <text x="578" y="755" font-size="9" fill="#64748b">内部依赖</text>
+</svg></div>
+
+<div class="table-wrap"><table><tr><th>组件</th><th>端口</th><th>协议</th><th>依赖</th></tr><tr><td>inspect-dashboard</td><td>3000 (dev) / 80 (prod)</td><td>HTTP → /api/v1/*</td><td>inspect-stats-cloud</td></tr><tr><td>inspect-stats-cloud</td><td>8080</td><td>REST JSON</td><td>SQLite :5432</td></tr><tr><td>inspect-cli</td><td>—</td><td>HTTPS → /api/v1/*</td><td>inspect-stats-cloud</td></tr><tr><td>SQLite</td><td>5432</td><td>TCP</td><td>—</td></tr></table></div>
+
+
+
+<h2 id="6-接口设计">6. 接口设计</h2>
+
+<h3>5.1 接口总览</h3>
+
+<div class="table-wrap"><table><tr><th>方法</th><th>路径</th><th>说明</th><th>调用方</th><th>Controller</th></tr><tr><td>`POST`</td><td>`/api/v1/inspect/report`</td><td>上报巡检项生成记录</td><td>地端 CLI</td><td>InspectReportController</td></tr><tr><td>`POST`</td><td>`/api/v1/inspect/report/batch`</td><td>批量上报（离线补传）</td><td>地端 CLI</td><td>InspectReportController</td></tr><tr><td>`POST`</td><td>`/api/v1/auth/token`</td><td>获取 API Token</td><td>地端 CLI</td><td>AuthController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/summary`</td><td>总体统计概览</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/by-user`</td><td>按用户统计排名</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/by-type`</td><td>按巡检类型统计</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/by-omrp`</td><td>按 OMRP 实例统计</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/by-department`</td><td>按部门统计</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/by-pdu`</td><td>按 PDU 统计</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/by-responsibility`</td><td>按责任田统计</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/by-team`</td><td>按团队统计</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/trend`</td><td>生成趋势</td><td>前端看板</td><td>StatsController</td></tr><tr><td>`GET`</td><td>`/api/v1/stats/detail`</td><td>明细查询（分页）</td><td>前端看板</td><td>StatsController</td></tr></table></div>
+
+<blockquote>共 14 个 REST 接口，由 3 个 Controller 处理。上报接口需要 Bearer Token 认证。</blockquote>
+
+<hr>
+
+<h3>5.2 核心接口详细定义</h3>
+
+<h4>5.2.1 上报巡检项生成记录</h4>
+
+<pre><code>POST /api/v1/inspect/report</code></pre>
+
+<p><strong>请求头</strong>:</p>
+
+<div class="table-wrap"><table><tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr><tr><td>`Authorization`</td><td>string</td><td>是</td><td>`Bearer &lt;token&gt;`</td></tr><tr><td>`Content-Type`</td><td>string</td><td>是</td><td>`application/json`</td></tr><tr><td>`X-Client-ID`</td><td>string</td><td>是</td><td>地端客户端唯一标识</td></tr><tr><td>`X-Request-ID`</td><td>string</td><td>是</td><td>请求追踪 ID（用于幂等）</td></tr></table></div>
+
+<p><strong>请求体</strong>:</p>
+
+<pre><code class="language-json">{
+  &quot;reporter&quot;: {
+    &quot;user_id&quot;: &quot;zhang.san&quot;,
+    &quot;user_name&quot;: &quot;张三&quot;,
+    &quot;team&quot;: &quot;infra-team-a&quot;,
+    &quot;department&quot;: &quot;平台研发部&quot;,
+    &quot;pdu&quot;: &quot;PDU-基础平台&quot;
+  },
+  &quot;inspect_item&quot;: {
+    &quot;inspect_id&quot;: &quot;insp-20260607-001&quot;,
+    &quot;type&quot;: &quot;disk_usage&quot;,
+    &quot;target&quot;: &quot;web-server-01&quot;,
+    &quot;target_friendly_name&quot;: &quot;Web服务器01&quot;,
+    &quot;category&quot;: &quot;infrastructure&quot;,
+    &quot;omrp_address&quot;: &quot;http://10.0.1.50:8080&quot;,
+    &quot;responsibility_area&quot;: &quot;zhang.san&quot;,
+    &quot;parameters&quot;: {
+      &quot;mount_point&quot;: &quot;/&quot;,
+      &quot;threshold&quot;: 80
+    }
+  },
+  &quot;generation&quot;: {
+    &quot;template_name&quot;: &quot;disk_usage_check&quot;,
+    &quot;template_version&quot;: &quot;1.2.0&quot;,
+    &quot;cli_version&quot;: &quot;2.0.1&quot;,
+    &quot;generated_at&quot;: &quot;2026-06-07T14:30:00+08:00&quot;,
+    &quot;source_ip&quot;: &quot;192.168.1.100&quot;,
+    &quot;hostname&quot;: &quot;ops-laptop-01&quot;,
+    &quot;code_lines&quot;: 32
+  }
+}</code></pre>
+
+<p><strong>请求体字段说明</strong>:</p>
+
+<div class="table-wrap"><table><tr><th>字段路径</th><th>类型</th><th>必填</th><th>说明</th></tr><tr><td>`reporter.user_id`</td><td>string</td><td>是</td><td>生成者唯一标识（如工号、邮箱前缀）</td></tr><tr><td>`reporter.user_name`</td><td>string</td><td>否</td><td>生成者显示名</td></tr><tr><td>`reporter.team`</td><td>string</td><td>否</td><td>所属团队</td></tr><tr><td>`reporter.department`</td><td>string</td><td>是</td><td>所属部门（一级组织架构，如&quot;平台研发部&quot;）</td></tr><tr><td>`reporter.pdu`</td><td>string</td><td>是</td><td>PDU（Product Development Unit，产品研发单元，如&quot;PDU-基础平台&quot;）</td></tr><tr><td>`inspect_item.inspect_id`</td><td>string</td><td>是</td><td>巡检项全局唯一 ID</td></tr><tr><td>`inspect_item.type`</td><td>string</td><td>是</td><td>巡检类型（如 disk_usage, port_check, process_check）</td></tr><tr><td>`inspect_item.target`</td><td>string</td><td>是</td><td>巡检目标（主机名、服务名等）</td></tr><tr><td>`inspect_item.target_friendly_name`</td><td>string</td><td>否</td><td>巡检目标友好名称</td></tr><tr><td>`inspect_item.category`</td><td>string</td><td>是</td><td>分类枚举: `infrastructure` / `application` / `database` / `middleware` / `network` / `security`</td></tr><tr><td>`inspect_item.omrp_address`</td><td>string</td><td>是</td><td>OMRP 地址（运维管理资源平台 URL），用于标识该巡检项关联的 OMRP 实例</td></tr><tr><td>`inspect_item.responsibility_area`</td><td>string</td><td>是</td><td>责任田（该巡检项对应的负责人 user_id 或责任团队标识），用于追踪巡检项归属</td></tr><tr><td>`inspect_item.parameters`</td><td>object</td><td>否</td><td>巡检参数（键值对）</td></tr><tr><td>`generation.template_name`</td><td>string</td><td>否</td><td>使用的模板名称</td></tr><tr><td>`generation.template_version`</td><td>string</td><td>否</td><td>模板版本</td></tr><tr><td>`generation.cli_version`</td><td>string</td><td>否</td><td>CLI 工具版本</td></tr><tr><td>`generation.generated_at`</td><td>string</td><td>是</td><td>生成时间 (ISO 8601)</td></tr><tr><td>`generation.source_ip`</td><td>string</td><td>否</td><td>地端来源 IP</td></tr><tr><td>`generation.hostname`</td><td>string</td><td>否</td><td>地端主机名</td></tr><tr><td>`generation.code_lines`</td><td>int</td><td>是</td><td>生成的巡检脚本代码行数（不含空行和纯注释行）</td></tr></table></div>
+
+<p><strong>响应</strong>:</p>
+
+<pre><code class="language-json">{
+  &quot;code&quot;: 0,
+  &quot;message&quot;: &quot;ok&quot;,
+  &quot;data&quot;: {
+    &quot;track_id&quot;: &quot;trk-20260607-001&quot;,
+    &quot;recorded_at&quot;: &quot;2026-06-07T14:30:01+08:00&quot;,
+    &quot;is_duplicate&quot;: false
+  }
+}</code></pre>
+
+<p><strong>响应字段说明</strong>:</p>
+
+<div class="table-wrap"><table><tr><th>字段</th><th>类型</th><th>说明</th></tr><tr><td>`code`</td><td>int</td><td>0=成功，非0=失败</td></tr><tr><td>`message`</td><td>string</td><td>提示信息</td></tr><tr><td>`data.track_id`</td><td>string</td><td>云端生成的追踪 ID</td></tr><tr><td>`data.recorded_at`</td><td>string</td><td>云端记录时间</td></tr><tr><td>`data.is_duplicate`</td><td>bool</td><td>是否重复上报（基于 X-Request-ID 幂等判断）</td></tr></table></div>
+
+<p><strong>错误码</strong>:</p>
+
+<div class="table-wrap"><table><tr><th>code</th><th>说明</th></tr><tr><td>0</td><td>成功</td></tr><tr><td>1001</td><td>缺少必填参数</td></tr><tr><td>1002</td><td>认证失败</td></tr><tr><td>1003</td><td>客户端未注册</td></tr><tr><td>1004</td><td>请求已重复（幂等）</td></tr><tr><td>2001</td><td>巡检类型不合法</td></tr><tr><td>5000</td><td>服务端内部错误</td></tr></table></div>
+
+<hr>
+
+<h4>5.2.2 批量上报（离线补传）</h4>
+
+<pre><code>POST /api/v1/inspect/report/batch</code></pre>
+
+<p><strong>请求体</strong>:</p>
+
+<pre><code class="language-json">{
+  &quot;reports&quot;: [
+    { /* 单条上报结构，同上 */ },
+    { /* ... */ }
+  ]
+}</code></pre>
+
+<p><strong>响应</strong>:</p>
+
+<pre><code class="language-json">{
+  &quot;code&quot;: 0,
+  &quot;message&quot;: &quot;ok&quot;,
+  &quot;data&quot;: {
+    &quot;total&quot;: 50,
+    &quot;success&quot;: 48,
+    &quot;failed&quot;: 2,
+    &quot;failures&quot;: [
+      {
+        &quot;inspect_id&quot;: &quot;insp-20260607-010&quot;,
+        &quot;reason&quot;: &quot;1004: 重复上报&quot;
+      }
+    ]
+  }
+}</code></pre>
+
+<hr>
+
+<h4>5.2.3 总体统计概览</h4>
+
+<pre><code>GET /api/v1/stats/summary</code></pre>
+
+<p><strong>请求参数</strong>:</p>
+
+<div class="table-wrap"><table><tr><th>参数</th><th>类型</th><th>必填</th><th>默认值</th><th>说明</th></tr><tr><td>`start_date`</td><td>string</td><td>否</td><td>近30天</td><td>开始日期 (YYYY-MM-DD)</td></tr><tr><td>`end_date`</td><td>string</td><td>否</td><td>今天</td><td>结束日期 (YYYY-MM-DD)</td></tr><tr><td>`team`</td><td>string</td><td>否</td><td>全部</td><td>按团队筛选</td></tr></table></div>
+
+<p><strong>响应</strong>:</p>
+
+<pre><code class="language-json">{
+  &quot;code&quot;: 0,
+  &quot;message&quot;: &quot;ok&quot;,
+  &quot;data&quot;: {
+    &quot;period&quot;: {
+      &quot;start&quot;: &quot;2026-05-08&quot;,
+      &quot;end&quot;: &quot;2026-06-07&quot;
+    },
+    &quot;total_generations&quot;: 1234,
+    &quot;total_code_lines&quot;: 45820,
+    &quot;avg_code_lines&quot;: 37.1,
+    &quot;active_users&quot;: 25,
+    &quot;active_teams&quot;: 5,
+    &quot;active_departments&quot;: 4,
+    &quot;active_pdus&quot;: 6,
+    &quot;active_clients&quot;: 12,
+    &quot;active_omrp_instances&quot;: 3,
+    &quot;responsibility_areas_count&quot;: 18,
+    &quot;inspect_types_count&quot;: 18,
+    &quot;coverage&quot;: {
+      &quot;infrastructure&quot;: 450,
+      &quot;application&quot;: 320,
+      &quot;database&quot;: 200,
+      &quot;middleware&quot;: 150,
+      &quot;network&quot;: 80,
+      &quot;security&quot;: 34
+    }
+  }
+}</code></pre>
+
+<hr>
+
+<h4>5.2.4 按用户统计</h4>
+
+<pre><code>GET /api/v1/stats/by-user</code></pre>
+
+<p><strong>请求参数</strong>:</p>
+
+<div class="table-wrap"><table><tr><th>参数</th><th>类型</th><th>必填</th><th>默认值</th><th>说明</th></tr><tr><td>`start_date`</td><td>string</td><td>否</td><td>近30天</td><td>开始日期</td></tr><tr><td>`end_date`</td><td>string</td><td>否</td><td>今天</td><td>结束日期</td></tr><tr><td>`team`</td><td>string</td><td>否</td><td>全部</td><td>按团队筛选</td></tr><tr><td>`top_n`</td><td>int</td><td>否</td><td>20</td><td>返回前 N 名</td></tr><tr><td>`sort_by`</td><td>string</td><td>否</td><td>`count`</td><td>排序字段: `count` / `recent`</td></tr></table></div>
+
+<p><strong>响应</strong>:</p>
+
+<pre><code class="language-json">{
+  &quot;code&quot;: 0,
+  &quot;message&quot;: &quot;ok&quot;,
+  &quot;data&quot;: {
+    &quot;ranking&quot;: [
+      {
+        &quot;rank&quot;: 1,
+        &quot;user_id&quot;: &quot;zhang.san&quot;,
+        &quot;user_name&quot;: &quot;张三&quot;,
+        &quot;team&quot;: &quot;infra-team-a&quot;,
+        &quot;count&quot;: 156,
+        &quot;last_generated_at&quot;: &quot;2026-06-07T09:30:00+08:00&quot;,
+        &quot;favorite_type&quot;: &quot;disk_usage&quot;
+      }
+    ]
+  }
+}</code></pre>
+
+<hr>
+
+<h4>5.2.5 按巡检类型统计</h4>
+
+<pre><code>GET /api/v1/stats/by-type</code></pre>
+
+<p><strong>响应</strong>:</p>
+
+<pre><code class="language-json">{
+  &quot;code&quot;: 0,
+  &quot;message&quot;: &quot;ok&quot;,
+  &quot;data&quot;: {
+    &quot;types&quot;: [
+      {
+        &quot;type&quot;: &quot;disk_usage&quot;,
+        &quot;display_name&quot;: &quot;磁盘使用率检查&quot;,
+        &quot;category&quot;: &quot;infrastructure&quot;,
+        &quot;count&quot;: 320,
+        &quot;user_count&quot;: 18,
+        &quot;avg_per_user&quot;: 17.8
+      }
+    ]
+  }
+}</code></pre>
+
+<hr>
+
+<h4>5.2.6 按 OMRP 实例统计</h4>
+
+<pre><code>GET /api/v1/stats/by-omrp</code></pre>
+
+<p><strong>请求参数</strong>:</p>
+
+<div class="table-wrap"><table><tr><th>参数</th><th>类型</th><th>必填</th><th>默认值</th><th>说明</th></tr><tr><td>`start_date`</td><td>string</td><td>否</td><td>近30天</td><td>开始日期</td></tr><tr><td>`end_date`</td><td>string</td><td>否</td><td>今天</td><td>结束日期</td></tr><tr><td>`top_n`</td><td>int</td><td>否</td><td>20</td><td>返回前 N 名</td></tr></table></div>
+
+<p><strong>响应</strong>:</p>
+
+<pre><code class="language-json">{
+  &quot;code&quot;: 0,
+  &quot;message&quot;: &quot;ok&quot;,
+  &quot;data&quot;: {
+    &quot;omrp_stats&quot;: [
+      {
+        &quot;omrp_address&quot;: &quot;http://10.0.1.50:8080&quot;,
+        &quot;generation_count&quot;: 520,
+        &quot;total_code_lines&quot;: 18200,
+        &quot;avg_code_lines&quot;: 35.0,
+        &quot;active_users&quot;: 12,
+        &quot;favorite_type&quot;: &quot;disk_usage&quot;,
+        &quot;last_generated_at&quot;: &quot;2026-06-07T14:30:00+08:00&quot;
+      }
+    ]
+  }
+}</code></pre>
+
+<hr>
+
+<h4>5.2.7 生成趋势</h4>
+
+<pre><code>GET /api/v1/stats/trend</code></pre>
+
+<p><strong>请求参数</strong>:</p>
+
+<div class="table-wrap"><table><tr><th>参数</th><th>类型</th><th>必填</th><th>默认值</th><th>说明</th></tr><tr><td>`granularity`</td><td>string</td><td>否</td><td>`day`</td><td>粒度: `day` / `week` / `month`</td></tr><tr><td>`user_id`</td><td>string</td><td>否</td><td>全部</td><td>按用户筛选</td></tr></table></div>
+
+<p><strong>响应</strong>:</p>
+
+<pre><code class="language-json">{
+  &quot;code&quot;: 0,
+  &quot;message&quot;: &quot;ok&quot;,
+  &quot;data&quot;: {
+    &quot;granularity&quot;: &quot;day&quot;,
+    &quot;points&quot;: [
+      { &quot;date&quot;: &quot;2026-06-01&quot;, &quot;count&quot;: 45, &quot;unique_users&quot;: 12 },
+      { &quot;date&quot;: &quot;2026-06-02&quot;, &quot;count&quot;: 38, &quot;unique_users&quot;: 10 }
+    ]
+  }
+}</code></pre>
+
+<hr>
+
+<h4>5.2.8 明细查询</h4>
+
+<pre><code>GET /api/v1/stats/detail</code></pre>
+
+<p><strong>请求参数</strong>:</p>
+
+<div class="table-wrap"><table><tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr><tr><td>`user_id`</td><td>string</td><td>否</td><td>按用户筛选</td></tr><tr><td>`type`</td><td>string</td><td>否</td><td>按巡检类型筛选</td></tr><tr><td>`category`</td><td>string</td><td>否</td><td>按分类筛选</td></tr><tr><td>`team`</td><td>string</td><td>否</td><td>按团队筛选</td></tr><tr><td>`start_date`</td><td>string</td><td>否</td><td>开始日期</td></tr><tr><td>`end_date`</td><td>string</td><td>否</td><td>结束日期</td></tr><tr><td>`page`</td><td>int</td><td>否</td><td>页码，默认 1</td></tr><tr><td>`page_size`</td><td>int</td><td>否</td><td>每页条数，默认 20，最大 100</td></tr></table></div>
+
+<p><strong>响应</strong>:</p>
+
+<pre><code class="language-json">{
+  &quot;code&quot;: 0,
+  &quot;message&quot;: &quot;ok&quot;,
+  &quot;data&quot;: {
+    &quot;total&quot;: 1234,
+    &quot;page&quot;: 1,
+    &quot;page_size&quot;: 20,
+    &quot;records&quot;: [
+      {
+        &quot;track_id&quot;: &quot;trk-20260607-001&quot;,
+        &quot;inspect_id&quot;: &quot;insp-20260607-001&quot;,
+        &quot;user_id&quot;: &quot;zhang.san&quot;,
+        &quot;user_name&quot;: &quot;张三&quot;,
+        &quot;team&quot;: &quot;infra-team-a&quot;,
+        &quot;department&quot;: &quot;平台研发部&quot;,
+        &quot;pdu&quot;: &quot;PDU-基础平台&quot;,
+        &quot;inspect_type&quot;: &quot;disk_usage&quot;,
+        &quot;inspect_target&quot;: &quot;web-server-01&quot;,
+        &quot;category&quot;: &quot;infrastructure&quot;,
+        &quot;omrp_address&quot;: &quot;http://10.0.1.50:8080&quot;,
+        &quot;responsibility_area&quot;: &quot;zhang.san&quot;,
+        &quot;code_lines&quot;: 32,
+        &quot;generated_at&quot;: &quot;2026-06-07T14:30:00+08:00&quot;,
+        &quot;source_ip&quot;: &quot;192.168.1.100&quot;,
+        &quot;hostname&quot;: &quot;ops-laptop-01&quot;
+      }
+    ]
+  }
+}</code></pre>
+
+<hr>
+
+<h3>5.3 认证与鉴权</h3>
+
+<p>地端上报时需携带 API Token，通过 <code>Authorization: Bearer <token></code> 头传递。Token 在云端用户管理界面生成，每个地端客户端持有一个唯一 Token。</p>
+
+<pre><code>GET /api/v1/auth/token
+Authorization: Basic &lt;base64(user_id:password)&gt;</code></pre>
+
+<p><strong>响应</strong>:</p>
+
+<pre><code class="language-json">{
+  &quot;code&quot;: 0,
+  &quot;data&quot;: {
+    &quot;access_token&quot;: &quot;eyJhbGciOi...&quot;,
+    &quot;expires_in&quot;: 86400,
+    &quot;token_type&quot;: &quot;Bearer&quot;
+  }
+}</code></pre>
+
+<hr>
+
+<h2 id="7-数据模型设计">7. 数据模型设计</h2>
+
+<h3>6.1 数据库表设计</h3>
+
+<h4>6.1.1 主表：巡检生成记录 `inspect_generation_records`</h4>
+
+<pre><code class="language-sql">CREATE TABLE inspect_generation_records (
+    id              INTEGER PK AUTOINCREMENT PRIMARY KEY,
+    track_id        VARCHAR(64)     NOT NULL COMMENT &#x27;云端追踪ID (唯一)&#x27;,
+    inspect_id      VARCHAR(128)    NOT NULL COMMENT &#x27;巡检项ID&#x27;,
+    request_id      VARCHAR(64)     NOT NULL COMMENT &#x27;请求ID (幂等键)&#x27;,
+    
+    -- 用户信息
+    user_id         VARCHAR(128)    NOT NULL COMMENT &#x27;生成者ID&#x27;,
+    user_name       VARCHAR(128)    DEFAULT NULL COMMENT &#x27;生成者姓名&#x27;,
+    team            VARCHAR(128)    DEFAULT NULL COMMENT &#x27;所属团队&#x27;,
+    department      VARCHAR(128)    NOT NULL COMMENT &#x27;所属部门 (一级组织架构)&#x27;,
+    pdu             VARCHAR(128)    NOT NULL COMMENT &#x27;PDU (产品研发单元)&#x27;,
+    
+    -- 巡检项信息
+    inspect_type    VARCHAR(64)     NOT NULL COMMENT &#x27;巡检类型&#x27;,
+    inspect_target  VARCHAR(256)    NOT NULL COMMENT &#x27;巡检目标&#x27;,
+    target_friendly_name VARCHAR(256) DEFAULT NULL COMMENT &#x27;目标友好名&#x27;,
+    category        VARCHAR(32)     NOT NULL COMMENT &#x27;分类&#x27;,
+    omrp_address    VARCHAR(512)    NOT NULL COMMENT &#x27;OMRP地址 (运维管理资源平台URL)&#x27;,
+    responsibility_area VARCHAR(128) NOT NULL COMMENT &#x27;责任田 (巡检项归属负责人/团队)&#x27;,
+    parameters      JSON            DEFAULT NULL COMMENT &#x27;巡检参数&#x27;,
+    
+    -- 生成元信息
+    template_name   VARCHAR(128)    DEFAULT NULL COMMENT &#x27;模板名称&#x27;,
+    template_version VARCHAR(16)    DEFAULT NULL COMMENT &#x27;模板版本&#x27;,
+    cli_version     VARCHAR(16)     DEFAULT NULL COMMENT &#x27;CLI版本&#x27;,
+    
+    -- 来源信息
+    client_id       VARCHAR(128)    NOT NULL COMMENT &#x27;地端客户端ID&#x27;,
+    source_ip       VARCHAR(45)     DEFAULT NULL COMMENT &#x27;来源IP&#x27;,
+    hostname        VARCHAR(256)    DEFAULT NULL COMMENT &#x27;主机名&#x27;,
+    
+    -- 代码产出
+    code_lines      INT UNSIGNED    NOT NULL DEFAULT 0 COMMENT &#x27;生成脚本的代码行数&#x27;,
+    
+    -- 时间
+    generated_at    DATETIME        NOT NULL COMMENT &#x27;地端生成时间&#x27;,
+    recorded_at     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT &#x27;云端记录时间&#x27;,
+    
+    UNIQUE KEY uk_track_id (track_id),
+    UNIQUE KEY uk_request_id (request_id),
+    INDEX idx_user_id (user_id),
+    CREATE INDEX idx_team ON users (team);,
+    INDEX idx_department (department),
+    INDEX idx_pdu (pdu),
+    INDEX idx_inspect_type (inspect_type),
+    CREATE INDEX idx_category ON inspect_types (category);,
+    INDEX idx_omrp_address (omrp_address(128)),
+    INDEX idx_responsibility_area (responsibility_area),
+    INDEX idx_generated_at (generated_at),
+    INDEX idx_team_generated (team, generated_at),
+    INDEX idx_user_generated (user_id, generated_at),
+    INDEX idx_omrp_generated (omrp_address(128), generated_at),
+    INDEX idx_dept_pdu (department, pdu)
+);
+
+COMMENT ON TABLE inspect_generation_records IS &#x27;巡检生成记录表&#x27;;</code></pre>
+
+<h4>6.1.2 用户表 `users`</h4>
+
+<pre><code class="language-sql">CREATE TABLE users (
+    id              INTEGER PK AUTOINCREMENT PRIMARY KEY,
+    user_id         VARCHAR(128)    NOT NULL COMMENT &#x27;用户ID (唯一)&#x27;,
+    user_name       VARCHAR(128)    NOT NULL COMMENT &#x27;显示名&#x27;,
+    team            VARCHAR(128)    DEFAULT NULL COMMENT &#x27;团队&#x27;,
+    department      VARCHAR(128)    NOT NULL COMMENT &#x27;所属部门&#x27;,
+    pdu             VARCHAR(128)    NOT NULL COMMENT &#x27;PDU (产品研发单元)&#x27;,
+    email           VARCHAR(256)    DEFAULT NULL COMMENT &#x27;邮箱&#x27;,
+    status          BOOLEAN         NOT NULL DEFAULT TRUE,
+    created_at      DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at      DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    
+    CONSTRAINT uk_user_id UNIQUE (user_id),
+    CREATE INDEX idx_team ON users (team);,
+    INDEX idx_department (department),
+    INDEX idx_pdu (pdu)
+) );
+
+COMMENT ON TABLE users IS &#x27;用户表&#x27;;</code></pre>
+
+<h4>6.1.3 地端客户端表 `clients`</h4>
+
+<pre><code class="language-sql">CREATE TABLE clients (
+    id              INTEGER PK AUTOINCREMENT PRIMARY KEY,
+    client_id       VARCHAR(128)    NOT NULL COMMENT &#x27;客户端唯一标识&#x27;,
+    client_name     VARCHAR(256)    DEFAULT NULL COMMENT &#x27;客户端名称&#x27;,
+    api_token       VARCHAR(256)    NOT NULL COMMENT &#x27;API Token (加密存储)&#x27;,
+    status          BOOLEAN         NOT NULL DEFAULT TRUE,
+    last_seen_at    DATETIME        DEFAULT NULL COMMENT &#x27;最后活跃时间&#x27;,
+    created_at      DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    
+    UNIQUE KEY uk_client_id (client_id)
+) );
+
+COMMENT ON TABLE clients IS &#x27;地端客户端表&#x27;;</code></pre>
+
+<h4>6.1.4 巡检类型字典表 `inspect_types`</h4>
+
+<pre><code class="language-sql">CREATE TABLE inspect_types (
+    id              INTEGER PK AUTOINCREMENT PRIMARY KEY,
+    type_code       VARCHAR(64)     NOT NULL COMMENT &#x27;类型代码&#x27;,
+    display_name    VARCHAR(128)    NOT NULL COMMENT &#x27;显示名称&#x27;,
+    category        VARCHAR(32)     NOT NULL COMMENT &#x27;分类&#x27;,
+    description     TEXT            DEFAULT NULL COMMENT &#x27;描述&#x27;,
+    is_active       BOOLEAN         NOT NULL DEFAULT TRUE,
+    
+    CONSTRAINT uk_type_code UNIQUE (type_code)
+) );
+
+COMMENT ON TABLE inspect_types IS &#x27;巡检类型字典表&#x27;;</code></pre>
+
+<h4>6.1.5 日聚合统计表 `stats_daily`</h4>
+
+<pre><code class="language-sql">CREATE TABLE stats_daily (
+    id              INTEGER PK AUTOINCREMENT PRIMARY KEY,
+    stat_date       DATE            NOT NULL COMMENT &#x27;统计日期&#x27;,
+    user_id         VARCHAR(128)    NOT NULL COMMENT &#x27;用户ID&#x27;,
+    team            VARCHAR(128)    DEFAULT NULL COMMENT &#x27;团队&#x27;,
+    department      VARCHAR(128)    NOT NULL COMMENT &#x27;部门&#x27;,
+    pdu             VARCHAR(128)    NOT NULL COMMENT &#x27;PDU&#x27;,
+    inspect_type    VARCHAR(64)     NOT NULL COMMENT &#x27;巡检类型&#x27;,
+    category        VARCHAR(32)     NOT NULL COMMENT &#x27;分类&#x27;,
+    responsibility_area VARCHAR(128) NOT NULL COMMENT &#x27;责任田&#x27;,
+    generation_count INT            NOT NULL DEFAULT 0 COMMENT &#x27;生成数量&#x27;,
+    total_code_lines INT UNSIGNED   NOT NULL DEFAULT 0 COMMENT &#x27;累计代码行数&#x27;,
+    
+    UNIQUE KEY uk_daily (stat_date, user_id, inspect_type, responsibility_area),
+    INDEX idx_date (stat_date),
+    INDEX idx_user_date (user_id, stat_date),
+    INDEX idx_department (department),
+    INDEX idx_pdu (pdu),
+    INDEX idx_dept_date (department, stat_date)
+) );
+
+COMMENT ON TABLE stats_daily IS &#x27;日聚合统计表&#x27;;</code></pre>
+
+<h3>6.2 Entity-Relationship Diagram</h3>
+
+<pre><code>┌──────────┐       ┌───────────────────────────┐       ┌──────────────┐
+│  users   │       │ inspect_generation_records │       │   clients    │
+├──────────┤       ├───────────────────────────┤       ├──────────────┤
+│ id       │──┐    │ id                        │    ┌──│ id           │
+│ user_id  │  │───▶│ user_id (FK)              │    │  │ client_id    │
+│ user_name│  │    │ inspect_id                │    │  │ api_token    │
+│ team     │  │    │ request_id (幂等)          │    │  │ status       │
+│ department│ │    │ inspect_type              │◀───┤  │ last_seen_at │
+│ pdu      │  │    │ inspect_target            │    │  └──────────────┘
+│ email    │  │    │ category                  │    │
+│ status   │  │    │ omrp_address              │    │
+└──────────┘  │    │ responsibility_area       │    │
+              │    │ parameters (JSON)          │    │
+              │    │ template_name             │    │
+              │    │ template_version          │    │
+              └───▶│ user_name                 │    │
+                   │ team                      │──┐ │
+                   │ department                │  │ │
+                   │ pdu                       │  │ │
+┌──────────────┐   │ client_id ────────────────┼──┘ │
+│inspect_types │   │ source_ip                 │    │
+├──────────────┤   │ hostname                  │    │
+│ type_code    │──┐│ code_lines                │    │
+│ display_name │  ││ generated_at              │    │
+│ category     │  ││ recorded_at               │    │
+│ description  │  │└───────────────────────────┘    │
+└──────────────┘  │                                 │
+                  │  ┌──────────────────────┐       │
+                  │  │    stats_daily       │       │
+                  │  ├──────────────────────┤       │
+                  ├──│ inspect_type         │       │
+                  └──│ user_id              │───────┘
+                     │ team                 │
+                     │ department           │
+                     │ pdu                  │
+                     │ responsibility_area  │
+                     │ generation_count     │
+                     │ total_code_lines     │
+                     └──────────────────────┘</code></pre>
+
+<hr>
+
+<h2 id="8-数据流转">8. 数据流转</h2>
+
+<h3>8.1 主流程（在线上报）</h3>
+
+<pre><code>┌─────────────────────────────────────────────────────────────────────────────┐
+│  地端 (运维人员)                                                              │
+│                                                                              │
+│  ① 执行命令                                                                  │
+│     inspect-cli generate --type disk_usage --target web-01                   │
+│                              │                                               │
+│                              ▼                                               │
+│  ② 代码生成器生成 Python 巡检脚本                                             │
+│     - 解析参数                                                               │
+│     - 匹配模板                                                               │
+│     - 渲染代码                                                               │
+│     - 写入输出目录                                                           │
+│                              │                                               │
+│                              ▼                                               │
+│  ③ 采集上报数据                                                              │
+│     - 生成 inspect_id                                                       │
+│     - 读取当前用户 (whoami / $USER)                                          │
+│     - 读取 CLI 配置 (含 OMRP 地址)                                          │
+│     - 统计生成的代码行数 (code_lines)                                        │
+│     - 组装上报 payload                                                      │
+│                              │                                               │
+│                              ▼                                               │
+│  ④ 调用云端接口 (异步)                                                       │
+│     POST /api/v1/inspect/report                                             │
+│     Header: Authorization: Bearer &lt;token&gt;                                   │
+│     Header: X-Client-ID: &lt;client_id&gt;                                        │
+│     Header: X-Request-ID: &lt;uuid&gt;                                            │
+│                              │                                               │
+└──────────────────────────────┼───────────────────────────────────────────────┘
+                               │
+                               ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│  云端                                                                        │
+│                                                                              │
+│  ⑤ API 网关接收请求                                                          │
+│     - TLS 终止                                                              │
+│     - Token 认证                                                            │
+│     - 限流检查                                                               │
+│     - 请求日志                                                               │
+│                              │                                               │
+│                              ▼                                               │
+│  ⑥ 统计服务处理 (含内置缓存层)                                                │
+│     - AuthCache: 优先查缓存，miss 才查 DB                                    │
+│     - RateLimiter: 进程内滑动窗口限流检查                                    │
+│     - TypeDictCache: 内存字典校验巡检类型合法性                              │
+│     - IdempotencyCache: 查 X-Request-ID 是否已处理 (缓存 + DB 兜底)          │
+│     - 数据校验: 检查必填字段                                                 │
+│     - 生成 track_id                                                         │
+│     - 写入 inspect_generation_records 表 (DB uk_request_id 最终幂等)         │
+│     - 更新/合并 stats_daily 聚合表                                           │
+│     - 更新 clients.last_seen_at                                             │
+│     - 返回 track_id                                                         │
+│                              │                                               │
+│                              ▼                                               │
+│  ⑦ 运营看板查询                                                              │
+│     - 运营人员登录 Web UI                                                    │
+│     - 查询各维度统计数据                                                     │
+│     - 展示图表和报表                                                         │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘</code></pre>
+
+<h3>8.2 离线补传流程</h3>
+
+<pre><code>地端 CLI 每次生成巡检项时：
+  ① 正常运行上报流程
+  ② 若上报失败（网络不通/超时/服务端错误）:
+     → 将上报数据序列化为 JSON 文件，存入本地队列目录
+        ~/.inspect-cli/pending_reports/insp-20260607-001.json
+  ③ CLI 下次启动或定时任务触发:
+     → 扫描 pending_reports 目录
+     → 调用 POST /api/v1/inspect/report/batch 批量补传
+     → 成功则删除对应缓存文件</code></pre>
+
+<hr>
+
+<h2 id="9-安全设计">9. 安全设计</h2>
+
+<h3>9.1 传输安全</h3>
+
+<ul><li>云端 API 仅通过 HTTPS 暴露，TLS 1.2+</li><li>地端 CLI 内置 CA 证书，防止中间人攻击</li></ul>
+
+<h3>9.2 认证鉴权</h3>
+
+<ul><li>每个地端 CLI 持有独立的 API Token</li><li>Token 通过用户管理界面生成，与 client_id 绑定</li><li>Token 支持过期时间和吊销</li><li>不在地端存储原始凭据，仅存储 Token</li></ul>
+
+<h3>9.3 数据安全</h3>
+
+<ul><li>用户密码使用 bcrypt 哈希存储</li><li>API Token 使用 AES-256 加密存储</li><li>日志中脱敏敏感字段</li><li>定期清理过期 Token</li></ul>
+
+<h3>9.4 幂等保护</h3>
+
+<ul><li>每个上报请求携带唯一的 &lt;code&gt;X-Request-ID&lt;/code&gt;</li><li>云端基于该 ID 做去重，防止重复统计</li></ul>
+
+<h3>9.5 限流保护</h3>
+
+<ul><li>单客户端限流: 100 次/分钟</li><li>单用户限流: 200 次/分钟</li><li>全局限流: 1000 次/分钟</li></ul>
+
+<hr>
+
+<h2 id="10-部署架构建议">10. 部署架构建议</h2>
+
+<pre><code>                              ┌──────────────┐
+                              │  CDN / DNS   │
+                              └──────┬───────┘
+                                     │
+                              ┌──────┴───────┐
+                              │  Nginx       │
+                              │  (静态资源 +  │
+                              │   API 反向代理)│
+                              └──────┬───────┘
+                                     │
+              ┌──────────────────────┼──────────────────────┐
+              │                      │                      │
+        ┌─────┴─────┐         ┌─────┴─────┐         ┌─────┴─────┐
+        │ 前端静态   │         │ API-1     │         │ API-N     │
+        │ (Nginx/   │         │ (Spring   │   ...   │ (Spring   │
+        │  CDN)     │         │  Boot)    │         │  Boot)    │
+        └───────────┘         └─────┬─────┘         └─────┬─────┘
+                                    │                      │
+                                    └──────────┬───────────┘
+                                               │
+                                    ┌──────────┴──────────┐
+                                    │   SQLite 3     │
+                                    │   (主 + 只读副本)    │
+                                    └─────────────────────┘</code></pre>
+
+<h3>技术栈（实际实现）</h3>
+
+<div class="table-wrap"><table><tr><th>组件</th><th>技术选型</th><th>说明</th></tr><tr><td>**云端 API**</td><td>Java 17 + Spring Boot 3.2 + Spring Data JPA</td><td>3 个 Controller，2 个 Service</td></tr><tr><td>**数据库**</td><td>SQLite 3</td><td>5 张表，INTEGER PK AUTOINCREMENT 主键，TEXT 参数列</td></tr><tr><td>**缓存**</td><td>进程内 TTLLRUCache（无中间件）</td><td>5 个缓存组件，线程安全，总内存 &lt; 12MB</td></tr><tr><td>**API 网关**</td><td>Nginx（反向代理 + 静态资源）</td><td>统一入口，可追加 limit_req_zone 限流</td></tr><tr><td>**认证**</td><td>自签 HMAC-SHA256 Token</td><td>TokenProvider + ApiTokenAuthFilter</td></tr><tr><td>**定时任务**</td><td>Spring @Scheduled</td><td>缓存清理（5min）+ 字典刷新（10min）</td></tr><tr><td>**Web 前端**</td><td>React 18 + TypeScript + Ant Design 5 + ECharts 5</td><td>Vite 构建，6 个 Tab 页面</td></tr><tr><td>**地端 CLI**</td><td>Python 3.9+ + Click + Jinja2 + Requests + Pydantic</td><td>6 个内置模板，离线队列支持</td></tr><tr><td>**测试**</td><td>JUnit 5 + Mockito（后端）/ pytest（地端）</td><td>8 个后端测试类 + 1 个地端测试类</td></tr><tr><td>**构建工具**</td><td>Maven（后端）/ Vite（前端）/ pip（地端）</td><td></td></tr></table></div>
+
+<h3>关键技术决策</h3>
+
+<div class="table-wrap"><table><tr><th>决策项</th><th>结论</th><th>原因</th></tr><tr><td>上报模式</td><td>地端主动 POST（推模式）</td><td>地端可能有 NAT/防火墙，云端无法主动拉取</td></tr><tr><td>异步上报</td><td>生成代码后同步上报（带重试）；失败降级到离线队列</td><td>简单可靠；`inspect-cli flush` 批量补传</td></tr><tr><td>幂等设计</td><td>X-Request-ID → SHA256 缓存键 → DB uk_request_id 兜底</td><td>双重保障，缓存漏过由 DB 唯一约束兜底</td></tr><tr><td>离线支持</td><td>JSON 文件队列（`~/.inspect-cli/pending_reports/`）</td><td>地端可能处于隔离网络中</td></tr><tr><td>API 版本化</td><td>URL 路径版本 `/api/v1/`</td><td>便于后续升级不兼容变更</td></tr><tr><td>缓存方案</td><td>进程内 TTLLRUCache（LinkedHashMap + ReentrantLock）</td><td>零中间件依赖，多实例各节点独立缓存</td></tr><tr><td>数据库</td><td>SQLite 3（TEXT 代替 MySQL JSON）</td><td>更好的 JSON 查询支持，INTEGER PK AUTOINCREMENT 自增主键</td></tr><tr><td>前端框架</td><td>React 18 + Ant Design + ECharts</td><td>对标 Demo 的 Chart.js，升级为 ECharts 获得更好交互</td></tr></table></div>
+
+<hr>
+
+<h2 id="11-无中间件缓存机制设计">11. 无中间件缓存机制设计</h2>
+
+<h3>11.1 设计背景与目标</h3>
+
+<p>巡检项客户端数量庞大（可达数百甚至上千个地端节点），大量客户端可能在短时间内集中调用云端上报接口，对云端 API 形成高并发冲击。<strong>为简化部署架构、降低运维复杂度，本系统要求缓存方案不依赖任何外部中间件</strong>（如 Redis、Memcached），所有缓存能力在 API 服务进程内部完成。</p>
+
+<div class="table-wrap"><table><tr><th>设计目标</th><th>说明</th></tr><tr><td>**零中间件依赖**</td><td>全部缓存在进程内存中，API 服务启动即可用，无需额外部署 Redis 等组件</td></tr><tr><td>**减轻 DB 压力**</td><td>认证查询、字典校验等高频读操作走缓存，DB 只承担写入和缓存 miss 时的回源查询</td></tr><tr><td>**高并发限流**</td><td>进程内令牌桶/滑动窗口计数器，替代 Redis 限流方案</td></tr><tr><td>**线程安全**</td><td>多 worker 并发场景下，缓存读写操作保证线程安全</td></tr><tr><td>**内存可控**</td><td>所有缓存设定最大容量上限和 TTL，防止 OOM</td></tr><tr><td>**多实例友好**</td><td>兼容负载均衡后的多实例部署，容许各节点缓存短暂不一致（最终一致）</td></tr></table></div>
+
+<h3>11.2 缓存架构总览</h3>
+
+<pre><code>                          ┌──────────────────────────────┐
+                          │       API 请求入口            │
+                          │   (ASGI: uvicorn workers)     │
+                          └─────────────┬────────────────┘
+                                        │
+          ┌─────────────────────────────┼─────────────────────────────┐
+          │              进程内缓存层 (In-Process Cache)               │
+          │                                                           │
+          │  ┌─────────────┐ ┌─────────────┐ ┌─────────────────────┐  │
+          │  │ AuthCache   │ │ RateLimiter │ │ IdempotencyCache    │  │
+          │  │ (认证缓存)  │ │ (限流计数器)│ │ (幂等去重缓存)      │  │
+          │  │ TTL: 5 min  │ │ 滑动窗口    │ │ TTL: 24 h           │  │
+          │  │ max: 10,000 │ │ 60s 窗口    │ │ max: 500,000        │  │
+          │  └──────┬──────┘ └──────┬──────┘ └──────────┬──────────┘  │
+          │         │               │                    │             │
+          │  ┌──────┴───────────────┴────────────────────┴──────────┐ │
+          │  │              TypeDictCache (巡检类型字典缓存)          │ │
+          │  │              TTL: 10 min   max: 1,000                │ │
+          │  └──────────────────────────────────────────────────────┘ │
+          │                                                           │
+          │  ┌──────────────────────────────────────────────────────┐ │
+          │  │         StatsQueryCache (统计查询结果缓存)            │ │
+          │  │         TTL: 1 min     max: 5,000                    │ │
+          │  └──────────────────────────────────────────────────────┘ │
+          └───────────────────────────────────────────────────────────┘
+                                        │
+                          ┌─────────────┴────────────────┐
+                          │         业务逻辑层            │
+                          │      (SQLAlchemy ORM)        │
+                          └─────────────┬────────────────┘
+                                        │
+                          ┌─────────────┴────────────────┐
+                          │        SQLite 3          │
+                          └───────────────────────────────┘</code></pre>
+
+<h3>11.3 缓存模块详细设计</h3>
+
+<h4>11.3.1 认证缓存 (AuthCache)</h4>
+
+<p><strong>用途</strong>：缓存客户端 Token 校验结果，避免每次请求都查询 <code>clients</code> 表。</p>
+
+<pre><code>缓存维度: client_id + api_token_hash
+缓存内容: { client_id, token_valid, client_status, client_name }
+TTL: 5 分钟
+最大容量: 10,000 条
+淘汰策略: LRU (Least Recently Used)</code></pre>
+
+<p><strong>工作流程</strong>：</p>
+
+<pre><code class="language-python">def authenticate(client_id: str, token: str) -&gt; AuthResult:
+    cache_key = f&quot;auth:{client_id}:{hash(token)}&quot;
+    
+    # 1. 查缓存
+    cached = auth_cache.get(cache_key)
+    if cached is not None:
+        if cached.is_expired():
+            auth_cache.delete(cache_key)
+        else:
+            return cached.result  # 命中 → 直接返回，零 DB 查询
+    
+    # 2. 缓存未命中 → 回源 DB
+    client = db.query(Client).filter_by(client_id=client_id).first()
+    if not client or not verify_token(client.api_token, token):
+        result = AuthResult(valid=False, reason=&quot;认证失败&quot;)
+    else:
+        result = AuthResult(valid=True, client_name=client.client_name)
+    
+    # 3. 写入缓存
+    auth_cache.set(cache_key, result, ttl=300)
+    return result</code></pre>
+
+<p><strong>线程安全实现</strong>：</p>
+
+<pre><code class="language-python">import threading
+import time
+from collections import OrderedDict
+
+class TTLLRUCache:
+    &quot;&quot;&quot;带 TTL 的 LRU 缓存，进程内使用，不依赖中间件&quot;&quot;&quot;
+    
+    def __init__(self, max_size: int = 10000):
+        self._max_size = max_size
+        self._store: OrderedDict[str, tuple[float, object]] = OrderedDict()
+        self._lock = threading.Lock()
+    
+    def get(self, key: str) -&gt; object | None:
+        with self._lock:
+            if key not in self._store:
+                return None
+            expires_at, value = self._store[key]
+            if time.monotonic() &gt; expires_at:
+                del self._store[key]
+                return None
+            # LRU: 移到末尾
+            self._store.move_to_end(key)
+            return value
+    
+    def set(self, key: str, value: object, ttl: int) -&gt; None:
+        with self._lock:
+            if key in self._store:
+                self._store.move_to_end(key)
+            else:
+                # 达到上限 → 淘汰最旧条目
+                while len(self._store) &gt;= self._max_size:
+                    self._store.popitem(last=False)
+            self._store[key] = (time.monotonic() + ttl, value)
+    
+    def delete(self, key: str) -&gt; None:
+        with self._lock:
+            self._store.pop(key, None)
+    
+    def _cleanup_expired(self) -&gt; int:
+        &quot;&quot;&quot;后台清理过期条目，返回清理数量&quot;&quot;&quot;
+        with self._lock:
+            now = time.monotonic()
+            expired = [k for k, (exp, _) in self._store.items() if now &gt; exp]
+            for k in expired:
+                del self._store[k]
+            return len(expired)</code></pre>
+
+<p><strong>关键点</strong>：</p>
+<ul><li>&lt;code&gt;threading.Lock()&lt;/code&gt; 保证多 worker 线程安全</li><li>&lt;code&gt;OrderedDict&lt;/code&gt; 实现 LRU：&lt;code&gt;popitem(last=False)&lt;/code&gt; 淘汰最久未使用</li><li>过期条目在 &lt;code&gt;get()&lt;/code&gt; 时惰性删除 + 后台定时任务批量清理</li><li>不依赖 &lt;code&gt;cachetools&lt;/code&gt; 等第三方库也可自行实现（推荐使用 &lt;code&gt;cachetools.TTLCache&lt;/code&gt; 减少重复造轮子）</li></ul>
+
+<hr>
+
+<h4>11.3.2 限流计数器 (RateLimiter)</h4>
+
+<p><strong>用途</strong>：替代 Redis 限流，在进程内实现滑动窗口计数器，控制每个客户端的调用频率。</p>
+
+<pre><code>限流算法: 滑动窗口计数器 (Sliding Window Counter)
+窗口大小: 60 秒
+限流阈值: 单客户端 100 次/分钟
+数据结构: dict[client_id, deque[timestamp]]
+最大容量: 10,000 个客户端</code></pre>
+
+<p><strong>工作流程</strong>：</p>
+
+<pre><code class="language-python">from collections import deque
+import threading
+import time
+
+class InMemoryRateLimiter:
+    &quot;&quot;&quot;进程内滑动窗口限流器&quot;&quot;&quot;
+    
+    def __init__(self, window_seconds: int = 60, max_requests: int = 100, max_clients: int = 10000):
+        self._window = window_seconds
+        self._max_requests = max_requests
+        self._max_clients = max_clients
+        self._buckets: dict[str, deque[float]] = {}
+        self._lock = threading.Lock()
+    
+    def is_allowed(self, client_id: str) -&gt; tuple[bool, int]:
+        &quot;&quot;&quot;
+        检查是否允许请求。
+        返回: (允许?, 当前窗口剩余配额)
+        &quot;&quot;&quot;
+        now = time.monotonic()
+        
+        with self._lock:
+            if client_id not in self._buckets:
+                # 控制客户端数量上限，防止内存膨胀
+                if len(self._buckets) &gt;= self._max_clients:
+                    # 淘汰最不活跃的客户端
+                    oldest = min(self._buckets.keys(), 
+                                 key=lambda k: self._buckets[k][-1] if self._buckets[k] else 0)
+                    del self._buckets[oldest]
+                
+                self._buckets[client_id] = deque()
+            
+            bucket = self._buckets[client_id]
+            
+            # 清理过期时间戳
+            cutoff = now - self._window
+            while bucket and bucket[0] &lt; cutoff:
+                bucket.popleft()
+            
+            # 判断是否超限
+            if len(bucket) &gt;= self._max_requests:
+                return False, 0
+            
+            # 记录本次请求
+            bucket.append(now)
+            remaining = self._max_requests - len(bucket)
+            return True, remaining
+    
+    def get_stats(self, client_id: str) -&gt; dict:
+        &quot;&quot;&quot;获取某客户端的限流统计&quot;&quot;&quot;
+        with self._lock:
+            bucket = self._buckets.get(client_id, deque())
+            now = time.monotonic()
+            cutoff = now - self._window
+            active = sum(1 for t in bucket if t &gt;= cutoff)
+            return {
+                &quot;current_count&quot;: active,
+                &quot;limit&quot;: self._max_requests,
+                &quot;remaining&quot;: max(0, self._max_requests - active)
+            }</code></pre>
+
+<p><strong>关键点</strong>：</p>
+<ul><li>滑动窗口比固定窗口更平滑，避免窗口边界突发</li><li>&lt;code&gt;deque&lt;/code&gt; 的 &lt;code&gt;popleft()&lt;/code&gt; 是 O(1)，高频场景下性能优异</li><li>&lt;code&gt;max_clients&lt;/code&gt; 上限防止恶意客户端占满内存</li><li>多实例部署时，限流粒度为&quot;&lt;strong&gt;每进程 100 次/分钟&lt;/strong&gt;&quot;——如果 Nginx 后面有 3 个 worker，每个客户端实际可达 &lt;code&gt;3 × 100 = 300&lt;/code&gt; 次/分钟。若需严格全局限流，可在 Nginx 层配合 &lt;code&gt;limit_req_zone&lt;/code&gt; 做第一层粗粒度限流</li></ul>
+
+<hr>
+
+<h4>11.3.3 幂等缓存 (IdempotencyCache)</h4>
+
+<p><strong>用途</strong>：基于 <code>X-Request-ID</code> 去重，缓存已处理请求的 ID，防止网络重试导致重复统计。<strong>这是并发场景下最关键也是内存压力最大的缓存</strong>。</p>
+
+<pre><code>缓存键: X-Request-ID 的 SHA-256 哈希
+缓存值: track_id (云端追踪ID)
+TTL: 24 小时 (覆盖合理的重试窗口)
+最大容量: 500,000 条
+淘汰策略: TTL + LRU</code></pre>
+
+<p><strong>内存估算</strong>：</p>
+
+<pre><code>单条缓存大小:
+  key:   64 bytes  (SHA-256 hex)
+  value: 32 bytes  (track_id)
+  meta:  24 bytes  (expires_at + LRU link)
+  合计: ~120 bytes/条
+
+500,000 条 × 120 bytes ≈ 60 MB
+
+结论: 每个 API 进程额外占用约 60 MB 内存即可覆盖 50 万条去重记录，
+      对于现代服务器完全在可接受范围内。</code></pre>
+
+<p><strong>工作流程</strong>：</p>
+
+<pre><code class="language-python">import hashlib
+
+class IdempotencyCache(TTLLRUCache):
+    &quot;&quot;&quot;幂等去重缓存，继承通用 TTL+LRU 实现&quot;&quot;&quot;
+    
+    def __init__(self, max_size: int = 500000, ttl_seconds: int = 86400):
+        super().__init__(max_size=max_size)
+        self._default_ttl = ttl_seconds
+    
+    def check_and_record(self, request_id: str, track_id: str) -&gt; tuple[bool, str | None]:
+        &quot;&quot;&quot;
+        检查请求是否已处理过。
+        返回: (是否为重复请求, 已存在的 track_id)
+        &quot;&quot;&quot;
+        key = hashlib.sha256(request_id.encode()).hexdigest()
+        
+        with self._lock:
+            existing = self.get(key)
+            if existing is not None:
+                return True, existing  # 重复请求
+            
+            self.set(key, track_id, ttl=self._default_ttl)
+            return False, None</code></pre>
+
+<p><strong>后台清理定时任务</strong>：</p>
+
+<pre><code class="language-python">import asyncio
+
+async def cleanup_expired_caches():
+    &quot;&quot;&quot;后台任务：每 5 分钟清理各缓存中的过期条目，释放内存&quot;&quot;&quot;
+    while True:
+        await asyncio.sleep(300)
+        auth_cache._cleanup_expired()
+        idempotency_cache._cleanup_expired()
+        type_dict_cache._cleanup_expired()
+        stats_query_cache._cleanup_expired()</code></pre>
+
+<p><strong>关键点</strong>：</p>
+<ul><li>&lt;code&gt;X-Request-ID&lt;/code&gt; 先 SHA-256 哈希再存储作为 key，防止过长的请求 ID 占用内存</li><li>24 小时 TTL 覆盖合理的客户端重试窗口</li><li>50 万条上限对应日均 ~50 万次生成请求，超出则 LRU 淘汰最早记录（小概率漏过重复请求，数据库 UNIQUE KEY &lt;code&gt;uk_request_id&lt;/code&gt; 作为最终兜底）</li></ul>
+
+<hr>
+
+<h4>11.3.4 巡检类型字典缓存 (TypeDictCache)</h4>
+
+<p><strong>用途</strong>：缓存 <code>inspect_types</code> 表的全部数据，上报时校验巡检类型合法性，避免每次请求都查 DB。</p>
+
+<pre><code>缓存内容: { type_code: { display_name, category, is_active } }
+刷新策略: 全量加载，TTL 10 分钟
+最大容量: 1,000 条
+加载方式: 首次请求触发 + 定时全量刷新</code></pre>
+
+<pre><code class="language-python">class TypeDictCache:
+    &quot;&quot;&quot;巡检类型全量字典缓存&quot;&quot;&quot;
+    
+    def __init__(self, ttl: int = 600):
+        self._cache: dict[str, dict] = {}
+        self._expires_at: float = 0
+        self._lock = threading.Lock()
+        self._ttl = ttl
+    
+    def get_all(self) -&gt; dict[str, dict]:
+        &quot;&quot;&quot;获取全部类型字典（自动刷新）&quot;&quot;&quot;
+        now = time.monotonic()
+        
+        # 快速路径：缓存有效直接返回（无锁读）
+        if now &lt; self._expires_at:
+            return self._cache
+        
+        # 慢速路径：加锁刷新
+        with self._lock:
+            # 双重检查
+            if now &lt; self._expires_at:
+                return self._cache
+            
+            # 回源 DB，全量加载
+            rows = db.query(InspectType).filter_by(is_active=1).all()
+            new_cache = {r.type_code: {
+                &quot;display_name&quot;: r.display_name,
+                &quot;category&quot;: r.category,
+                &quot;is_active&quot;: r.is_active
+            } for r in rows}
+            
+            self._cache = new_cache
+            self._expires_at = now + self._ttl
+            return self._cache
+    
+    def is_valid_type(self, type_code: str) -&gt; bool:
+        &quot;&quot;&quot;校验巡检类型是否合法&quot;&quot;&quot;
+        return type_code in self.get_all()
+    
+    def invalidate(self):
+        &quot;&quot;&quot;主动失效（管理后台修改字典后调用）&quot;&quot;&quot;
+        with self._lock:
+            self._expires_at = 0</code></pre>
+
+<p><strong>关键点</strong>：</p>
+<ul><li>字典数据量小（通常 &lt; 1000 条），全量加载压入内存几乎无成本</li><li>读取走无锁快速路径，仅在过期时加锁刷新</li><li>巡检类型变更频率极低，10 分钟 TTL 足够；也可提供主动失效接口供字典管理后台调用</li></ul>
+
+<hr>
+
+<h4>11.3.5 统计查询结果缓存 (StatsQueryCache)</h4>
+
+<p><strong>用途</strong>：缓存统计查询接口的响应结果，降低 DB 聚合查询压力。<strong>此缓存为可选增强，可在系统运行稳定后再开启</strong>。</p>
+
+<pre><code>缓存键: 查询接口路径 + 查询参数哈希
+缓存值: JSON 序列化后的响应体
+TTL: 1 分钟 (统计数据的实时性要求不高)
+最大容量: 5,000 条</code></pre>
+
+<pre><code class="language-python">class StatsQueryCache(TTLLRUCache):
+    &quot;&quot;&quot;统计查询结果缓存&quot;&quot;&quot;
+    
+    def __init__(self, max_size: int = 5000, ttl: int = 60):
+        super().__init__(max_size=max_size)
+        self._default_ttl = ttl
+    
+    def cache_key(self, endpoint: str, params: dict) -&gt; str:
+        &quot;&quot;&quot;生成缓存键&quot;&quot;&quot;
+        raw = f&quot;{endpoint}:{json.dumps(params, sort_keys=True)}&quot;
+        return hashlib.sha256(raw.encode()).hexdigest()</code></pre>
+
+<p><strong>关键点</strong>：</p>
+<ul><li>仅缓存 GET 类型的统计查询接口（summary、by-user、by-type 等）</li><li>1 分钟 TTL 容忍短暂的统计数据延迟</li><li>缓存未命中时走正常 DB 查询 + 聚合流程</li><li>写入类接口（POST report）永远不走缓存</li></ul>
+
+<hr>
+
+<h3>11.4 请求处理中的缓存协作流程</h3>
+
+<pre><code>客户端 POST /api/v1/inspect/report
+                │
+                ▼
+┌──────────────────────────────┐
+│  ① AuthCache.get(client_id)  │
+│     ┌─ 命中 → 直接通过       │
+│     └─ 未命中 → DB 查询 → 写缓存
+└──────────────┬───────────────┘
+               │ (认证通过)
+               ▼
+┌──────────────────────────────┐
+│  ② RateLimiter.is_allowed()  │
+│     ┌─ 允许 → 继续            │
+│     └─ 超限 → 返回 429       │
+└──────────────┬───────────────┘
+               │ (未超限)
+               ▼
+┌──────────────────────────────┐
+│  ③ TypeDictCache.is_valid()  │
+│     ┌─ 合法 → 继续            │
+│     └─ 非法 → 返回 400       │
+└──────────────┬───────────────┘
+               │ (类型合法)
+               ▼
+┌──────────────────────────────┐
+│  ④ IdempotencyCache          │
+│     .check_and_record()      │
+│     ┌─ 新请求 → 继续          │
+│     └─ 重复 → 返回已有结果    │
+└──────────────┬───────────────┘
+               │ (非重复)
+               ▼
+┌──────────────────────────────┐
+│  ⑤ 业务处理                   │
+│     - 写入 records 表         │
+│     - 更新 stats_daily 表     │
+│     - 返回 track_id          │
+└──────────────────────────────┘</code></pre>
+
+<h3>11.5 并发安全设计</h3>
+
+<div class="table-wrap"><table><tr><th>场景</th><th>方案</th><th>说明</th></tr><tr><td>**多 worker 读缓存**</td><td>无锁读（Python GIL 保障基本原子性）+ 写时加锁</td><td>对于简单类型的读取，Python 单线程执行模型天然安全</td></tr><tr><td>**缓存写入**</td><td>`threading.Lock` 互斥锁</td><td>同一时刻仅一个线程修改 `OrderedDict`</td></tr><tr><td>**缓存刷新**</td><td>双重检查锁定 (Double-Checked Locking)</td><td>避免缓存失效时多个线程同时回源 DB 的**惊群效应**</td></tr><tr><td>**后台清理**</td><td>单线程 `asyncio.create_task`</td><td>一个后台协程定期扫描清理过期条目</td></tr><tr><td>**DB 兜底**</td><td>数据库 UNIQUE KEY 约束</td><td>即使缓存漏过重复请求，DB 层 `uk_request_id` 也能最终保证幂等</td></tr></table></div>
+
+<p><strong>缓存穿透保护</strong>（防止大量并发请求同时击穿缓存打到 DB）：</p>
+
+<pre><code class="language-python">class CacheWithPenetrationProtection(TTLLRUCache):
+    &quot;&quot;&quot;带缓存穿透保护的增强缓存&quot;&quot;&quot;
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._loading_keys: set[str] = set()  # 正在加载中的 key
+    
+    def get_or_load(self, key: str, loader: callable):
+        &quot;&quot;&quot;获取缓存，未命中时仅允许一个线程执行加载&quot;&quot;&quot;
+        # 快速路径
+        value = self.get(key)
+        if value is not None:
+            return value
+        
+        with self._lock:
+            # 双重检查
+            value = self.get(key)
+            if value is not None:
+                return value
+            
+            # 检查是否有其他线程正在加载
+            if key in self._loading_keys:
+                # 短暂自旋等待（实际可用 threading.Event 优化）
+                for _ in range(100):
+                    self._lock.release()
+                    time.sleep(0.01)
+                    self._lock.acquire()
+                    value = self.get(key)
+                    if value is not None:
+                        return value
+            
+            # 当前线程负责加载
+            self._loading_keys.add(key)
+        
+        try:
+            value = loader()  # 执行 DB 查询
+            self.set(key, value, ttl=300)
+            return value
+        finally:
+            with self._lock:
+                self._loading_keys.discard(key)</code></pre>
+
+<h3>11.6 多实例部署的考量</h3>
+
+<p>由于无中间件缓存是进程内的，在负载均衡多实例部署时存在以下特性：</p>
+
+<div class="table-wrap"><table><tr><th>现象</th><th>影响</th><th>结论</th></tr><tr><td>**各节点缓存独立**</td><td>同一客户端的不同请求可能落到不同节点，每个节点各自缓存</td><td>认证缓存的 DB 查询量 ≈ `节点数 × 首次访问量`，影响极小</td></tr><tr><td>**限流非全局精确**</td><td>限流粒度变为&quot;每节点 100次/分钟&quot;</td><td>实际全局限额为 `节点数 × 100`，可接受。如需严格限流，在 Nginx 层追加 `limit_req_zone`</td></tr><tr><td>**幂等缓存的最终一致性**</td><td>`X-Request-ID` 首次落在节点 A，重试落在节点 B → B 不认为重复</td><td>DB 层 `uk_request_id` 唯一约束作为最终兜底，节点 B 会因 DB 写入冲突而检测到重复</td></tr><tr><td>**字典缓存一致**</td><td>管理后台修改巡检类型字典后，各节点各自在 10 min 内刷新</td><td>可接受；紧急时可调用各节点的 `invalidate` 接口主动刷新</td></tr></table></div>
+
+<h3>11.7 内存预算</h3>
+
+<p>以日均 <strong>50,000 次巡检生成</strong> 的中大规模场景为例：</p>
+
+<div class="table-wrap"><table><tr><th>缓存模块</th><th>单条大小</th><th>缓存量</th><th>内存占用</th></tr><tr><td>AuthCache</td><td>~200 B</td><td>5,000 客户端</td><td>~1 MB</td></tr><tr><td>RateLimiter</td><td>~100 B/客户端</td><td>5,000 活跃客户端</td><td>~0.5 MB</td></tr><tr><td>IdempotencyCache</td><td>~120 B</td><td>50,000 条</td><td>~6 MB</td></tr><tr><td>TypeDictCache</td><td>~300 B/类型</td><td>1,000 条</td><td>~0.3 MB</td></tr><tr><td>StatsQueryCache</td><td>~2 KB</td><td>2,000 条</td><td>~4 MB</td></tr><tr><td>**合计**</td><td></td><td></td><td>**~12 MB**</td></tr></table></div>
+
+<blockquote>即使请求量增长 10 倍（日均 50 万次），内存占用也仅约 120 MB，现代服务器完全可以承受。</blockquote>
+
+<h3>11.8 建议的库选择</h3>
+
+<div class="table-wrap"><table><tr><th>方案</th><th>适用场景</th><th>说明</th></tr><tr><td>**`cachetools`**</td><td>推荐</td><td>提供 `TTLCache`、`LRUCache`，线程安全，纯 Python，无额外依赖</td></tr><tr><td>**`functools.lru_cache`**</td><td>简单场景</td><td>Python 内置，但不支持 TTL，需自行封装过期逻辑</td></tr><tr><td>**自行实现**</td><td>完全可控</td><td>本文已给出 `TTLLRUCache` 完整实现骨架，可在此基础上扩展</td></tr></table></div>
+
+<hr>
+
+<h2 id="附录-a-巡检类型分类建议">附录 A: 巡检类型分类建议</h2>
+
+<div class="table-wrap"><table><tr><th>分类</th><th>巡检类型示例</th></tr><tr><td>**infrastructure**</td><td>disk_usage, cpu_load, memory_usage, disk_io, network_bandwidth</td></tr><tr><td>**application**</td><td>process_status, service_status, log_error_check, http_status, port_check</td></tr><tr><td>**database**</td><td>db_connection, db_replication_lag, db_slow_query, db_deadlock</td></tr><tr><td>**middleware**</td><td>mq_consumer_lag, redis_memory, nginx_status, kafka_lag</td></tr><tr><td>**network**</td><td>ping_check, dns_resolve, ssl_expiry, tcp_connect</td></tr><tr><td>**security**</td><td>file_permission, sudo_log_check, ssh_brute_force, firewalld_status</td></tr><tr><td>**custom**</td><td>(用户自定义类型)</td></tr></table></div>
+
+<h2 id="附录-b-后续迭代方向">附录 B: 后续迭代方向</h2>
+
+<p>2. <strong>智能推荐</strong>: 根据历史生成数据，推荐高频巡检类型和模板 3. <strong>巡检编排</strong>: 支持将多个巡检项编排为巡检任务流水线 4. <strong>模板市场</strong>: 云端提供模板仓库，地端可浏览和下载社区巡检模板 5. <strong>多语言支持</strong>: CLI 支持生成 Shell/Go/PowerShell 等多种语言的巡检脚本</p>
+
+<hr>
+
+
+<hr>
+
+<h2 id="12-前端运营看板设计">12. 前端运营看板设计</h2>
+
+<h3>12.1 技术栈</h3>
+
+<div class="table-wrap"><table><tr><th>类别</th><th>选型</th></tr><tr><td>框架</td><td>React 18 + TypeScript</td></tr><tr><td>UI 组件库</td><td>Ant Design 5（中文 locale）</td></tr><tr><td>图表库</td><td>ECharts 5（echarts-for-react 封装）</td></tr><tr><td>路由</td><td>React Router 6</td></tr><tr><td>HTTP 客户端</td><td>Axios（拦截器统一错误处理）</td></tr><tr><td>日期处理</td><td>dayjs</td></tr><tr><td>构建工具</td><td>Vite 5</td></tr><tr><td>代理</td><td>Vite proxy → `localhost:8080`</td></tr></table></div>
+
+<h3>12.2 页面结构</h3>
+
+<pre><code>inspect-dashboard/src/
+├── main.tsx                 # 入口，ConfigProvider + BrowserRouter
+├── App.tsx                  # 顶栏 + Menu Tab 切换
+├── api/stats.ts             # 13 个 API 方法 + TypeScript 类型定义
+├── components/
+│   ├── KPICard.tsx          # KPI 统计卡片（标题/数值/副指标/图标）
+│   ├── EChart.tsx           # ECharts 图表通用封装（自动 resize）
+│   └── DetailTable.tsx      # 明细表格（Ant Design Table + 分页）
+├── pages/
+│   ├── Overview.tsx         # 概览总览：6 KPI + 趋势图 + 饼图 + 排名图 + 明细
+│   ├── UserAnalysis.tsx     # 用户分析：TOP20 横向柱状图
+│   ├── TypeAnalysis.tsx     # 类型分析：环形图 + 排名柱状图
+│   ├── OrgAnalysis.tsx      # 组织分析：部门/PDU/团队/责任田 四维 Tab 切换
+│   ├── OmrpAnalysis.tsx     # OMRP 分析：OMRP 实例排名柱状图
+│   └── DetailQuery.tsx      # 明细查询：多维筛选表单 + 分页表格
+└── styles/global.css        # 全局样式 + 响应式 Grid</code></pre>
+
+<h3>12.3 Tab 与 API 对照</h3>
+
+<div class="table-wrap"><table><tr><th>Tab</th><th>组件</th><th>调用的 API</th></tr><tr><td>概览总览</td><td>Overview</td><td>summary + trend + by-type + by-user + detail</td></tr><tr><td>用户分析</td><td>UserAnalysis</td><td>by-user (top_n=20)</td></tr><tr><td>类型分析</td><td>TypeAnalysis</td><td>by-type</td></tr><tr><td>组织分析</td><td>OrgAnalysis</td><td>by-department / by-pdu / by-team / by-responsibility</td></tr><tr><td>OMRP 分析</td><td>OmrpAnalysis</td><td>by-omrp</td></tr><tr><td>明细查询</td><td>DetailQuery</td><td>detail（分页 + 多维筛选）</td></tr></table></div>
+
+<h3>12.4 启动命令</h3>
+
+<pre><code class="language-bash">cd inspect-dashboard
+npm install
+npm run dev          # http://localhost:3000
+npm run build        # 生产构建 → dist/</code></pre>
+
+<hr>
+
+<h2 id="13-项目结构总览">13. 项目结构总览</h2>
+
+<h3>13.1 三项目布局</h3>
+
+<pre><code>AIWorkSpace/
+├── inspect-stats-cloud/       # 云端后端 (Java Spring Boot)
+│   ├── pom.xml                # Maven 配置，依赖 Spring Boot 3.2 + SQLite
+│   ├── src/main/java/com/inspectstats/
+│   │   ├── InspectStatsApplication.java
+│   │   ├── cache/             # 6 个缓存类（TTLLRUCache + 5 个专用缓存）
+│   │   ├── common/            # ApiResponse, PageResult
+│   │   ├── config/            # SecurityConfig, CacheConfig
+│   │   ├── controller/        # InspectReportController, StatsController, AuthController
+│   │   ├── dto/               # 10 个 DTO 类
+│   │   ├── entity/            # InspectGenerationRecord, Client, InspectType
+│   │   ├── exception/         # BusinessException, GlobalExceptionHandler
+│   │   ├── repository/        # 3 个 JPA Repository
+│   │   ├── security/          # ApiTokenAuthFilter, TokenProvider
+│   │   └── service/           # InspectReportService, StatsService
+│   ├── src/main/resources/
+│   │   ├── application.yml    # SQLite 数据源 + 缓存参数 + Token 配置
+│   │   └── schema.sql         # 5 张表 SQLite DDL + 初始字典数据
+│   ├── src/test/              # 8 个单元测试类 + H2 测试配置
+│   └── 设计文档.md             # 本文档
+│
+├── inspect-cli/               # 地端客户端 (Python)
+│   ├── pyproject.toml         # pip 可安装包配置
+│   ├── inspect_cli/
+│   │   ├── cli.py             # Click 命令行（generate/flush/config/login）
+│   │   ├── config.py          # JSON 配置管理 + 环境变量覆盖
+│   │   ├── codegen.py         # Jinja2 代码生成器
+│   │   ├── reporter.py        # HTTP 上报客户端（重试 + 离线降级）
+│   │   ├── offline.py         # 离线队列管理
+│   │   ├── models.py          # Pydantic 数据模型
+│   │   └── templates/         # 6 个 Jinja2 巡检模板
+│   └── tests/
+│       └── test_reporter.py   # 上报客户端单元测试
+│
+└── inspect-dashboard/         # 前端运营看板 (React + TypeScript)
+    ├── package.json           # React 18 + Ant Design + ECharts + Vite
+    ├── vite.config.ts         # Vite 配置 + API 代理
+    ├── index.html
+    └── src/
+        ├── main.tsx / App.tsx
+        ├── api/stats.ts       # Axios API 客户端 + TypeScript 类型
+        ├── components/        # KPICard, EChart, DetailTable
+        ├── pages/             # 6 个页面组件
+        └── styles/            # 全局 CSS</code></pre>
+
+<h3>13.2 代码统计</h3>
+
+<div class="table-wrap"><table><tr><th>项目</th><th>语言</th><th>文件数</th><th>总大小</th></tr><tr><td>inspect-stats-cloud</td><td>Java 17</td><td>44 个 .java</td><td>~220 KB</td></tr><tr><td>inspect-cli</td><td>Python 3.9+</td><td>9 个 .py + 6 个 .j2</td><td>~37 KB</td></tr><tr><td>inspect-dashboard</td><td>TypeScript/React</td><td>13 个 .tsx/.ts</td><td>~34 KB</td></tr></table></div>
+
+<hr>
+
+<h2 id="14-变更记录">14. 变更记录</h2>
+
+<div class="table-wrap"><table><tr><th>版本</th><th>日期</th><th>变更内容</th></tr><tr><td>v1.0</td><td>2026-06-07</td><td>初版：系统概述、架构设计、API 接口、数据模型</td></tr><tr><td>v1.1</td><td>2026-06-08</td><td>新增 KPI 卡片、运营看板 Demo</td></tr><tr><td>v1.2</td><td>2026-06-08</td><td>新增部门(department)、PDU、责任田字段和组织分析 Tab</td></tr><tr><td>v1.3</td><td>2026-06-08</td><td>新增无中间件缓存机制（§10）</td></tr><tr><td>v2.0</td><td>2026-06-09</td><td>全面升级：MySQL→SQLite；实现 Java Spring Boot 后端（44 文件）；实现 Python CLI 客户端（9 文件 + 6 模板）；实现 React 前端看板（13 文件）；新增前端架构章节、项目结构章节、变更记录</td></tr><tr><td>v2.1</td><td>2026-06-09</td><td>新增 4+1 架构视图（场景/逻辑/进程/开发/物理），章节重编号 3→14</td></tr></table></div>
+
+<hr>
+
+<blockquote>**文档结束** — 本设计文档涵盖巡检项统计运营系统的整体架构、接口定义、数据模型、缓存机制、前端设计、项目结构及部署建议，供开发团队评审和实施参考。</blockquote></main></div></body></html>

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" font-family="Microsoft YaHei,Noto Sans SC,sans-serif">
+  <defs>
+    <filter id="sh"><feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.10"/></filter>
+  </defs>
+  <rect width="900" height="620" fill="#f8f9fc" rx="12"/>
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1a1a2e">物理视图 — Deployment Topology</text>
+
+  <!-- DMZ Zone -->
+  <rect x="30" y="60" width="840" height="160" rx="12" fill="#fef2f2" stroke="#ef4444" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="60" y="85" font-size="14" font-weight="700" fill="#dc2626">🌐 DMZ 区 (公网可达)</text>
+
+  <!-- Browser -->
+  <rect x="340" y="70" width="200" height="40" rx="8" fill="#fff" stroke="#fca5a5" stroke-width="1"/>
+  <text x="440" y="94" text-anchor="middle" font-size="11" font-weight="600" fill="#991b1b">用户浏览器 (Chrome/Edge)</text>
+
+  <line x1="440" y1="112" x2="440" y2="135" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="448" y="127" font-size="9" fill="#ef4444">HTTPS :443</text>
+
+  <!-- Nginx -->
+  <rect x="120" y="140" width="640" height="65" rx="8" fill="#fff" stroke="#ef4444" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="120" y="140" width="640" height="26" rx="8" fill="#fee2e2"/>
+  <text x="440" y="158" text-anchor="middle" font-size="11" font-weight="700" fill="#991b1b">Nginx (CentOS 8 · 4 vCPU · 8 GB RAM)</text>
+  <text x="160" y="186" font-size="9" fill="#64748b">🔒 TLS 1.2+ (Let's Encrypt)</text>
+  <text x="400" y="186" font-size="9" fill="#64748b">📦 /assets/* → inspect-dashboard dist/</text>
+  <text x="650" y="186" font-size="9" fill="#64748b">🔄 /api/v1/* → upstream (最少连接)</text>
+
+  <!-- Arrow DMZ→App -->
+  <line x1="440" y1="207" x2="440" y2="240" stroke="#3b82f6" stroke-width="2"/>
+  <text x="448" y="227" font-size="9" fill="#3b82f6">内网 HTTP :8080</text>
+
+  <!-- App Zone -->
+  <rect x="30" y="245" width="840" height="140" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="60" y="270" font-size="14" font-weight="700" fill="#1e40af">☁️ 应用区 (内网 VPC)</text>
+
+  <rect x="60" y="285" width="230" height="80" rx="8" fill="#fff" stroke="#93c5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="175" y="307" text-anchor="middle" font-size="10" font-weight="700" fill="#1e40af">API Server 1</text>
+  <text x="175" y="323" text-anchor="middle" font-size="9" fill="#64748b">JVM 17 · 2vCPU/4GB</text>
+  <text x="175" y="339" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <text x="175" y="355" text-anchor="middle" font-size="8" fill="#93c5fd">无状态 · 独立缓存</text>
+
+  <rect x="335" y="285" width="230" height="80" rx="8" fill="#fff" stroke="#93c5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="450" y="307" text-anchor="middle" font-size="10" font-weight="700" fill="#1e40af">API Server 2</text>
+  <text x="450" y="323" text-anchor="middle" font-size="9" fill="#64748b">JVM 17 · 2vCPU/4GB</text>
+  <text x="450" y="339" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <text x="450" y="355" text-anchor="middle" font-size="8" fill="#93c5fd">无状态 · 独立缓存</text>
+
+  <rect x="610" y="285" width="230" height="80" rx="8" fill="#fff" stroke="#93c5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="725" y="307" text-anchor="middle" font-size="10" font-weight="700" fill="#1e40af">API Server N</text>
+  <text x="725" y="323" text-anchor="middle" font-size="9" fill="#64748b">JVM 17 · 2vCPU/4GB</text>
+  <text x="725" y="339" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <text x="725" y="355" text-anchor="middle" font-size="8" fill="#93c5fd">无状态 · 独立缓存</text>
+
+  <!-- Arrow App→Data -->
+  <line x1="440" y1="368" x2="440" y2="400" stroke="#8b5cf6" stroke-width="2"/>
+  <text x="448" y="388" font-size="9" fill="#8b5cf6">内网 TCP :5432</text>
+
+  <!-- Data Zone -->
+  <rect x="30" y="405" width="840" height="110" rx="12" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="60" y="430" font-size="14" font-weight="700" fill="#5b21b6">🗄️ 数据区 (内网)</text>
+
+  <rect x="60" y="445" width="370" height="55" rx="8" fill="#fff" stroke="#c4b5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="245" y="465" text-anchor="middle" font-size="10" font-weight="700" fill="#5b21b6">PostgreSQL Primary (读写)</text>
+  <text x="245" y="483" text-anchor="middle" font-size="9" fill="#64748b">4vCPU · 16GB RAM · 500GB SSD</text>
+  <text x="245" y="495" text-anchor="middle" font-size="8" fill="#a78bfa">WAL → 流复制</text>
+
+  <rect x="470" y="445" width="370" height="55" rx="8" fill="#fff" stroke="#c4b5fd" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="655" y="465" text-anchor="middle" font-size="10" font-weight="700" fill="#5b21b6">PostgreSQL Replica ×1-2 (只读)</text>
+  <text x="655" y="483" text-anchor="middle" font-size="9" fill="#64748b">2vCPU · 8GB RAM · 500GB SSD</text>
+  <text x="655" y="495" text-anchor="middle" font-size="8" fill="#a78bfa">统计查询分流</text>
+
+  <!-- Terminal Zone -->
+  <rect x="30" y="530" width="840" height="72" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="60" y="555" font-size="14" font-weight="700" fill="#065f46">💻 运维终端区 (客户环境 · 独立部署)</text>
+
+  <rect x="60" y="565" width="230" height="28" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="175" y="583" text-anchor="middle" font-size="9" fill="#065f46">终端 A: Python 3.9+ · inspect-cli</text>
+
+  <rect x="335" y="565" width="230" height="28" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="450" y="583" text-anchor="middle" font-size="9" fill="#065f46">终端 B: Python 3.9+ · inspect-cli</text>
+
+  <rect x="610" y="565" width="230" height="28" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="725" y="583" text-anchor="middle" font-size="9" fill="#065f46">终端 N: Python 3.9+ · inspect-cli</text>
+
+  <text x="450" y="598" text-anchor="middle" font-size="8" fill="#6b7280">← HTTPS 上报 / 离线队列: ~/.inspect-cli/pending_reports/ →</text>
+</svg>

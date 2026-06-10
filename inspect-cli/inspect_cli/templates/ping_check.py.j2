@@ -1,0 +1,39 @@
+# -*- coding: utf-8 -*-
+"""
+巡检项: Ping 连通性检查
+目标: {{ target }}
+生成时间: {{ generated_at }}
+生成者: {{ generated_by }}
+巡检项ID: {{ inspect_id }}
+"""
+
+import subprocess
+import sys
+import platform
+
+
+def check_ping(host="{{ target }}", count=3, timeout=5):
+    """检查网络连通性"""
+    param = "-n" if platform.system().lower() == "windows" else "-c"
+    timeout_param = "-w" if platform.system().lower() == "windows" else "-W"
+
+    try:
+        result = subprocess.run(
+            ["ping", param, str(count), timeout_param, str(timeout), host],
+            capture_output=True, text=True, timeout=timeout * count + 5
+        )
+        if result.returncode == 0:
+            # 提取丢包率
+            output = result.stdout
+            print(f"[OK] {host} 可达")
+            return 0
+        else:
+            print(f"[CRITICAL] {host} 不可达")
+            return 1
+    except subprocess.TimeoutExpired:
+        print(f"[CRITICAL] {host} Ping 超时")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(check_ping())

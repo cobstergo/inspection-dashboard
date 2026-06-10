@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" font-family="Microsoft YaHei,Noto Sans SC,monospace">
+  <defs>
+    <filter id="sh"><feDropShadow dx="1" dy="1" stdDeviation="2" flood-opacity="0.10"/></filter>
+    <marker id="ar" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#3b82f6"/></marker>
+    <marker id="ar2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#10b981"/></marker>
+  </defs>
+  <rect width="1200" height="800" fill="#f8f9fc" rx="12"/>
+  <text x="600" y="28" text-anchor="middle" font-size="16" font-weight="700" fill="#1a1a2e">时序图 — Sequence Diagram</text>
+  <text x="600" y="46" text-anchor="middle" font-size="11" fill="#64748b">上报流程（蓝色） + 统计查询流程（绿色）</text>
+
+  <!-- Lifelines -->
+  <!-- CLI -->
+  <rect x="50" y="65" width="80" height="30" rx="4" fill="#1e293b"/>
+  <text x="90" y="84" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">inspect-cli</text>
+  <line x1="90" y1="95" x2="90" y2="750" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- Browser -->
+  <rect x="180" y="65" width="80" height="30" rx="4" fill="#166534"/>
+  <text x="220" y="84" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">Browser</text>
+  <line x1="220" y1="95" x2="220" y2="650" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- ApiTokenAuthFilter -->
+  <rect x="310" y="65" width="100" height="30" rx="4" fill="#64748b"/>
+  <text x="360" y="84" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">AuthFilter</text>
+  <line x1="360" y1="95" x2="360" y2="750" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- InspectReportController -->
+  <rect x="450" y="65" width="100" height="30" rx="4" fill="#f59e0b"/>
+  <text x="500" y="84" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">ReportCtrl</text>
+  <line x1="500" y1="95" x2="500" y2="750" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- InspectReportService -->
+  <rect x="590" y="65" width="100" height="30" rx="4" fill="#10b981"/>
+  <text x="640" y="84" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">ReportSvc</text>
+  <line x1="640" y1="95" x2="640" y2="750" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- RateLimiter -->
+  <rect x="730" y="65" width="80" height="30" rx="4" fill="#ef4444"/>
+  <text x="770" y="84" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">RateLmt</text>
+  <line x1="770" y1="95" x2="770" y2="350" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- IdempotencyCache -->
+  <rect x="850" y="65" width="80" height="30" rx="4" fill="#ef4444"/>
+  <text x="890" y="84" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">IdempCache</text>
+  <line x1="890" y1="95" x2="890" y2="450" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- DB -->
+  <rect x="970" y="65" width="100" height="30" rx="4" fill="#8b5cf6"/>
+  <text x="1020" y="84" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">PostgreSQL</text>
+  <line x1="1020" y1="95" x2="1020" y2="750" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- StatsController -->
+  <rect x="450" y="370" width="100" height="30" rx="4" fill="#fbbf24"/>
+  <text x="500" y="389" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">StatsCtrl</text>
+  <line x1="500" y1="400" x2="500" y2="750" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- StatsService -->
+  <rect x="590" y="370" width="100" height="30" rx="4" fill="#34d399"/>
+  <text x="640" y="389" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">StatsSvc</text>
+  <line x1="640" y1="400" x2="640" y2="700" stroke="#94a3b8" stroke-width="1" stroke-dasharray="6,3"/>
+
+  <!-- ============================================================ -->
+  <!-- FLOW 1: 上报流程 (BLUE) -->
+  <!-- ============================================================ -->
+  <text x="500" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="#3b82f6">上报流程: POST /api/v1/inspect/report</text>
+
+  <!-- 1. POST with Bearer Token + X-Request-ID -->
+  <rect x="55" y="128" width="70" height="36" rx="4" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="90" y="142" text-anchor="middle" font-size="7" fill="#1e40af">POST /report</text>
+  <text x="90" y="154" text-anchor="middle" font-size="7" fill="#1e40af">Bearer + X-Req-ID</text>
+  <line x1="125" y1="146" x2="360" y2="146" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- 2. verifyToken + check client -->
+  <rect x="320" y="155" width="80" height="30" rx="4" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="360" y="174" text-anchor="middle" font-size="7" fill="#1e40af">verifyToken()</text>
+  <line x1="360" y1="185" x2="890" y2="185" stroke="#1e40af" stroke-width="1" stroke-dasharray="3,2"/>
+  <text x="500" y="182" font-size="7" fill="#64748b">AuthCache.get(clientId, tokenHash) — 缓存命中</text>
+
+  <!-- 3. forward to Controller -->
+  <line x1="360" y1="195" x2="500" y2="195" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="430" y="192" font-size="7" fill="#3b82f6">chain.doFilter()</text>
+
+  <!-- 4. Controller → Service.report() -->
+  <line x1="500" y1="210" x2="640" y2="210" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="570" y="207" font-size="7" fill="#3b82f6">report(clientId, reqId, req)</text>
+
+  <!-- 5. RateLimiter check -->
+  <line x1="640" y1="230" x2="770" y2="230" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="700" y="227" font-size="7" fill="#ef4444">isAllowed(clientId)</text>
+  <line x1="770" y1="245" x2="640" y2="245" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+
+  <!-- 6. TypeDictCache check -->
+  <rect x="600" y="260" width="80" height="30" rx="4" fill="#fef2f2" stroke="#ef4444" stroke-width="1"/>
+  <text x="640" y="279" text-anchor="middle" font-size="7" fill="#991b1b">isValidType()</text>
+
+  <!-- 7. IdempotencyCache check -->
+  <line x1="640" y1="300" x2="890" y2="300" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="750" y="297" font-size="7" fill="#ef4444">checkAndRecord(reqId, trackId)</text>
+  <line x1="890" y1="315" x2="640" y2="315" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+
+  <!-- 8. Save to DB -->
+  <line x1="640" y1="335" x2="1020" y2="335" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="800" y="332" font-size="7" fill="#8b5cf6">save(InspectGenerationRecord)</text>
+  <line x1="1020" y1="350" x2="640" y2="350" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+
+  <!-- 9. Return response -->
+  <line x1="640" y1="370" x2="500" y2="370" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="570" y="367" font-size="7" fill="#64748b">ReportResult</text>
+  <line x1="500" y1="385" x2="360" y2="385" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+  <line x1="360" y1="400" x2="90" y2="400" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="200" y="397" font-size="7" fill="#64748b">{code:0, track_id:"trk-xxx"}</text>
+
+  <!-- ============================================================ -->
+  <!-- FLOW 2: 统计查询流程 (GREEN) -->
+  <!-- ============================================================ -->
+  <text x="380" y="430" text-anchor="middle" font-size="12" font-weight="700" fill="#10b981">统计查询流程: GET /api/v1/stats/summary</text>
+
+  <!-- 1. Browser request -->
+  <rect x="185" y="440" width="70" height="36" rx="4" fill="#d1fae5" stroke="#10b981" stroke-width="1"/>
+  <text x="220" y="454" text-anchor="middle" font-size="7" fill="#065f46">GET /summary</text>
+  <text x="220" y="466" text-anchor="middle" font-size="7" fill="#065f46">?start_date=...</text>
+  <line x1="255" y1="458" x2="500" y2="458" stroke="#10b981" stroke-width="1.5" marker-end="url(#ar2)"/>
+
+  <!-- 2. Controller → Service -->
+  <line x1="500" y1="478" x2="640" y2="478" stroke="#10b981" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="570" y="475" font-size="7" fill="#10b981">summary(start, end, team)</text>
+
+  <!-- 3. Service → Repository queries -->
+  <line x1="640" y1="500" x2="1020" y2="500" stroke="#10b981" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="800" y="497" font-size="7" fill="#8b5cf6">totalStats() + countByCategory()</text>
+  <text x="800" y="509" font-size="7" fill="#8b5cf6">+ countDistinctUsers() + countDistinctOmrp()</text>
+  <line x1="1020" y1="525" x2="640" y2="525" stroke="#10b981" stroke-width="1" stroke-dasharray="4,2"/>
+
+  <!-- 4. Build response -->
+  <rect x="600" y="540" width="80" height="28" rx="4" fill="#d1fae5" stroke="#10b981" stroke-width="1"/>
+  <text x="640" y="558" text-anchor="middle" font-size="7" fill="#065f46">StatsSummaryResp</text>
+
+  <!-- 5. Return -->
+  <line x1="640" y1="580" x2="500" y2="580" stroke="#10b981" stroke-width="1" stroke-dasharray="4,2"/>
+  <line x1="500" y1="600" x2="220" y2="600" stroke="#10b981" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="350" y="597" font-size="7" fill="#64748b">{code:0, data:{total:1234, coverage:{...}}}</text>
+
+  <!-- ============================================================ -->
+  <!-- FLOW 3: 离线补传 (optional, dashed) -->
+  <!-- ============================================================ -->
+  <text x="320" y="640" text-anchor="middle" font-size="11" font-weight="700" fill="#f59e0b">离线补传: inspect-cli flush → POST /api/v1/inspect/report/batch</text>
+
+  <rect x="55" y="652" width="70" height="28" rx="4" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="90" y="670" text-anchor="middle" font-size="7" fill="#92400e">flush()</text>
+  <line x1="125" y1="666" x2="360" y2="666" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#ar)"/>
+
+  <rect x="320" y="676" width="80" height="28" rx="4" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="360" y="694" text-anchor="middle" font-size="7" fill="#92400e">扫描pending_reports/</text>
+
+  <line x1="360" y1="710" x2="500" y2="710" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#ar)"/>
+  <text x="430" y="707" font-size="7" fill="#f59e0b">batchReport()</text>
+
+  <line x1="500" y1="730" x2="640" y2="730" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#ar)"/>
+  <text x="570" y="727" font-size="7" fill="#f59e0b">循环: report() × N</text>
+
+  <line x1="640" y1="750" x2="1020" y2="750" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,2" marker-end="url(#ar)"/>
+  <text x="800" y="747" font-size="7" fill="#8b5cf6">逐条写入 DB</text>
+
+  <!-- Legend box -->
+  <rect x="940" y="640" width="240" height="140" rx="8" fill="#fff" stroke="#e2e8f0" stroke-width="1" filter="url(#sh)"/>
+  <text x="960" y="660" font-size="11" font-weight="700" fill="#1a1a2e">图例</text>
+  <line x1="960" y1="680" x2="990" y2="680" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="1000" y="684" font-size="9" fill="#64748b">同步调用</text>
+  <line x1="960" y1="700" x2="990" y2="700" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="1000" y="704" font-size="9" fill="#64748b">返回</text>
+  <line x1="960" y1="720" x2="990" y2="720" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="1000" y="724" font-size="9" fill="#64748b">缓存查询</text>
+  <line x1="960" y1="740" x2="990" y2="740" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="1000" y="744" font-size="9" fill="#64748b">离线补传</text>
+  <rect x="960" y="755" width="30" height="14" rx="3" fill="#dbeafe"/>
+  <text x="1000" y="767" font-size="9" fill="#64748b">激活框 (activation)</text>
+</svg>

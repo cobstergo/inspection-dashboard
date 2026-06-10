@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620" font-family="Microsoft YaHei,Noto Sans SC,sans-serif">
+  <defs>
+    <filter id="sh"><feDropShadow dx="2" dy="2" stdDeviation="4" flood-opacity="0.10"/></filter>
+    <linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#059669"/></linearGradient>
+    <linearGradient id="lg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#d97706"/></linearGradient>
+    <linearGradient id="lg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#7c3aed"/></linearGradient>
+  </defs>
+  <rect width="900" height="620" fill="#f8f9fc" rx="12"/>
+  <text x="450" y="36" text-anchor="middle" font-size="20" font-weight="700" fill="#1a1a2e">逻辑视图 — Layered Architecture</text>
+
+  <!-- Layer 1: Presentation -->
+  <rect x="40" y="60" width="820" height="110" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="40" y="60" width="200" height="36" rx="10" fill="url(#lg1)"/>
+  <text x="140" y="83" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">前端层 (Presentation)</text>
+
+  <rect x="70" y="108" width="170" height="48" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="155" y="128" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">Overview</text>
+  <text x="155" y="144" text-anchor="middle" font-size="9" fill="#6b7280">概览总览 Tab</text>
+
+  <rect x="260" y="108" width="130" height="48" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="325" y="128" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">User/Types</text>
+  <text x="325" y="144" text-anchor="middle" font-size="9" fill="#6b7280">用户+类型分析</text>
+
+  <rect x="410" y="108" width="140" height="48" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="480" y="128" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">Org/OMRP</text>
+  <text x="480" y="144" text-anchor="middle" font-size="9" fill="#6b7280">组织+OMRP分析</text>
+
+  <rect x="570" y="108" width="130" height="48" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="635" y="128" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">DetailQuery</text>
+  <text x="635" y="144" text-anchor="middle" font-size="9" fill="#6b7280">多维筛选+导出</text>
+
+  <!-- Arrow down -->
+  <polygon points="450,175 440,185 460,185" fill="#94a3b8"/>
+  <line x1="450" y1="175" x2="450" y2="195" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- Layer 2: Business -->
+  <rect x="40" y="200" width="820" height="110" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="40" y="200" width="200" height="36" rx="10" fill="url(#lg2)"/>
+  <text x="140" y="223" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">服务层 (Business Logic)</text>
+
+  <rect x="70" y="248" width="350" height="48" rx="6" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="245" y="266" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">InspectReportService</text>
+  <text x="245" y="284" text-anchor="middle" font-size="9" fill="#6b7280">认证 → 限流 → 类型校验 → 幂等去重 → DB写入</text>
+
+  <rect x="450" y="248" width="380" height="48" rx="6" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="640" y="266" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">StatsService (12 个统计查询)</text>
+  <text x="640" y="284" text-anchor="middle" font-size="9" fill="#6b7280">summary / by-user / by-type / by-omrp / by-dept / by-pdu / trend / detail ...</text>
+
+  <polygon points="450,315 440,325 460,325" fill="#94a3b8"/>
+  <line x1="450" y1="315" x2="450" y2="335" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- Layer 3: Cache -->
+  <rect x="40" y="340" width="820" height="95" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="40" y="340" width="200" height="36" rx="10" fill="url(#lg3)"/>
+  <text x="140" y="363" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">缓存层 (Caching)</text>
+
+  <rect x="70" y="385" width="140" height="38" rx="4" fill="#fff" stroke="#fcd34d" stroke-width="1"/>
+  <text x="140" y="401" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">AuthCache</text>
+  <text x="140" y="415" text-anchor="middle" font-size="8" fill="#6b7280">TTL 5min</text>
+
+  <rect x="225" y="385" width="140" height="38" rx="4" fill="#fff" stroke="#fcd34d" stroke-width="1"/>
+  <text x="295" y="401" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">RateLimiter</text>
+  <text x="295" y="415" text-anchor="middle" font-size="8" fill="#6b7280">60s/100次</text>
+
+  <rect x="380" y="385" width="160" height="38" rx="4" fill="#fff" stroke="#fcd34d" stroke-width="1"/>
+  <text x="460" y="401" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">IdempotencyCache</text>
+  <text x="460" y="415" text-anchor="middle" font-size="8" fill="#6b7280">TTL 24h / 500K</text>
+
+  <rect x="555" y="385" width="140" height="38" rx="4" fill="#fff" stroke="#fcd34d" stroke-width="1"/>
+  <text x="625" y="401" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">TypeDictCache</text>
+  <text x="625" y="415" text-anchor="middle" font-size="8" fill="#6b7280">TTL 10min</text>
+
+  <rect x="710" y="385" width="120" height="38" rx="4" fill="#fff" stroke="#fcd34d" stroke-width="1"/>
+  <text x="770" y="401" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">StatsCache</text>
+  <text x="770" y="415" text-anchor="middle" font-size="8" fill="#6b7280">TTL 1min</text>
+
+  <polygon points="450,440 440,450 460,450" fill="#94a3b8"/>
+  <line x1="450" y1="440" x2="450" y2="460" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- Layer 4: Persistence -->
+  <rect x="40" y="465" width="820" height="130" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="40" y="465" width="200" height="36" rx="10" fill="url(#lg4)"/>
+  <text x="140" y="488" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">数据层 (Persistence)</text>
+
+  <rect x="70" y="515" width="230" height="65" rx="6" fill="#fff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="185" y="535" text-anchor="middle" font-size="11" font-weight="600" fill="#5b21b6">inspect_generation_records</text>
+  <text x="185" y="552" text-anchor="middle" font-size="9" fill="#6b7280">BIGSERIAL PK · JSONB · 14索引</text>
+  <text x="185" y="566" text-anchor="middle" font-size="9" fill="#6b7280">uk_request_id 唯一约束兜底</text>
+
+  <rect x="320" y="515" width="150" height="65" rx="6" fill="#fff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="395" y="535" text-anchor="middle" font-size="11" font-weight="600" fill="#5b21b6">clients</text>
+  <text x="395" y="552" text-anchor="middle" font-size="9" fill="#6b7280">地端注册·Token哈希</text>
+  <text x="395" y="566" text-anchor="middle" font-size="9" fill="#6b7280">uk_client_id</text>
+
+  <rect x="490" y="515" width="150" height="65" rx="6" fill="#fff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="565" y="535" text-anchor="middle" font-size="11" font-weight="600" fill="#5b21b6">inspect_types</text>
+  <text x="565" y="552" text-anchor="middle" font-size="9" fill="#6b7280">26种巡检类型</text>
+  <text x="565" y="566" text-anchor="middle" font-size="9" fill="#6b7280">uk_type_code</text>
+
+  <rect x="660" y="515" width="170" height="65" rx="6" fill="#fff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="745" y="535" text-anchor="middle" font-size="11" font-weight="600" fill="#5b21b6">users + stats_daily</text>
+  <text x="745" y="552" text-anchor="middle" font-size="9" fill="#6b7280">用户管理·日聚合统计</text>
+  <text x="745" y="566" text-anchor="middle" font-size="9" fill="#6b7280">uk_user_id · uk_stat_date</text>
+</svg>

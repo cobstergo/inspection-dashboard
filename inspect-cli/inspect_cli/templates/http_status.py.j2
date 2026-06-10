@@ -1,0 +1,31 @@
+# -*- coding: utf-8 -*-
+"""
+巡检项: HTTP 状态检查
+目标: {{ target }}
+期望状态码: {{ expected_status or 200 }}
+生成时间: {{ generated_at }}
+生成者: {{ generated_by }}
+巡检项ID: {{ inspect_id }}
+"""
+
+import requests
+import sys
+
+
+def check_http(url="{{ target }}", expected={{ expected_status or 200 }}, timeout=10):
+    """检查 HTTP 端点状态"""
+    try:
+        resp = requests.get(url, timeout=timeout, allow_redirects=True)
+        if resp.status_code == expected:
+            print(f"[OK] {url} 返回 {resp.status_code} (耗时 {resp.elapsed.total_seconds():.2f}s)")
+            return 0
+        else:
+            print(f"[CRITICAL] {url} 返回 {resp.status_code} (期望 {expected})")
+            return 1
+    except requests.RequestException as e:
+        print(f"[CRITICAL] HTTP 请求异常: {e}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(check_http())

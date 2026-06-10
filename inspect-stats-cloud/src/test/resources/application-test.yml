@@ -1,0 +1,35 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+    show-sql: true
+
+cache:
+  auth:
+    ttl-seconds: 5
+    max-size: 100
+  rate-limiter:
+    window-seconds: 60
+    max-requests: 5
+    max-clients: 100
+  idempotency:
+    ttl-seconds: 5
+    max-size: 1000
+  type-dict:
+    ttl-seconds: 5
+  stats-query:
+    ttl-seconds: 1
+    max-size: 100
+
+auth:
+  token:
+    secret: test-secret-key-for-testing-only-32chars
+    expiration-seconds: 60

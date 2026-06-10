@@ -1,0 +1,35 @@
+# -*- coding: utf-8 -*-
+"""
+巡检项: 进程状态检查
+目标: {{ target }}
+进程名: {{ process_name or target }}
+生成时间: {{ generated_at }}
+生成者: {{ generated_by }}
+巡检项ID: {{ inspect_id }}
+"""
+
+import subprocess
+import sys
+
+
+def check_process(process_name="{{ process_name or target }}"):
+    """检查指定进程是否运行"""
+    try:
+        result = subprocess.run(
+            ["pgrep", "-f", process_name],
+            capture_output=True, text=True, timeout=10
+        )
+        if result.returncode == 0:
+            pids = result.stdout.strip().split("\n")
+            print(f"[OK] 进程 {process_name} 运行中 (PID: {', '.join(pids)})")
+            return 0
+        else:
+            print(f"[CRITICAL] 进程 {process_name} 未运行")
+            return 1
+    except Exception as e:
+        print(f"[CRITICAL] 进程检查异常: {e}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(check_process())

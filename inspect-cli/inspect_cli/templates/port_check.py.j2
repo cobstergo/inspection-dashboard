@@ -1,0 +1,35 @@
+# -*- coding: utf-8 -*-
+"""
+巡检项: 端口检查
+目标: {{ target }}
+端口: {{ port }}
+生成时间: {{ generated_at }}
+生成者: {{ generated_by }}
+巡检项ID: {{ inspect_id }}
+"""
+
+import socket
+import sys
+
+
+def check_port(host="{{ target }}", port={{ port }}, timeout=5):
+    """检查端口是否可达"""
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.settimeout(timeout)
+        result = sock.connect_ex((host, port))
+        sock.close()
+
+        if result == 0:
+            print(f"[OK] 端口 {host}:{port} 可达")
+            return 0
+        else:
+            print(f"[CRITICAL] 端口 {host}:{port} 不可达")
+            return 1
+    except Exception as e:
+        print(f"[CRITICAL] 端口检查异常: {e}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(check_port())

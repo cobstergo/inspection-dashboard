@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 580" font-family="Microsoft YaHei,Noto Sans SC,sans-serif">
+  <defs>
+    <filter id="shadow"><feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.12"/></filter>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="#3b82f6"/></marker>
+  </defs>
+  <rect width="900" height="580" fill="#f8f9fc" rx="12"/>
+  <text x="450" y="38" text-anchor="middle" font-size="20" font-weight="700" fill="#1a1a2e">场景视图 — Use Case Diagram</text>
+  <line x1="280" y1="48" x2="620" y2="48" stroke="#3b82f6" stroke-width="2"/>
+
+  <!-- System boundary -->
+  <rect x="250" y="100" width="580" height="430" rx="16" fill="#fff" stroke="#3b82f6" stroke-width="2" stroke-dasharray="8,4" filter="url(#shadow)"/>
+  <text x="540" y="128" text-anchor="middle" font-size="13" fill="#3b82f6" font-weight="600">巡检项统计运营系统</text>
+
+  <!-- Actors -->
+  <!-- Actor 1: 运维人员 -->
+  <circle cx="95" cy="200" r="10" fill="#3b82f6"/><line x1="95" y1="210" x2="95" y2="245" stroke="#3b82f6" stroke-width="2"/>
+  <line x1="70" y1="225" x2="120" y2="225" stroke="#3b82f6" stroke-width="2"/>
+  <line x1="95" y1="245" x2="75" y2="280" stroke="#3b82f6" stroke-width="2"/>
+  <line x1="95" y1="245" x2="115" y2="280" stroke="#3b82f6" stroke-width="2"/>
+  <text x="95" y="300" text-anchor="middle" font-size="12" fill="#1a1a2e">运维人员</text>
+  <text x="95" y="315" text-anchor="middle" font-size="10" fill="#718096">(张三/李四)</text>
+
+  <!-- Actor 2: 运营管理 -->
+  <circle cx="95" cy="400" r="10" fill="#10b981"/>
+  <line x1="95" y1="410" x2="95" y2="445" stroke="#10b981" stroke-width="2"/>
+  <line x1="70" y1="425" x2="120" y2="425" stroke="#10b981" stroke-width="2"/>
+  <line x1="95" y1="445" x2="75" y2="480" stroke="#10b981" stroke-width="2"/>
+  <line x1="95" y1="445" x2="115" y2="480" stroke="#10b981" stroke-width="2"/>
+  <text x="95" y="500" text-anchor="middle" font-size="12" fill="#1a1a2e">运营管理</text>
+  <text x="95" y="515" text-anchor="middle" font-size="10" fill="#718096">(王五)</text>
+
+  <!-- Actor 3: 管理员 -->
+  <circle cx="805" cy="400" r="10" fill="#8b5cf6"/>
+  <line x1="805" y1="410" x2="805" y2="445" stroke="#8b5cf6" stroke-width="2"/>
+  <line x1="780" y1="425" x2="830" y2="425" stroke="#8b5cf6" stroke-width="2"/>
+  <line x1="805" y1="445" x2="785" y2="480" stroke="#8b5cf6" stroke-width="2"/>
+  <line x1="805" y1="445" x2="825" y2="480" stroke="#8b5cf6" stroke-width="2"/>
+  <text x="805" y="500" text-anchor="middle" font-size="12" fill="#1a1a2e">系统管理员</text>
+  <text x="805" y="515" text-anchor="middle" font-size="10" fill="#718096">(Admin)</text>
+
+  <!-- Use Cases -->
+  <ellipse cx="440" cy="190" rx="120" ry="28" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="440" y="186" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a2e">UC-1 生成巡检项</text>
+  <text x="440" y="202" text-anchor="middle" font-size="10" fill="#718096">并上报统计</text>
+
+  <ellipse cx="440" cy="270" rx="120" ry="28" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="440" y="266" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a2e">UC-2 离线补传</text>
+  <text x="440" y="282" text-anchor="middle" font-size="10" fill="#718096">上报数据</text>
+
+  <ellipse cx="440" cy="350" rx="120" ry="28" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="440" y="346" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a2e">UC-3 查看运营</text>
+  <text x="440" y="362" text-anchor="middle" font-size="10" fill="#718096">看板报表</text>
+
+  <ellipse cx="440" cy="430" rx="120" ry="28" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="440" y="426" text-anchor="middle" font-size="13" font-weight="600" fill="#1a1a2e">UC-4 管理客户端</text>
+  <text x="440" y="442" text-anchor="middle" font-size="10" fill="#718096">和巡检类型</text>
+
+  <!-- Connections -->
+  <line x1="130" y1="200" x2="318" y2="190" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="130" y1="200" x2="318" y2="270" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="130" y1="400" x2="318" y2="350" stroke="#10b981" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="770" y1="400" x2="562" y2="430" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrow)"/>
+</svg>

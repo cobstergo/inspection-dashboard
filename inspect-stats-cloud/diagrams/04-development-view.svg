@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 580" font-family="Microsoft YaHei,Noto Sans SC,sans-serif">
+  <defs>
+    <filter id="sh"><feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.10"/></filter>
+  </defs>
+  <rect width="900" height="580" fill="#f8f9fc" rx="12"/>
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1a1a2e">开发视图 — Package / Component Diagram</text>
+
+  <!-- Project 1: Frontend -->
+  <rect x="30" y="55" width="260" height="500" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="30" y="55" width="260" height="34" rx="10" fill="#3b82f6"/>
+  <text x="160" y="77" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">inspect-dashboard</text>
+  <text x="160" y="102" text-anchor="middle" font-size="9" fill="#64748b">React 18 + TypeScript</text>
+  <text x="160" y="114" text-anchor="middle" font-size="9" fill="#64748b">Ant Design 5 + ECharts 5</text>
+
+  <rect x="45" y="125" width="230" height="28" rx="4" fill="#fff" stroke="#bfdbfe"/>
+  <text x="160" y="143" text-anchor="middle" font-size="9" fill="#1e40af">src/main.tsx · App.tsx</text>
+  <rect x="45" y="158" width="230" height="28" rx="4" fill="#fff" stroke="#bfdbfe"/>
+  <text x="160" y="176" text-anchor="middle" font-size="9" fill="#1e40af">api/stats.ts (Axios + 13 API)</text>
+  <rect x="45" y="191" width="230" height="28" rx="4" fill="#fff" stroke="#bfdbfe"/>
+  <text x="160" y="209" text-anchor="middle" font-size="9" fill="#1e40af">components/ (KPI/EChart/Table)</text>
+  <rect x="45" y="224" width="230" height="28" rx="4" fill="#fff" stroke="#bfdbfe"/>
+  <text x="160" y="242" text-anchor="middle" font-size="9" fill="#1e40af">pages/ (6 页面组件)</text>
+  <rect x="45" y="257" width="230" height="28" rx="4" fill="#fff" stroke="#bfdbfe"/>
+  <text x="160" y="275" text-anchor="middle" font-size="9" fill="#1e40af">styles/global.css</text>
+
+  <!-- Arrow -->
+  <line x1="292" y1="250" x2="320" y2="250" stroke="#3b82f6" stroke-width="2" stroke-dasharray="5,3"/>
+  <text x="306" y="242" text-anchor="middle" font-size="8" fill="#3b82f6">REST</text>
+
+  <!-- Project 2: Backend -->
+  <rect x="322" y="55" width="340" height="500" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="322" y="55" width="340" height="34" rx="10" fill="#10b981"/>
+  <text x="492" y="77" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">inspect-stats-cloud</text>
+  <text x="492" y="102" text-anchor="middle" font-size="9" fill="#64748b">Java 17 · Spring Boot 3.2</text>
+  <text x="492" y="114" text-anchor="middle" font-size="9" fill="#64748b">Spring Data JPA + HikariCP</text>
+
+  <rect x="337" y="125" width="155" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="414" y="143" text-anchor="middle" font-size="9" fill="#065f46">controller/ (3个)</text>
+  <rect x="500" y="125" width="148" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="574" y="143" text-anchor="middle" font-size="9" fill="#065f46">service/ (2个)</text>
+  <rect x="337" y="158" width="155" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="414" y="176" text-anchor="middle" font-size="9" fill="#065f46">dto/ (10个)</text>
+  <rect x="500" y="158" width="148" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="574" y="176" text-anchor="middle" font-size="9" fill="#065f46">entity/ (4个)</text>
+  <rect x="337" y="191" width="155" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="414" y="209" text-anchor="middle" font-size="9" fill="#065f46">repository/ (3个)</text>
+  <rect x="500" y="191" width="148" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="574" y="209" text-anchor="middle" font-size="9" fill="#065f46">cache/ (6个)</text>
+  <rect x="337" y="224" width="155" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="414" y="242" text-anchor="middle" font-size="9" fill="#065f46">security/ (2个)</text>
+  <rect x="500" y="224" width="148" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="574" y="242" text-anchor="middle" font-size="9" fill="#065f46">config/ (2个)</text>
+  <rect x="337" y="257" width="311" height="28" rx="4" fill="#fff" stroke="#a7f3d0"/>
+  <text x="492" y="275" text-anchor="middle" font-size="9" fill="#065f46">exception/ · common/ · resources/</text>
+
+  <text x="492" y="310" text-anchor="middle" font-size="10" font-weight="600" fill="#059669">测试: 8 JUnit5 + Mockito 测试类</text>
+
+  <!-- Arrow -->
+  <line x1="664" y1="250" x2="692" y2="250" stroke="#10b981" stroke-width="2" stroke-dasharray="5,3"/>
+  <text x="678" y="242" text-anchor="middle" font-size="8" fill="#10b981">JDBC</text>
+
+  <!-- Project 3: CLI -->
+  <rect x="694" y="55" width="186" height="500" rx="10" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" filter="url(#sh)"/>
+  <rect x="694" y="55" width="186" height="34" rx="10" fill="#8b5cf6"/>
+  <text x="787" y="77" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">inspect-cli</text>
+  <text x="787" y="102" text-anchor="middle" font-size="9" fill="#64748b">Python 3.9+</text>
+  <text x="787" y="114" text-anchor="middle" font-size="9" fill="#64748b">Click + Jinja2</text>
+
+  <rect x="709" y="125" width="156" height="28" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="787" y="143" text-anchor="middle" font-size="9" fill="#5b21b6">cli.py (Click 6命令)</text>
+  <rect x="709" y="158" width="156" height="28" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="787" y="176" text-anchor="middle" font-size="9" fill="#5b21b6">codegen.py (Jinja2)</text>
+  <rect x="709" y="191" width="156" height="28" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="787" y="209" text-anchor="middle" font-size="9" fill="#5b21b6">reporter.py (HTTP)</text>
+  <rect x="709" y="224" width="156" height="28" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="787" y="242" text-anchor="middle" font-size="9" fill="#5b21b6">offline.py (离线队列)</text>
+  <rect x="709" y="257" width="156" height="28" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="787" y="275" text-anchor="middle" font-size="9" fill="#5b21b6">config.py · models.py</text>
+  <rect x="709" y="290" width="156" height="28" rx="4" fill="#fff" stroke="#ddd6fe"/>
+  <text x="787" y="308" text-anchor="middle" font-size="9" fill="#5b21b6">templates/ (6 Jinja2)</text>
+
+  <text x="787" y="340" text-anchor="middle" font-size="10" font-weight="600" fill="#7c3aed">测试: 1 pytest 测试类</text>
+
+  <!-- Database box at bottom -->
+  <rect x="322" y="340" width="340" height="70" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="492" y="362" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">PostgreSQL 15</text>
+  <text x="492" y="380" text-anchor="middle" font-size="9" fill="#64748b">5 tables · BIGSERIAL · JSONB · 14+ indexes</text>
+  <text x="492" y="396" text-anchor="middle" font-size="9" fill="#64748b">uk_request_id · uk_track_id · uk_client_id · uk_type_code</text>
+
+  <!-- Build tools -->
+  <rect x="55" y="430" width="210" height="55" rx="6" fill="#fff" stroke="#e2e8f0"/>
+  <text x="160" y="450" text-anchor="middle" font-size="10" font-weight="600" fill="#334155">npm run build</text>
+  <text x="160" y="468" text-anchor="middle" font-size="9" fill="#64748b">Vite → dist/ (静态资源)</text>
+
+  <rect x="375" y="430" width="230" height="55" rx="6" fill="#fff" stroke="#e2e8f0"/>
+  <text x="490" y="450" text-anchor="middle" font-size="10" font-weight="600" fill="#334155">mvn package</text>
+  <text x="490" y="468" text-anchor="middle" font-size="9" fill="#64748b">Spring Boot Fat JAR</text>
+
+  <rect x="710" y="430" width="150" height="55" rx="6" fill="#fff" stroke="#e2e8f0"/>
+  <text x="785" y="450" text-anchor="middle" font-size="10" font-weight="600" fill="#334155">pip install -e .</text>
+  <text x="785" y="468" text-anchor="middle" font-size="9" fill="#64748b">inspect-cli → PATH</text>
+</svg>

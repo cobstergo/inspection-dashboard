@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" font-family="Microsoft YaHei,Noto Sans SC,sans-serif">
+  <defs>
+    <filter id="sh"><feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.10"/></filter>
+    <marker id="ar" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto"><path d="M0,0 L6,2 L0,4 Z" fill="#94a3b8"/></marker>
+  </defs>
+  <rect width="900" height="600" fill="#f8f9fc" rx="12"/>
+  <text x="450" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#1a1a2e">进程视图 — Process / Concurrency</text>
+
+  <!-- Nginx zone -->
+  <rect x="60" y="55" width="780" height="55" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="100" y="78" font-size="13" font-weight="700" fill="#334155">Nginx</text>
+  <text x="100" y="96" font-size="10" fill="#64748b">worker×4 · TLS终结 · limit_req_zone · 静态资源</text>
+
+  <!-- API Server cluster -->
+  <rect x="60" y="130" width="780" height="170" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="100" y="153" font-size="13" font-weight="700" fill="#1e40af">Spring Boot API Server × N (无状态 · 水平扩展)</text>
+
+  <!-- JVM 1 -->
+  <rect x="90" y="170" width="220" height="115" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="200" y="190" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">JVM Instance 1</text>
+  <text x="200" y="206" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <rect x="105" y="215" width="190" height="22" rx="3" fill="#dbeafe"/>
+  <text x="200" y="230" text-anchor="middle" font-size="9" fill="#1e40af">Tomcat Thread Pool (200)</text>
+  <rect x="105" y="243" width="90" height="22" rx="3" fill="#fef3c7"/>
+  <text x="150" y="258" text-anchor="middle" font-size="8" fill="#92400e">TTLLRUCache</text>
+  <rect x="200" y="243" width="95" height="22" rx="3" fill="#fef3c7"/>
+  <text x="248" y="258" text-anchor="middle" font-size="8" fill="#92400e">RateLimiter</text>
+
+  <!-- JVM 2 -->
+  <rect x="340" y="170" width="220" height="115" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="450" y="190" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">JVM Instance 2</text>
+  <text x="450" y="206" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <rect x="355" y="215" width="190" height="22" rx="3" fill="#dbeafe"/>
+  <text x="450" y="230" text-anchor="middle" font-size="9" fill="#1e40af">Tomcat Thread Pool (200)</text>
+  <rect x="355" y="243" width="90" height="22" rx="3" fill="#fef3c7"/>
+  <text x="400" y="258" text-anchor="middle" font-size="8" fill="#92400e">TTLLRUCache</text>
+  <rect x="450" y="243" width="95" height="22" rx="3" fill="#fef3c7"/>
+  <text x="497" y="258" text-anchor="middle" font-size="8" fill="#92400e">RateLimiter</text>
+
+  <!-- JVM N -->
+  <rect x="590" y="170" width="220" height="115" rx="6" fill="#fff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="700" y="190" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">JVM Instance N</text>
+  <text x="700" y="206" text-anchor="middle" font-size="9" fill="#64748b">-Xmx512m · Port 8080</text>
+  <rect x="605" y="215" width="190" height="22" rx="3" fill="#dbeafe"/>
+  <text x="700" y="230" text-anchor="middle" font-size="9" fill="#1e40af">Tomcat Thread Pool (200)</text>
+  <rect x="605" y="243" width="90" height="22" rx="3" fill="#fef3c7"/>
+  <text x="650" y="258" text-anchor="middle" font-size="8" fill="#92400e">TTLLRUCache</text>
+  <rect x="700" y="243" width="95" height="22" rx="3" fill="#fef3c7"/>
+  <text x="748" y="258" text-anchor="middle" font-size="8" fill="#92400e">RateLimiter</text>
+
+  <!-- Connection arrows JVM→DB -->
+  <line x1="200" y1="288" x2="200" y2="340" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <line x1="450" y1="288" x2="450" y2="340" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <line x1="700" y1="288" x2="700" y2="340" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="160" y="318" font-size="9" fill="#64748b">HikariCP</text>
+  <text x="410" y="318" font-size="9" fill="#64748b">HikariCP</text>
+  <text x="660" y="318" font-size="9" fill="#64748b">HikariCP</text>
+
+  <!-- PostgreSQL -->
+  <rect x="60" y="350" width="780" height="100" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="100" y="373" font-size="13" font-weight="700" fill="#5b21b6">PostgreSQL 15</text>
+
+  <rect x="100" y="388" width="310" height="48" rx="5" fill="#fff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="255" y="407" text-anchor="middle" font-size="11" font-weight="600" fill="#5b21b6">Primary (读写) — 4vCPU / 16GB / 500GB SSD</text>
+  <text x="255" y="425" text-anchor="middle" font-size="9" fill="#6b7280">WAL 日志 → 流复制 → Replica</text>
+
+  <rect x="440" y="388" width="280" height="48" rx="5" fill="#fff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="580" y="407" text-anchor="middle" font-size="11" font-weight="600" fill="#5b21b6">Replica ×1-2 (只读) — 2vCPU / 8GB</text>
+  <text x="580" y="425" text-anchor="middle" font-size="9" fill="#6b7280">统计查询分流 · 异步复制</text>
+
+  <!-- @Scheduled -->
+  <rect x="740" y="388" width="80" height="48" rx="5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="780" y="407" text-anchor="middle" font-size="9" font-weight="600" fill="#92400e">@Scheduled</text>
+  <text x="780" y="422" text-anchor="middle" font-size="8" fill="#64748b">5min/10min</text>
+
+  <!-- CLI zone -->
+  <rect x="60" y="470" width="780" height="105" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5" filter="url(#sh)"/>
+  <text x="100" y="493" font-size="13" font-weight="700" fill="#065f46">地端 CLI × N (Python 进程 · 独立部署)</text>
+
+  <rect x="100" y="508" width="210" height="55" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="205" y="526" text-anchor="middle" font-size="10" font-weight="600" fill="#065f46">运维终端 A</text>
+  <text x="205" y="542" text-anchor="middle" font-size="8" fill="#64748b">inspect-cli generate → HTTP→</text>
+  <text x="205" y="554" text-anchor="middle" font-size="8" fill="#64748b">~/.inspect-cli/pending_reports/</text>
+
+  <rect x="340" y="508" width="210" height="55" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="445" y="526" text-anchor="middle" font-size="10" font-weight="600" fill="#065f46">运维终端 B</text>
+  <text x="445" y="542" text-anchor="middle" font-size="8" fill="#64748b">inspect-cli generate → HTTP→</text>
+  <text x="445" y="554" text-anchor="middle" font-size="8" fill="#64748b">~/.inspect-cli/pending_reports/</text>
+
+  <rect x="580" y="508" width="210" height="55" rx="5" fill="#fff" stroke="#6ee7b7" stroke-width="1"/>
+  <text x="685" y="526" text-anchor="middle" font-size="10" font-weight="600" fill="#065f46">运维终端 N</text>
+  <text x="685" y="542" text-anchor="middle" font-size="8" fill="#64748b">inspect-cli generate → HTTP→</text>
+  <text x="685" y="554" text-anchor="middle" font-size="8" fill="#64748b">~/.inspect-cli/pending_reports/</text>
+</svg>

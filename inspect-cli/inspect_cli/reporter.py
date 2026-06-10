@@ -1,0 +1,174 @@
+"""上报客户端 — 将巡检项生成行为异步上报到云端。
+
+特性:
+- 异步非阻塞：上报失败不影响代码生成主流程
+- 自动重试：失败后重试 N 次（指数退避）
+- 离线降级：网络不通时自动写入本地队列
+"""
+
+import json
+import logging
+import time
+import socket
+from pathlib import Path
+from typing import Optional
+
+import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+
+from .config import Config
+from .models import ReportPayload, ReportResponse, BatchReportRequest, BatchReportResponse
+from .offline import OfflineQueue
+
+logger = logging.getLogger(__name__)
+
+
+class Reporter:
+    """巡检项上报客户端。
+
+    设计原则（按设计文档 3.1）：
+    - 异步、非阻塞，不影响代码生成主流程
+    - 网络不通时自动降级为离线队列
+    - 支持批量补传
+    """
+
+    def __init__(self, config: Config):
+        self.config = config
+        self.offline_queue = OfflineQueue(config) if config.offline_enabled else None
+
+        # 创建带重试的 session
+        self.session = requests.Session()
+        retry = Retry(
+            total=config.report_retry,
+            backoff_factor=0.5,
+            status_forcelist=[429, 500, 502, 503, 504],
+        )
+        adapter = HTTPAdapter(max_retries=retry)
+        self.session.mount("http://", adapter)
+        self.session.mount("https://", adapter)
+
+    def report(self, payload: ReportPayload) -> ReportResponse:
+        """上报单条巡检生成记录。"""
+        request_id = payload.inspect_item.inspect_id + "-req"
+        headers = self._build_headers(request_id)
+        body = payload.model_dump(by_alias=True)
+
+        logger.info("上报巡检项: inspect_id=%s, type=%s, lines=%d",
+                     payload.inspect_item.inspect_id,
+                     payload.inspect_item.type,
+                     payload.generation.code_lines)
+
+        try:
+            resp = self.session.post(
+                self.config.report_url,
+                json=body,
+                headers=headers,
+                timeout=self.config.report_timeout,
+            )
+            if resp.status_code == 200:
+                result = ReportResponse(**resp.json())
+                if result.code == 0:
+                    data = result.data or {}
+                    logger.info("OK 上报成功: track_id=%s", data.get("track_id", "?"))
+                else:
+                    logger.warning("云端错误: code=%d, msg=%s", result.code, result.message)
+                return result
+            elif resp.status_code == 429:
+                logger.warning("请求频率超限 (429)，降级到离线队列")
+                self._save_offline(payload)
+                return ReportResponse(code=429, message="rate limited, queued offline")
+            else:
+                logger.error("上报失败 HTTP %d: %s", resp.status_code, resp.text[:200])
+                self._save_offline(payload)
+                return ReportResponse(code=resp.status_code, message=resp.text[:200])
+        except (requests.ConnectionError, requests.Timeout, socket.error) as e:
+            logger.warning("网络不通: %s，降级到离线队列", e)
+            self._save_offline(payload)
+            return ReportResponse(code=-1, message=f"network error: {e}")
+        except Exception as e:
+            logger.error("上报异常: %s", e)
+            self._save_offline(payload)
+            return ReportResponse(code=-1, message=str(e))
+
+    def flush_offline(self) -> dict:
+        """刷新离线队列，批量补传所有待上报数据。"""
+        if not self.offline_queue:
+            return {"total": 0, "success": 0, "failed": 0}
+
+        pending = self.offline_queue.list_pending()
+        if not pending:
+            logger.info("离线队列为空，无需补传")
+            return {"total": 0, "success": 0, "failed": 0}
+
+        logger.info("开始批量补传: %d 条待上报", len(pending))
+        total = len(pending)
+        success = 0
+        failed = 0
+        failures = []
+
+        batch = []
+        for file_path in pending:
+            try:
+                with open(file_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                batch.append(ReportPayload(**data))
+            except Exception as e:
+                logger.error("读取离线文件失败 %s: %s", file_path, e)
+                continue
+            if len(batch) >= self.config.offline_batch_size:
+                s, f, fl = self._batch_send(batch)
+                success += s; failed += f; failures.extend(fl)
+                batch = []
+            if file_path.exists():
+                file_path.unlink()
+
+        if batch:
+            s, f, fl = self._batch_send(batch)
+            success += s; failed += f; failures.extend(fl)
+
+        for fp in pending:
+            if fp.exists():
+                fp.unlink()
+
+        result = {"total": total, "success": success, "failed": failed, "failures": failures}
+        logger.info("批量补传完成: total=%d, success=%d, failed=%d", total, success, failed)
+        return result
+
+    def _batch_send(self, reports):
+        request_id = "batch-" + reports[0].inspect_item.inspect_id
+        batch_req = BatchReportRequest(reports=reports)
+        headers = self._build_headers(request_id)
+        try:
+            resp = self.session.post(
+                self.config.batch_report_url,
+                json=batch_req.model_dump(by_alias=True),
+                headers=headers,
+                timeout=self.config.report_timeout * 2,
+            )
+            if resp.status_code == 200:
+                result = BatchReportResponse(**resp.json())
+                if result.data:
+                    return (result.data.get("success", 0), result.data.get("failed", 0),
+                            result.data.get("failures", []))
+        except Exception as e:
+            logger.error("批量上报失败: %s", e)
+        return 0, len(reports), []
+
+    def _save_offline(self, payload):
+        if self.offline_queue:
+            self.offline_queue.save(payload)
+        else:
+            logger.warning("离线模式未开启，上报数据丢失: inspect_id=%s",
+                           payload.inspect_item.inspect_id)
+
+    def _build_headers(self, request_id):
+        headers = {
+            "Content-Type": "application/json",
+            "X-Request-ID": request_id,
+            "X-Client-ID": self.config.client_id,
+        }
+        token = self.config.api_token
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        return headers

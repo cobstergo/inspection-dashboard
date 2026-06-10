@@ -1,0 +1,59 @@
+# -*- coding: utf-8 -*-
+"""
+巡检项: 数据库连接检查
+目标: {{ target }}
+生成时间: {{ generated_at }}
+生成者: {{ generated_by }}
+巡检项ID: {{ inspect_id }}
+"""
+
+import sys
+
+# 根据目标格式解析连接参数
+# 格式: mysql://user:pass@host:port/db 或 postgresql://user:pass@host:port/db
+
+
+def check_db_connection(dsn="{{ target }}", timeout=5):
+    """检查数据库连接"""
+    try:
+        from urllib.parse import urlparse
+        url = urlparse(dsn)
+
+        if url.scheme in ("mysql", "postgresql", "postgres"):
+            import importlib
+            driver_map = {
+                "mysql": "pymysql",
+                "postgresql": "psycopg2",
+                "postgres": "psycopg2",
+            }
+            driver = driver_map.get(url.scheme)
+            if driver:
+                try:
+                    db_module = importlib.import_module(driver)
+                    conn = db_module.connect(
+                        host=url.hostname,
+                        port=url.port or 3306,
+                        user=url.username,
+                        password=url.password,
+                        database=url.path.lstrip("/"),
+                        connect_timeout=timeout,
+                    )
+                    conn.close()
+                    print(f"[OK] 数据库 {url.scheme}://{url.hostname}:{url.port} 连接成功")
+                    return 0
+                except ImportError:
+                    print(f"[WARN] 缺少 {driver} 驱动，跳过连接测试")
+                    return 0
+            else:
+                print(f"[WARN] 不支持的数据库类型: {url.scheme}")
+                return 0
+        else:
+            print(f"[WARN] 无法解析的 DSN: {dsn}")
+            return 0
+    except Exception as e:
+        print(f"[CRITICAL] 数据库连接异常: {e}")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(check_db_connection())

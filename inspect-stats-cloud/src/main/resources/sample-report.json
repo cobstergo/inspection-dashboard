@@ -1,11 +1,5 @@
 {
-  "reporter": {
-    "user_id": "zhang.san",
-    "user_name": "张三",
-    "team": "基础运维组",
-    "department": "平台研发部",
-    "pdu": "PDU-基础平台"
-  },
+  "reporter": {"user_id": "zhang.san"},
   "inspect_item": {
     "inspect_id": "insp-a1b2c3",
     "type": "disk_usage",

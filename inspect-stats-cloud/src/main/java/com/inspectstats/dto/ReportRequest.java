@@ -35,17 +35,6 @@ public class ReportRequest {
         @NotBlank(message = "user_id 不能为空")
         @JsonProperty("user_id")
         private String userId;
-
-        @JsonProperty("user_name")
-        private String userName;
-
-        private String team;
-
-        @NotBlank(message = "department 不能为空")
-        private String department;
-
-        @NotBlank(message = "pdu 不能为空")
-        private String pdu;
     }
 
     @Data

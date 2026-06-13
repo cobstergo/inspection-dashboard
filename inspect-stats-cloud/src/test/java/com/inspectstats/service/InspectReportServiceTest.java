@@ -85,11 +85,11 @@ class InspectReportServiceTest {
             when(recordMapper.insert(any(InspectGenerationRecord.class))).thenReturn(1);
 
             var r1 = service.report("client-bj-01", "req-zhang-001",
-                    buildRequestForUser("zhang.san", "张三", "基础运维组"));
+                    buildRequestForUser("zhang.san"));
             var r2 = service.report("client-sh-01", "req-li-001",
-                    buildRequestForUser("li.si", "李四", "应用运维组"));
+                    buildRequestForUser("li.si"));
             var r3 = service.report("client-gz-01", "req-wang-001",
-                    buildRequestForUser("wang.wu", "王五", "基础运维组"));
+                    buildRequestForUser("wang.wu"));
 
             assertNotEquals(r1.trackId(), r2.trackId());
             assertNotEquals(r2.trackId(), r3.trackId());
@@ -271,18 +271,14 @@ class InspectReportServiceTest {
         return buildRequestForUser("zhang.san", "张三", "基础运维组", type, category);
     }
 
-    private ReportRequest buildRequestForUser(String userId, String userName, String team) {
-        return buildRequestForUser(userId, userName, team, "disk_usage", "infrastructure");
+    private ReportRequest buildRequestForUser(String userId) {
+        return buildRequestForUser(userId, "disk_usage", "infrastructure");
     }
 
-    private ReportRequest buildRequestForUser(String userId, String userName, String team,
+    private ReportRequest buildRequestForUser(String userId,
                                                String type, String category) {
         ReportRequest.ReporterInfo reporter = new ReportRequest.ReporterInfo();
         reporter.setUserId(userId);
-        reporter.setUserName(userName);
-        reporter.setTeam(team);
-        reporter.setDepartment("平台研发部");
-        reporter.setPdu("PDU-基础平台");
 
         ReportRequest.InspectItemInfo item = new ReportRequest.InspectItemInfo();
         item.setInspectId("insp-" + System.currentTimeMillis());

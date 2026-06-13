@@ -161,20 +161,15 @@ class InspectReportControllerTest {
     // ---- helpers ----
 
     private ReportRequest buildMinimal() {
-        return buildRequest("zhang.san", "张三", "基础运维组", "平台研发部", "PDU-基础平台",
+        return buildRequest("zhang.san",
                 "disk_usage", "web-server-01", "infrastructure",
                 "http://10.0.1.50:8080", "zhang.san", 85);
     }
 
-    private ReportRequest buildRequest(String userId, String userName, String team,
-                                        String dept, String pdu, String type, String target,
+    private ReportRequest buildRequest(String userId, String type, String target,
                                         String category, String omrp, String respArea, int codeLines) {
         ReportRequest.ReporterInfo reporter = new ReportRequest.ReporterInfo();
         reporter.setUserId(userId);
-        reporter.setUserName(userName);
-        reporter.setTeam(team);
-        reporter.setDepartment(dept);
-        reporter.setPdu(pdu);
 
         ReportRequest.InspectItemInfo item = new ReportRequest.InspectItemInfo();
         item.setInspectId("insp-" + System.currentTimeMillis());

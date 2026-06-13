@@ -1,13 +1,7 @@
 {
   "reports": [
     {
-      "reporter": {
-        "user_id": "zhang.san",
-        "user_name": "张三",
-        "team": "基础运维组",
-        "department": "平台研发部",
-        "pdu": "PDU-基础平台"
-      },
+      "reporter": {"user_id": "zhang.san"},
       "inspect_item": {
         "inspect_id": "insp-batch-001",
         "type": "disk_usage",
@@ -29,13 +23,7 @@
       }
     },
     {
-      "reporter": {
-        "user_id": "li.si",
-        "user_name": "李四",
-        "team": "应用运维组",
-        "department": "平台研发部",
-        "pdu": "PDU-基础平台"
-      },
+      "reporter": {"user_id": "li.si"},
       "inspect_item": {
         "inspect_id": "insp-batch-002",
         "type": "http_status",
@@ -52,13 +40,7 @@
       }
     },
     {
-      "reporter": {
-        "user_id": "zhao.liu",
-        "user_name": "赵六",
-        "team": "DBA团队",
-        "department": "数据平台部",
-        "pdu": "PDU-数据服务"
-      },
+      "reporter": {"user_id": "zhao.liu"},
       "inspect_item": {
         "inspect_id": "insp-batch-003",
         "type": "db_connection",

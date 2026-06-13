@@ -10,8 +10,9 @@
 - SQLite3
 - Maven
 - 无中间件缓存（进程内 TTLLRUCache，不依赖 Redis）
-- MyBatis 3.x（SQL 映射框架）
-- SQLite3（嵌入式数据库，零配置）
+- MyBatis 3.x（SQL 映射框架，标准 SQL 兼容双数据库）
+- SQLite3（本地开发，零配置，默认）
+- PostgreSQL 12+（测试/生产环境，通过 Spring Profile 切换）
 
 ## 项目结构
 ```
@@ -57,6 +58,20 @@ inspect-stats-cloud/
 │   └── schema.sql
 └── src/test/java/com/inspectstats/
     └── ...
+```
+
+## 数据库切换
+
+```bash
+# 默认：SQLite（本地开发）
+java -jar inspect-stats-cloud.jar
+
+# PostgreSQL（测试/生产）
+java -jar inspect-stats-cloud.jar --spring.profiles.active=postgres
+
+# 或设置环境变量
+SPRING_PROFILES_ACTIVE=postgres
+PGHOST=db.example.com PGPORT=5432 PGDATABASE=inspect_stats PGUSER=app PGPASSWORD=secret
 ```
 
 ## 关键约束

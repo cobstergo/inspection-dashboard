@@ -1,0 +1,4 @@
+{
+  "sql": "SELECT user_id, user_name, team, COUNT(*) AS cnt FROM inspect_generation_records GROUP BY user_id ORDER BY cnt DESC",
+  "max_rows": 10
+}

@@ -1,0 +1,19 @@
+# ============================================================
+# PostgreSQL 配置 (测试/生产环境)
+# 激活: --spring.profiles.active=postgres
+# 环境变量: PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD
+# ============================================================
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${PGHOST:localhost}:${PGPORT:5432}/${PGDATABASE:inspect_stats}?currentSchema=public
+    username: ${PGUSER:postgres}
+    password: ${PGPASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  sql:
+    init:
+      mode: always
+      continue-on-error: true
+      schema-locations: classpath:schema-postgres.sql

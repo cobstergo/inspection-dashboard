@@ -243,7 +243,7 @@
 
 <p>服务端是基于 Spring Boot 3.2 的 Java 后端，提供 REST API 接收上报并聚合统计查询。</p>
 
-<p><strong>技术栈：</strong> Java 17 / Spring Boot 3.2 / Spring Data JPA / SQLite 3 / Maven</p>
+<p><strong>技术栈：</strong> Java 17 / Spring Boot 3.2 / Spring Data JPA / SQLite 3 / PostgreSQL 12+ / Maven</p>
 
 <h4>分层架构</h4>
 
@@ -588,7 +588,7 @@
   <text x="745" y="566" text-anchor="middle" font-size="9" fill="#6b7280">uk_user_id · uk_stat_date</text>
 </svg></div>
 
-<div class="table-wrap"><table><tr><th>层次</th><th>模块</th><th>职责</th></tr><tr><td>**前端层**</td><td>Overview / UserAnalysis / TypeAnalysis / OrgAnalysis / OmrpAnalysis / DetailQuery</td><td>数据可视化、用户交互、时间范围筛选</td></tr><tr><td>**服务层**</td><td>InspectReportService / StatsService</td><td>上报流水线编排、12 个统计维度聚合查询</td></tr><tr><td>**安全层**</td><td>ApiTokenAuthFilter + TokenProvider</td><td>Bearer Token 验证、自签 Token</td></tr><tr><td>**缓存层**</td><td>TTLLRUCache + 5 个专用缓存</td><td>进程内热点数据缓存、限流计数、幂等去重</td></tr><tr><td>**数据层**</td><td>JPA Repository + SQLite 3</td><td>ORM 映射、JPQL 聚合、唯一约束兜底</td></tr></table></div>
+<div class="table-wrap"><table><tr><th>层次</th><th>模块</th><th>职责</th></tr><tr><td>**前端层**</td><td>Overview / UserAnalysis / TypeAnalysis / OrgAnalysis / OmrpAnalysis / DetailQuery</td><td>数据可视化、用户交互、时间范围筛选</td></tr><tr><td>**服务层**</td><td>InspectReportService / StatsService</td><td>上报流水线编排、12 个统计维度聚合查询</td></tr><tr><td>**安全层**</td><td>ApiTokenAuthFilter + TokenProvider</td><td>Bearer Token 验证、自签 Token</td></tr><tr><td>**缓存层**</td><td>TTLLRUCache + 5 个专用缓存</td><td>进程内热点数据缓存、限流计数、幂等去重</td></tr><tr><td>**数据层**</td><td>JPA Repository + SQLite 3 / PostgreSQL 12+</td><td>ORM 映射、JPQL 聚合、唯一约束兜底</td></tr></table></div>
 
 <hr>
 
@@ -656,7 +656,7 @@
 
   <!-- SQLite -->
   <rect x="60" y="350" width="780" height="100" rx="8" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="1.5" filter="url(#sh)"/>
-  <text x="100" y="373" font-size="13" font-weight="700" fill="#5b21b6">SQLite 3</text>
+  <text x="100" y="373" font-size="13" font-weight="700" fill="#5b21b6">SQLite 3 / PostgreSQL 12+</text>
 
   <rect x="100" y="388" width="310" height="48" rx="5" fill="#fff" stroke="#c4b5fd" stroke-width="1"/>
   <text x="255" y="407" text-anchor="middle" font-size="11" font-weight="600" fill="#5b21b6">Primary (读写) — 4vCPU / 16GB / 500GB SSD</text>
@@ -786,7 +786,7 @@
 
   <!-- Database box at bottom -->
   <rect x="322" y="340" width="340" height="70" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
-  <text x="492" y="362" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">SQLite 3</text>
+  <text x="492" y="362" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">SQLite 3 / PostgreSQL 12+</text>
   <text x="492" y="380" text-anchor="middle" font-size="9" fill="#64748b">5 tables · INTEGER PK AUTOINCREMENT · TEXT · 14+ indexes</text>
   <text x="492" y="396" text-anchor="middle" font-size="9" fill="#64748b">uk_request_id · uk_track_id · uk_client_id · uk_type_code</text>
 
@@ -1536,7 +1536,7 @@ inspect-dashboard ──REST JSON──► inspect-stats-cloud ──JDBC──�
 
   <!-- ===== DATABASE ===== -->
   <rect x="470" y="370" width="620" height="70" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" filter="url(#sh)"/>
-  <text x="780" y="393" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">«database» SQLite 3</text>
+  <text x="780" y="393" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">«database» SQLite 3 / PostgreSQL 12+</text>
   <rect x="490" y="402" width="130" height="18" rx="3" fill="#fff" stroke="#fde68a"/>
   <text x="555" y="415" text-anchor="middle" font-size="7" fill="#92400e">inspect_generation_records</text>
   <rect x="630" y="402" width="80" height="18" rx="3" fill="#fff" stroke="#fde68a"/>
@@ -2249,17 +2249,17 @@ COMMENT ON TABLE stats_daily IS &#x27;日聚合统计表&#x27;;</code></pre>
                                     └──────────┬───────────┘
                                                │
                                     ┌──────────┴──────────┐
-                                    │   SQLite 3     │
+                                    │   SQLite 3 / PostgreSQL 12+     │
                                     │   (主 + 只读副本)    │
                                     └─────────────────────┘</code></pre>
 
 <h3>技术栈（实际实现）</h3>
 
-<div class="table-wrap"><table><tr><th>组件</th><th>技术选型</th><th>说明</th></tr><tr><td>**云端 API**</td><td>Java 17 + Spring Boot 3.2 + Spring Data JPA</td><td>3 个 Controller，2 个 Service</td></tr><tr><td>**数据库**</td><td>SQLite 3</td><td>5 张表，INTEGER PK AUTOINCREMENT 主键，TEXT 参数列</td></tr><tr><td>**缓存**</td><td>进程内 TTLLRUCache（无中间件）</td><td>5 个缓存组件，线程安全，总内存 &lt; 12MB</td></tr><tr><td>**API 网关**</td><td>Nginx（反向代理 + 静态资源）</td><td>统一入口，可追加 limit_req_zone 限流</td></tr><tr><td>**（无需认证）**</td><td>自签 HMAC-SHA256 Token</td><td>TokenProvider + ApiTokenAuthFilter</td></tr><tr><td>**定时任务**</td><td>Spring @Scheduled</td><td>缓存清理（5min）+ 字典刷新（10min）</td></tr><tr><td>**Web 前端**</td><td>React 18 + TypeScript + Ant Design 5 + ECharts 5</td><td>Vite 构建，6 个 Tab 页面</td></tr><tr><td>**地端 CLI**</td><td>Python 3.9+ + Click + Jinja2 + Requests + Pydantic</td><td>6 个内置模板，离线队列支持</td></tr><tr><td>**测试**</td><td>JUnit 5 + Mockito（后端）/ pytest（地端）</td><td>8 个后端测试类 + 1 个地端测试类</td></tr><tr><td>**构建工具**</td><td>Maven（后端）/ Vite（前端）/ pip（地端）</td><td></td></tr></table></div>
+<div class="table-wrap"><table><tr><th>组件</th><th>技术选型</th><th>说明</th></tr><tr><td>**云端 API**</td><td>Java 17 + Spring Boot 3.2 + Spring Data JPA</td><td>3 个 Controller，2 个 Service</td></tr><tr><td>**数据库**</td><td>SQLite 3 / PostgreSQL 12+</td><td>5 张表，INTEGER PK AUTOINCREMENT 主键，TEXT 参数列</td></tr><tr><td>**缓存**</td><td>进程内 TTLLRUCache（无中间件）</td><td>5 个缓存组件，线程安全，总内存 &lt; 12MB</td></tr><tr><td>**API 网关**</td><td>Nginx（反向代理 + 静态资源）</td><td>统一入口，可追加 limit_req_zone 限流</td></tr><tr><td>**（无需认证）**</td><td>自签 HMAC-SHA256 Token</td><td>TokenProvider + ApiTokenAuthFilter</td></tr><tr><td>**定时任务**</td><td>Spring @Scheduled</td><td>缓存清理（5min）+ 字典刷新（10min）</td></tr><tr><td>**Web 前端**</td><td>React 18 + TypeScript + Ant Design 5 + ECharts 5</td><td>Vite 构建，6 个 Tab 页面</td></tr><tr><td>**地端 CLI**</td><td>Python 3.9+ + Click + Jinja2 + Requests + Pydantic</td><td>6 个内置模板，离线队列支持</td></tr><tr><td>**测试**</td><td>JUnit 5 + Mockito（后端）/ pytest（地端）</td><td>8 个后端测试类 + 1 个地端测试类</td></tr><tr><td>**构建工具**</td><td>Maven（后端）/ Vite（前端）/ pip（地端）</td><td></td></tr></table></div>
 
 <h3>关键技术决策</h3>
 
-<div class="table-wrap"><table><tr><th>决策项</th><th>结论</th><th>原因</th></tr><tr><td>上报模式</td><td>地端主动 POST（推模式）</td><td>地端可能有 NAT/防火墙，云端无法主动拉取</td></tr><tr><td>异步上报</td><td>生成代码后同步上报（带重试）；失败降级到离线队列</td><td>简单可靠；`inspect-cli flush` 批量补传</td></tr><tr><td>幂等设计</td><td>X-Request-ID → SHA256 缓存键 → DB uk_request_id 兜底</td><td>双重保障，缓存漏过由 DB 唯一约束兜底</td></tr><tr><td>离线支持</td><td>JSON 文件队列（`~/.inspect-cli/pending_reports/`）</td><td>地端可能处于隔离网络中</td></tr><tr><td>API 版本化</td><td>URL 路径版本 `/api/v1/`</td><td>便于后续升级不兼容变更</td></tr><tr><td>缓存方案</td><td>进程内 TTLLRUCache（LinkedHashMap + ReentrantLock）</td><td>零中间件依赖，多实例各节点独立缓存</td></tr><tr><td>数据库</td><td>SQLite 3（TEXT 代替 MySQL JSON）</td><td>更好的 JSON 查询支持，INTEGER PK AUTOINCREMENT 自增主键</td></tr><tr><td>前端框架</td><td>React 18 + Ant Design + ECharts</td><td>对标 Demo 的 Chart.js，升级为 ECharts 获得更好交互</td></tr></table></div>
+<div class="table-wrap"><table><tr><th>决策项</th><th>结论</th><th>原因</th></tr><tr><td>上报模式</td><td>地端主动 POST（推模式）</td><td>地端可能有 NAT/防火墙，云端无法主动拉取</td></tr><tr><td>异步上报</td><td>生成代码后同步上报（带重试）；失败降级到离线队列</td><td>简单可靠；`inspect-cli flush` 批量补传</td></tr><tr><td>幂等设计</td><td>X-Request-ID → SHA256 缓存键 → DB uk_request_id 兜底</td><td>双重保障，缓存漏过由 DB 唯一约束兜底</td></tr><tr><td>离线支持</td><td>JSON 文件队列（`~/.inspect-cli/pending_reports/`）</td><td>地端可能处于隔离网络中</td></tr><tr><td>API 版本化</td><td>URL 路径版本 `/api/v1/`</td><td>便于后续升级不兼容变更</td></tr><tr><td>缓存方案</td><td>进程内 TTLLRUCache（LinkedHashMap + ReentrantLock）</td><td>零中间件依赖，多实例各节点独立缓存</td></tr><tr><td>数据库</td><td>SQLite 3 / PostgreSQL 12+（TEXT 代替 MySQL JSON）</td><td>更好的 JSON 查询支持，INTEGER PK AUTOINCREMENT 自增主键</td></tr><tr><td>前端框架</td><td>React 18 + Ant Design + ECharts</td><td>对标 Demo 的 Chart.js，升级为 ECharts 获得更好交互</td></tr></table></div>
 
 <hr>
 
@@ -2305,7 +2305,7 @@ COMMENT ON TABLE stats_daily IS &#x27;日聚合统计表&#x27;;</code></pre>
                           └─────────────┬────────────────┘
                                         │
                           ┌─────────────┴────────────────┐
-                          │        SQLite 3          │
+                          │        SQLite 3 / PostgreSQL 12+          │
                           └───────────────────────────────┘</code></pre>
 
 <h3>11.3 缓存模块详细设计</h3>

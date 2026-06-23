@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -34,16 +35,16 @@ public class StatsService {
 
     // ---- 日期工具：统一转为 ISO 字符串传给 MyBatis ----
 
-    private String fmtStart(String dateStr) {
+    private LocalDateTime fmtStart(String dateStr) {
         if (dateStr == null || dateStr.isBlank())
-            return LocalDate.now().minusDays(30).atStartOfDay().toString();
-        return LocalDate.parse(dateStr, DATE_FMT).atStartOfDay().toString();
+            return LocalDate.now().minusDays(30).atStartOfDay();
+        return LocalDate.parse(dateStr, DATE_FMT).atStartOfDay();
     }
 
-    private String fmtEnd(String dateStr) {
+    private LocalDateTime fmtEnd(String dateStr) {
         if (dateStr == null || dateStr.isBlank())
-            return LocalDate.now().plusDays(1).atStartOfDay().toString();
-        return LocalDate.parse(dateStr, DATE_FMT).plusDays(1).atStartOfDay().toString();
+            return LocalDate.now().plusDays(1).atStartOfDay();
+        return LocalDate.parse(dateStr, DATE_FMT).plusDays(1).atStartOfDay();
     }
 
     // ---- Map 取值辅助 ----
@@ -61,8 +62,8 @@ public class StatsService {
     // ---- API 方法 ----
 
     public StatsSummaryResponse summary(String startDate, String endDate, String team) {
-        String start = fmtStart(startDate);
-        String end = fmtEnd(endDate);
+        LocalDateTime start = fmtStart(startDate);
+        LocalDateTime end = fmtEnd(endDate);
 
         List<Map<String, Object>> rows = recordMapper.totalStats(start, end);
         long totalGenerations = rows.isEmpty() ? 0 : mapLong(rows.get(0), "cnt");
@@ -77,8 +78,8 @@ public class StatsService {
 
         return StatsSummaryResponse.builder()
                 .period(StatsSummaryResponse.PeriodInfo.builder()
-                        .start(startDate != null ? startDate : start.substring(0, 10))
-                        .end(endDate != null ? endDate : end.substring(0, 10))
+                        .start(startDate != null ? startDate : start.toLocalDate().toString())
+                        .end(endDate != null ? endDate : end.toLocalDate().toString())
                         .build())
                 .totalGenerations(totalGenerations)
                 .totalCodeLines(totalCodeLines)
@@ -96,8 +97,8 @@ public class StatsService {
     }
 
     public UserStatsResponse byUser(String startDate, String endDate, String team, int topN) {
-        String start = fmtStart(startDate);
-        String end = fmtEnd(endDate);
+        LocalDateTime start = fmtStart(startDate);
+        LocalDateTime end = fmtEnd(endDate);
 
         List<Map<String, Object>> rows = recordMapper.rankingByUser(start, end);
         List<UserStatsResponse.UserRankItem> ranking = new ArrayList<>();
@@ -125,8 +126,8 @@ public class StatsService {
     }
 
     public TypeStatsResponse byType(String startDate, String endDate) {
-        String start = fmtStart(startDate);
-        String end = fmtEnd(endDate);
+        LocalDateTime start = fmtStart(startDate);
+        LocalDateTime end = fmtEnd(endDate);
 
         List<TypeStatsResponse.TypeStatItem> types = recordMapper.statsByType(start, end).stream()
                 .map(row -> {
@@ -146,8 +147,8 @@ public class StatsService {
     }
 
     public OmrpStatsResponse byOmrp(String startDate, String endDate, int topN) {
-        String start = fmtStart(startDate);
-        String end = fmtEnd(endDate);
+        LocalDateTime start = fmtStart(startDate);
+        LocalDateTime end = fmtEnd(endDate);
 
         List<Map<String, Object>> rows = recordMapper.statsByOmrp(start, end);
         List<OmrpStatsResponse.OmrpStatItem> stats = new ArrayList<>();
@@ -187,8 +188,8 @@ public class StatsService {
     }
 
     public TrendResponse trend(String granularity, String userId, String startDate, String endDate) {
-        String start = fmtStart(startDate);
-        String end = fmtEnd(endDate);
+        LocalDateTime start = fmtStart(startDate);
+        LocalDateTime end = fmtEnd(endDate);
 
         List<TrendResponse.TrendPoint> points = recordMapper.trendByDay(start, end).stream()
                 .map(row -> TrendResponse.TrendPoint.builder()
@@ -207,8 +208,8 @@ public class StatsService {
     public PageResult<DetailQueryResponse> detail(String userId, String type, String category,
                                                    String team, String startDate, String endDate,
                                                    int page, int pageSize) {
-        String start = fmtStart(startDate);
-        String end = fmtEnd(endDate);
+        LocalDateTime start = fmtStart(startDate);
+        LocalDateTime end = fmtEnd(endDate);
 
         List<InspectGenerationRecord> allRows = recordMapper.detailQuery(start, end, userId, type, category, team);
         long total = allRows.size();

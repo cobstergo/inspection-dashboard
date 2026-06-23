@@ -49,38 +49,13 @@ public class RateLimiter {
         long now = System.currentTimeMillis();
         long cutoff = now - windowSeconds * 1000L;
 
-        ConcurrentLinkedDeque<Long> deque = buckets.computeIfAbsent(clientId, k -> {
-            // 控制客户端数量上限
-            if (buckets.size() >= maxClients) {
-                // 淘汰最不活跃的客户端
-                String oldest = null;
-                long oldestTime = Long.MAX_VALUE;
-                for (var entry : buckets.entrySet()) {
-                    var d = entry.getValue();
-                    Long last = d.peekLast();
-                    if (last != null && last < oldestTime) {
-                        oldestTime = last;
-                        oldest = entry.getKey();
-                    }
-                }
-                if (oldest != null) {
-                    buckets.remove(oldest);
-                }
-            }
-            return new ConcurrentLinkedDeque<>();
-        });
+        ConcurrentLinkedDeque<Long> deque = getOrCreateDeque(clientId);
+        clearExpired(deque, cutoff);
 
-        // 清理过期时间戳
-        while (!deque.isEmpty() && deque.peekFirst() != null && deque.peekFirst() < cutoff) {
-            deque.pollFirst();
-        }
-
-        // 判断是否超限
         if (deque.size() >= maxRequests) {
             return false;
         }
 
-        // 记录本次请求
         deque.offerLast(now);
         return true;
     }
@@ -90,13 +65,56 @@ public class RateLimiter {
      */
     public int getRemaining(String clientId) {
         ConcurrentLinkedDeque<Long> deque = buckets.get(clientId);
-        if (deque == null) return maxRequests;
+        if (deque == null) {
+            return maxRequests;
+        }
 
         long cutoff = System.currentTimeMillis() - windowSeconds * 1000L;
+        clearExpired(deque, cutoff);
+        return Math.max(0, maxRequests - deque.size());
+    }
+
+    // ---- private helpers ----
+
+    /**
+     * 获取或创建客户端的请求时间戳队列。
+     * 当客户端数量超过上限时，淘汰最不活跃的客户端。
+     */
+    private ConcurrentLinkedDeque<Long> getOrCreateDeque(String clientId) {
+        return buckets.computeIfAbsent(clientId, k -> {
+            if (buckets.size() >= maxClients) {
+                evictOldestClient();
+            }
+            return new ConcurrentLinkedDeque<>();
+        });
+    }
+
+    /**
+     * 淘汰最后活跃时间最早的客户端。
+     */
+    private void evictOldestClient() {
+        String oldestKey = null;
+        long oldestTime = Long.MAX_VALUE;
+
+        for (var entry : buckets.entrySet()) {
+            Long lastActive = entry.getValue().peekLast();
+            if (lastActive != null && lastActive < oldestTime) {
+                oldestTime = lastActive;
+                oldestKey = entry.getKey();
+            }
+        }
+
+        if (oldestKey != null) {
+            buckets.remove(oldestKey);
+        }
+    }
+
+    /**
+     * 清理队列中过期的时间戳。
+     */
+    private void clearExpired(ConcurrentLinkedDeque<Long> deque, long cutoff) {
         while (!deque.isEmpty() && deque.peekFirst() != null && deque.peekFirst() < cutoff) {
             deque.pollFirst();
         }
-        int remaining = maxRequests - deque.size();
-        return Math.max(0, remaining);
     }
 }

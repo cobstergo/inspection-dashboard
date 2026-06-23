@@ -17,6 +17,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * <p>统一拦截所有异常，返回标准 {@link ApiResponse} 格式。</p>
  */
 @RestControllerAdvice
+/**
+ * 全局异常处理器。
+ *
+ * <p>统一将各类异常转换为标准 ApiResponse 格式。</p>
+ */
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
@@ -24,9 +29,15 @@ public class GlobalExceptionHandler {
     /**
      * 业务异常。
      */
+    /**
+     * 处理业务异常。
+     *
+     * @param e 业务异常
+     * @return 包含错误码和错误信息的响应
+     */
     @ExceptionHandler(BusinessException.class)
     public ApiResponse<Void> handleBusiness(BusinessException e) {
-        log.warn("业务异常 code={}: {}", e.getCode(), e.getMessage());
+        log.warn("Business exception code={}: {}", e.getCode(), e.getMessage());
         return ApiResponse.fail(e.getCode(), e.getMessage());
     }
 
@@ -49,7 +60,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MissingServletRequestParameterException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiResponse<Void> handleMissingParam(MissingServletRequestParameterException e) {
-        return ApiResponse.fail(1001, "缺少必填参数: " + e.getParameterName());
+        return ApiResponse.fail(1001, "Missing required parameter: " + e.getParameterName());
     }
 
     /**
@@ -58,7 +69,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiResponse<Void> handleNotReadable(HttpMessageNotReadableException e) {
-        return ApiResponse.fail(1001, "请求体格式错误");
+        return ApiResponse.fail(1001, "Malformed request body");
     }
 
     /**
@@ -68,13 +79,13 @@ public class GlobalExceptionHandler {
     public ApiResponse<Void> handleDuplicateKey(DuplicateKeyException e) {
         String msg = e.getMostSpecificCause().getMessage();
         if (msg != null && msg.contains("uk_request_id")) {
-            return ApiResponse.fail(1004, "请求已重复（幂等）");
+            return ApiResponse.fail(1004, "Duplicate request (idempotent)");
         }
         if (msg != null && msg.contains("uk_track_id")) {
-            return ApiResponse.fail(1004, "追踪ID重复");
+            return ApiResponse.fail(1004, "Duplicate track ID");
         }
-        log.error("数据完整性异常", e);
-        return ApiResponse.fail(5000, "数据操作异常");
+        log.error("Data integrity error", e);
+        return ApiResponse.fail(5000, "Data operation error");
     }
 
     /**
@@ -83,7 +94,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ApiResponse<Void> handleUnknown(Exception e) {
-        log.error("未知异常", e);
-        return ApiResponse.fail(5000, "服务端内部错误");
+        log.error("Unknown error", e);
+        return ApiResponse.fail(5000, "Internal server error");
     }
 }

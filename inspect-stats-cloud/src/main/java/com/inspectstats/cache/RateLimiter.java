@@ -42,8 +42,8 @@ public class RateLimiter {
     /**
      * 检查是否允许请求。
      *
-     * @param clientId 客户端标识
-     * @return 是否允许
+     * @param clientId 客户端标识（如 IP 或 API Key）
+     * @return true 允许，false 触发限流
      */
     public boolean isAllowed(String clientId) {
         long now = System.currentTimeMillis();
@@ -62,6 +62,9 @@ public class RateLimiter {
 
     /**
      * 获取某客户端的剩余配额。
+     *
+     * @param clientId 客户端标识
+     * @return 当前窗口内剩余可用请求次数
      */
     public int getRemaining(String clientId) {
         ConcurrentLinkedDeque<Long> deque = buckets.get(clientId);

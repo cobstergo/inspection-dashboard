@@ -22,6 +22,11 @@ import java.util.regex.Pattern;
  * </ul>
  */
 @Service
+/**
+ * 自定义 SQL 查询服务。
+ *
+ * <p>执行受限的 SQL 直查，返回结构化结果。</p>
+ */
 public class QueryService {
 
     private static final Logger log = LoggerFactory.getLogger(QueryService.class);
@@ -52,6 +57,13 @@ public class QueryService {
      * 执行查询 SQL。
      */
     @SuppressWarnings("DataFlowIssue")
+    /**
+     * 执行 SQL 查询。
+     *
+     * @param sql     SQL 语句
+     * @param maxRows 最大返回行数
+     * @return 查询结果（列名 + 数据行 + 行数 + 耗时）
+     */
     public QueryResponse execute(String sql, int maxRows) {
         validate(sql);
 
@@ -68,7 +80,7 @@ public class QueryService {
             columns = extractColumnNames(sql);
         }
 
-        log.info("SQL查询完成: rows={}, time={}ms", rows.size(), elapsed);
+        log.info("SQL query done: rows={}, time={}ms", rows.size(), elapsed);
 
         return QueryResponse.builder()
                 .columns(columns)

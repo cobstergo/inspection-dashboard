@@ -28,17 +28,26 @@ public class CacheConfig {
     }
 
     @Scheduled(fixedRate = 300_000)
+    /**
+     * 定时清理所有缓存中的过期条目。
+     */
     public void cleanupExpiredCaches() {
         int idemp = idempotencyCache.cleanupExpired();
         int stats = statsQueryCache.cleanupExpired();
         if (idemp > 0 || stats > 0) {
-            log.info("缓存清理完成: idempotency={}, stats={}", idemp, stats);
+            log.info("Cache cleanup done: idempotency={}, stats={}", idemp, stats);
         }
     }
 
     @Scheduled(fixedRate = 600_000)
+    /**
+     * 定时刷新巡检类型字典缓存。
+     */
     public void refreshTypeDictCache() {
+    /**
+     * 定时刷新巡检类型字典缓存。
+     */
         typeDictCache.refresh();
-        log.debug("巡检类型字典缓存已刷新");
+        log.debug("Type dict cache refreshed");
     }
 }

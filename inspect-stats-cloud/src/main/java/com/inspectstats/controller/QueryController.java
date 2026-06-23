@@ -16,6 +16,11 @@ import org.springframework.web.bind.annotation.*;
  */
 @RestController
 @RequestMapping("/api/v1/query")
+/**
+ * 自定义 SQL 查询控制器。
+ *
+ * <p>提供受限的 SQL 直查接口。</p>
+ */
 public class QueryController {
 
     private static final Logger log = LoggerFactory.getLogger(QueryController.class);
@@ -43,11 +48,11 @@ public class QueryController {
             QueryResponse result = queryService.execute(request.getSql(), request.getMaxRows());
             return ApiResponse.ok(result);
         } catch (IllegalArgumentException e) {
-            log.warn("SQL校验失败: {}", e.getMessage());
+            log.warn("SQL validation failed: {}", e.getMessage());
             return ApiResponse.fail(2001, e.getMessage());
         } catch (Exception e) {
-            log.error("SQL执行异常", e);
-            return ApiResponse.fail(5000, "SQL执行失败: " + e.getMessage());
+            log.error("SQL execution error", e);
+            return ApiResponse.fail(5000, "SQL execution failed: " + e.getMessage());
         }
     }
 }

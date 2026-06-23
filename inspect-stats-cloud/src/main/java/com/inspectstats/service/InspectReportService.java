@@ -29,6 +29,11 @@ import java.util.*;
  * </ol>
  */
 @Service
+/**
+ * 巡检上报服务。
+ *
+ * <p>处理单条和批量上报请求，包含幂等校验和限流逻辑。</p>
+ */
 public class InspectReportService {
 
     private static final Logger log = LoggerFactory.getLogger(InspectReportService.class);
@@ -52,10 +57,18 @@ public class InspectReportService {
      * 处理单条巡检上报。
      */
     @Transactional
+    /**
+     * 处理单条巡检上报。
+     *
+     * @param clientId  客户端标识（用于限流）
+     * @param requestId 请求 ID（用于幂等校验）
+     * @param request   上报请求体
+     * @return 上报结果（trackId + 是否重复）
+     */
     public ReportResult report(String clientId, String requestId, ReportRequest request) {
         // ---- 步骤1: 限流检查 ----
         if (!rateLimiter.isAllowed(clientId)) {
-            log.warn("客户端 {} 请求频率超限", clientId);
+            log.warn("Client {} rate limited", clientId);
             throw BusinessException.rateLimited(clientId);
         }
 
@@ -74,7 +87,7 @@ public class InspectReportService {
         String trackId = generateTrackId();
         String existingTrackId = idempotencyCache.checkAndRecord(requestId, trackId);
         if (existingTrackId != null) {
-            log.info("请求 {} 重复（缓存命中），返回已有 trackId: {}", requestId, existingTrackId);
+            log.info("Request {} duplicate (cache hit), existing trackId: {}", requestId, existingTrackId);
             return new ReportResult(existingTrackId, LocalDateTime.now().toString(), true);
         }
 
@@ -85,13 +98,13 @@ public class InspectReportService {
 
         try {
             recordMapper.insert(record);
-            log.info("上报成功: trackId={}, userId={}, type={}, lines={}",
+            log.info("Report success: trackId={}, userId={}, type={}, lines={}",
                     trackId, record.getUserId(), record.getInspectType(), record.getCodeLines());
         } catch (DuplicateKeyException e) {
             // DB 层唯一约束兜底：request_id 重复
             String msg = e.getMessage();
             if (msg != null && (msg.contains("request_id") || msg.contains("UNIQUE"))) {
-                log.info("请求 {} DB幂等兜底触发", requestId);
+                log.info("Request {} DB idempotency fallback triggered", requestId);
                 InspectGenerationRecord existing = recordMapper.findByRequestId(requestId);
                 if (existing != null) {
                     return new ReportResult(existing.getTrackId(),
@@ -108,6 +121,14 @@ public class InspectReportService {
      * 批量上报。
      */
     @Transactional
+    /**
+     * 批量巡检上报。
+     *
+     * @param clientId     客户端标识（用于限流）
+     * @param requestId    请求 ID（用于幂等校验）
+     * @param batchRequest 批量上报请求体
+     * @return 批量处理结果（总数 / 成功 / 失败明细）
+     */
     public BatchReportResult batchReport(String clientId, String requestId, BatchReportRequest batchRequest) {
         int total = batchRequest.getReports().size();
         int success = 0;

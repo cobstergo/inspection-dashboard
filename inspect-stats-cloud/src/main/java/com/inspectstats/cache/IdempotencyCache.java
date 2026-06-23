@@ -22,6 +22,9 @@ import java.util.HexFormat;
  * <p>内存估算：500,000 × ~120B ≈ 60 MB</p>
  */
 @Component
+/**
+ * 进程内缓存。
+ */
 public class IdempotencyCache {
 
     private final TTLLRUCache<String, String> cache;
@@ -39,6 +42,9 @@ public class IdempotencyCache {
      * @param trackId   云端追踪 ID
      * @return 如果是重复请求返回已有的 trackId，否则返回 null
      */
+    /**
+     * checkAndRecord 操作。
+     */
     public String checkAndRecord(String requestId, String trackId) {
         String key = sha256(requestId);
         String existing = cache.get(key);
@@ -52,10 +58,18 @@ public class IdempotencyCache {
     /**
      * 仅检查（不记录）。
      */
+    /**
+     * isDuplicate 操作。
+     */
     public boolean isDuplicate(String requestId) {
         return cache.containsKey(sha256(requestId));
     }
 
+    /**
+     * 清理过期条目。
+     *
+     * @return 清理的条目数
+     */
     public int cleanupExpired() {
         return cache.cleanupExpired();
     }

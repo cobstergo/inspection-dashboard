@@ -21,6 +21,9 @@ import java.util.HexFormat;
  * <p>注意：仅缓存 GET 类统计查询接口。</p>
  */
 @Component
+/**
+ * 进程内缓存。
+ */
 public class StatsQueryCache {
 
     private final TTLLRUCache<String, String> cache;
@@ -31,14 +34,33 @@ public class StatsQueryCache {
         this.cache = new TTLLRUCache<>(maxSize, ttlSeconds * 1000L);
     }
 
+    /**
+     * 从缓存读取。
+     *
+     * @param endpoint   接口路径
+     * @param paramsJson 查询参数 JSON
+     * @return 缓存的结果 JSON，未命中返回 null，不存在时返回 null
+     */
     public String get(String endpoint, String paramsJson) {
         return cache.get(buildKey(endpoint, paramsJson));
     }
 
+    /**
+     * 存入缓存。
+     *
+     * @param endpoint   接口路径
+     * @param paramsJson 查询参数 JSON
+     * @param jsonResult 缓存结果 JSON
+     */
     public void put(String endpoint, String paramsJson, String jsonResult) {
         cache.put(buildKey(endpoint, paramsJson), jsonResult);
     }
 
+    /**
+     * 清理过期条目。
+     *
+     * @return 清理的条目数
+     */
     public int cleanupExpired() {
         return cache.cleanupExpired();
     }

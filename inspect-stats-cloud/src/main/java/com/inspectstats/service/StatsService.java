@@ -61,6 +61,14 @@ public class StatsService {
 
     // ---- API 方法 ----
 
+    /**
+     * 总体统计概览。
+     *
+     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
+     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
+     * @param team      团队名称过滤，为空则不限
+     * @return 包含生成总量、代码行数、活跃维度、巡检类别分布的概览
+     */
     public StatsSummaryResponse summary(String startDate, String endDate, String team) {
         LocalDateTime start = fmtStart(startDate);
         LocalDateTime end = fmtEnd(endDate);
@@ -96,6 +104,15 @@ public class StatsService {
                 .build();
     }
 
+    /**
+     * 按用户排名统计。
+     *
+     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
+     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
+     * @param team      团队名称过滤，为空则不限
+     * @param topN      返回前 N 名用户
+     * @return 用户排名列表，含每人最常用的巡检类型
+     */
     public UserStatsResponse byUser(String startDate, String endDate, String team, int topN) {
         LocalDateTime start = fmtStart(startDate);
         LocalDateTime end = fmtEnd(endDate);
@@ -125,6 +142,13 @@ public class StatsService {
         return UserStatsResponse.builder().ranking(ranking).build();
     }
 
+    /**
+     * 按巡检类型统计。
+     *
+     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
+     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
+     * @return 各巡检类型的生成次数、用户数、人均次数
+     */
     public TypeStatsResponse byType(String startDate, String endDate) {
         LocalDateTime start = fmtStart(startDate);
         LocalDateTime end = fmtEnd(endDate);
@@ -146,6 +170,14 @@ public class StatsService {
         return TypeStatsResponse.builder().types(types).build();
     }
 
+    /**
+     * 按 OMRP 实例统计。
+     *
+     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
+     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
+     * @param topN      返回前 N 个 OMRP 实例
+     * @return OMRP 实例维度的生成量、代码行数、活跃用户
+     */
     public OmrpStatsResponse byOmrp(String startDate, String endDate, int topN) {
         LocalDateTime start = fmtStart(startDate);
         LocalDateTime end = fmtEnd(endDate);
@@ -171,22 +203,59 @@ public class StatsService {
         return OmrpStatsResponse.builder().omrpStats(stats).build();
     }
 
+    /**
+     * 按部门统计。
+     *
+     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
+     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
+     * @return 各部门的生成量、代码行数、活跃用户
+     */
     public List<OrgStatsItem> byDepartment(String startDate, String endDate) {
         return mapOrgStats(recordMapper.statsByDepartment(fmtStart(startDate), fmtEnd(endDate)));
     }
 
+    /**
+     * 按 PDU 统计。
+     *
+     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
+     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
+     * @return 各 PDU 的生成量、代码行数、活跃用户
+     */
     public List<OrgStatsItem> byPdu(String startDate, String endDate) {
         return mapOrgStats(recordMapper.statsByPdu(fmtStart(startDate), fmtEnd(endDate)));
     }
 
+    /**
+     * 按责任田统计。
+     *
+     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
+     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
+     * @return 各责任田的生成量、代码行数、活跃用户
+     */
     public List<OrgStatsItem> byResponsibility(String startDate, String endDate) {
         return mapOrgStats(recordMapper.statsByResponsibility(fmtStart(startDate), fmtEnd(endDate)));
     }
 
+    /**
+     * 按团队统计。
+     *
+     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
+     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
+     * @return 各团队的生成量、代码行数、活跃用户
+     */
     public List<OrgStatsItem> byTeam(String startDate, String endDate) {
         return mapOrgStats(recordMapper.statsByTeam(fmtStart(startDate), fmtEnd(endDate)));
     }
 
+    /**
+     * 生成趋势。
+     *
+     * @param granularity 时间粒度 (day / week / month)
+     * @param userId      用户 ID 过滤，为空则不限
+     * @param startDate   开始日期 (yyyy-MM-dd)，为空则默认 30 天前
+     * @param endDate     结束日期 (yyyy-MM-dd)，为空则默认今天
+     * @return 按时间粒度聚合的趋势数据点
+     */
     public TrendResponse trend(String granularity, String userId, String startDate, String endDate) {
         LocalDateTime start = fmtStart(startDate);
         LocalDateTime end = fmtEnd(endDate);
@@ -205,15 +274,23 @@ public class StatsService {
                 .build();
     }
 
-    public PageResult<DetailQueryResponse> detail(String userId, String type, String category,
-                                                   String team, String startDate, String endDate,
-                                                   int page, int pageSize) {
-        LocalDateTime start = fmtStart(startDate);
-        LocalDateTime end = fmtEnd(endDate);
+    /**
+     * 明细查询（分页）。
+     *
+     * @param req 查询请求，包含用户/类型/分类/团队过滤条件及分页参数
+     * @return 分页的巡检生成明细记录
+     */
+    public PageResult<DetailQueryResponse> detail(DetailQueryRequest req) {
+        LocalDateTime start = fmtStart(req.getStartDate());
+        LocalDateTime end = fmtEnd(req.getEndDate());
 
-        List<InspectGenerationRecord> allRows = recordMapper.detailQuery(start, end, userId, type, category, team);
+        List<InspectGenerationRecord> allRows = recordMapper.detailQuery(
+                start, end,
+                req.getUserId(), req.getType(), req.getCategory(), req.getTeam());
         long total = allRows.size();
 
+        int page = req.getPage();
+        int pageSize = req.getPageSize();
         int fromIndex = (page - 1) * pageSize;
         int toIndex = Math.min(fromIndex + pageSize, allRows.size());
         if (fromIndex >= allRows.size()) {

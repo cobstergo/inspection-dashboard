@@ -13,7 +13,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 /**
- * 巡检上报控制器（无需鉴权）。
+ * Inspection report controller (no authentication required).
+ *
+ * <p>Provides single and batch inspection report endpoints.</p>
  */
 @RestController
 @RequestMapping("/api/v1/inspect")
@@ -27,6 +29,13 @@ public class InspectReportController {
         this.reportService = reportService;
     }
 
+    /**
+     * Single inspection report.
+     *
+     * @param request     report body containing reporter, inspect item, generation info
+     * @param httpRequest HTTP request for extracting X-Request-ID and X-Client-ID headers
+     * @return track_id, recorded_at, and is_duplicate
+     */
     @PostMapping("/report")
     public ApiResponse<Map<String, Object>> report(
             @Valid @RequestBody ReportRequest request,
@@ -34,7 +43,7 @@ public class InspectReportController {
 
         String requestId = httpRequest.getHeader("X-Request-ID");
         if (requestId == null || requestId.isBlank()) {
-            return ApiResponse.fail(1001, "缺少必填参数: X-Request-ID");
+            return ApiResponse.fail(1001, "Missing required header: X-Request-ID");
         }
 
         // 用客户端 IP 作为标识
@@ -43,7 +52,7 @@ public class InspectReportController {
             clientId = httpRequest.getRemoteAddr();
         }
 
-        log.info("收到上报: client={}, requestId={}, userId={}, type={}",
+        log.info("Report received: client={}, requestId={}, userId={}, type={}",
                 clientId, requestId, request.getReporter().getUserId(),
                 request.getInspectItem().getType());
 
@@ -56,6 +65,13 @@ public class InspectReportController {
         ));
     }
 
+    /**
+     * Batch inspection report.
+     *
+     * @param batchRequest batch report body containing multiple report entries
+     * @param httpRequest  HTTP request for extracting X-Request-ID and X-Client-ID headers
+     * @return total, success, failed counts and failure details
+     */
     @PostMapping("/report/batch")
     public ApiResponse<Map<String, Object>> batchReport(
             @Valid @RequestBody BatchReportRequest batchRequest,
@@ -63,7 +79,7 @@ public class InspectReportController {
 
         String requestId = httpRequest.getHeader("X-Request-ID");
         if (requestId == null || requestId.isBlank()) {
-            return ApiResponse.fail(1001, "缺少必填参数: X-Request-ID");
+            return ApiResponse.fail(1001, "Missing required header: X-Request-ID");
         }
 
         String clientId = httpRequest.getHeader("X-Client-ID");
@@ -71,7 +87,7 @@ public class InspectReportController {
             clientId = httpRequest.getRemoteAddr();
         }
 
-        log.info("收到批量上报: client={}, count={}", clientId, batchRequest.getReports().size());
+        log.info("Batch report received: client={}, count={}", clientId, batchRequest.getReports().size());
 
         InspectReportService.BatchReportResult result =
                 reportService.batchReport(clientId, requestId, batchRequest);

@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Optional;
 
 /**
  * 统计查询结果缓存（可选增强）。
@@ -39,9 +40,9 @@ public class StatsQueryCache {
      *
      * @param endpoint   接口路径
      * @param paramsJson 查询参数 JSON
-     * @return 缓存的结果 JSON，未命中返回 null，不存在时返回 null
+     * @return 缓存的结果 JSON，未命中返回 {@link Optional#empty()}
      */
-    public String get(String endpoint, String paramsJson) {
+    public Optional<String> get(String endpoint, String paramsJson) {
         return cache.get(buildKey(endpoint, paramsJson));
     }
 

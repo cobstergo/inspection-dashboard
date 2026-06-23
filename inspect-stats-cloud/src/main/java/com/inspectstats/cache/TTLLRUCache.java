@@ -2,6 +2,7 @@ package com.inspectstats.cache;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
@@ -42,18 +43,21 @@ public class TTLLRUCache<K, V> {
     }
 
     /**
-     * 获取缓存值。过期返回 null。
+     * 获取缓存值。过期或不存在返回 {@link Optional#empty()}。
+     *
+     * @param key 缓存键
+     * @return 缓存值的 Optional
      */
-    public V get(K key) {
+    public Optional<V> get(K key) {
         lock.lock();
         try {
             CacheEntry<V> entry = store.get(key);
-            if (entry == null) return null;
+            if (entry == null) return Optional.empty();
             if (System.currentTimeMillis() > entry.expiresAtMs()) {
                 store.remove(key);
-                return null;
+                return Optional.empty();
             }
-            return entry.value();
+            return Optional.of(entry.value());
         } finally {
             lock.unlock();
         }

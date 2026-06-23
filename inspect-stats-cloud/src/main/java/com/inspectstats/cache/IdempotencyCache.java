@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Optional;
 
 /**
  * 幂等去重缓存，基于 X-Request-ID 去重。
@@ -40,19 +41,16 @@ public class IdempotencyCache {
      *
      * @param requestId 原始 X-Request-ID
      * @param trackId   云端追踪 ID
-     * @return 如果是重复请求返回已有的 trackId，否则返回 null
+     * @return 如果是重复请求返回已有的 trackId，否则返回 {@link Optional#empty()}
      */
-    /**
-     * checkAndRecord 操作。
-     */
-    public String checkAndRecord(String requestId, String trackId) {
+    public Optional<String> checkAndRecord(String requestId, String trackId) {
         String key = sha256(requestId);
-        String existing = cache.get(key);
-        if (existing != null) {
-            return existing; // 重复请求
+        Optional<String> existing = cache.get(key);
+        if (existing.isPresent()) {
+            return existing;
         }
         cache.put(key, trackId);
-        return null;
+        return Optional.empty();
     }
 
     /**

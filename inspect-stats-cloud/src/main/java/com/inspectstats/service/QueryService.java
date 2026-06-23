@@ -121,7 +121,7 @@ public class QueryService {
      * 追加 LIMIT（兼容 SQLite 和 PostgreSQL）。
      */
     private String applyLimit(String sql, int maxRows) {
-        String upper = sql.toUpperCase();
+        String upper = sql.toUpperCase(Locale.ENGLISH);
         if (upper.contains("LIMIT") || upper.contains("FETCH FIRST")) {
             return sql.trim();
         }
@@ -166,7 +166,7 @@ public class QueryService {
      */
     private List<String> extractColumnNames(String sql) {
         List<String> columns = new ArrayList<>();
-        String upper = sql.toUpperCase().trim();
+        String upper = sql.toUpperCase(Locale.ENGLISH).trim();
         int fromIdx = upper.indexOf(" FROM ");
         if (fromIdx <= 0) return columns;
 
@@ -175,7 +175,7 @@ public class QueryService {
 
         for (String part : selectPart.split(",")) {
             part = part.trim();
-            int asIdx = part.toUpperCase().lastIndexOf(" AS ");
+            int asIdx = part.toUpperCase(Locale.ENGLISH).lastIndexOf(" AS ");
             if (asIdx > 0) {
                 columns.add(part.substring(asIdx + 4).trim());
             } else {

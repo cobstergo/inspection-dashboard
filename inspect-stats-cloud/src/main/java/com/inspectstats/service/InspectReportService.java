@@ -85,10 +85,10 @@ public class InspectReportService {
 
         // ---- 步骤3: 幂等检查（缓存层） ----
         String trackId = generateTrackId();
-        String existingTrackId = idempotencyCache.checkAndRecord(requestId, trackId);
-        if (existingTrackId != null) {
+        Optional<String> existingTrackId = idempotencyCache.checkAndRecord(requestId, trackId);
+        if (existingTrackId.isPresent()) {
             log.info("Request {} duplicate (cache hit), existing trackId: {}", requestId, existingTrackId);
-            return new ReportResult(existingTrackId, LocalDateTime.now().toString(), true);
+            return new ReportResult(existingTrackId.get(), LocalDateTime.now().toString(), true);
         }
 
         // ---- 步骤4: 业务处理（写入 DB） ----

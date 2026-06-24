@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 /**
- * 巡检类型字典实体，对应 {@code inspect_types} 表。
+ * Inspection type dictionary entity, maps to {@code inspect_types} table.
  */
 @Data
 @Builder

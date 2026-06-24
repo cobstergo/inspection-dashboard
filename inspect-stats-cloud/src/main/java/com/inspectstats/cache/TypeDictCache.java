@@ -10,11 +10,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * 巡检类型字典缓存。
+ * Inspection type dictionary cache.
  */
 @Component
 /**
- * 进程内缓存。
+ * In-process cache.
  */
 public class TypeDictCache {
 
@@ -33,7 +33,7 @@ public class TypeDictCache {
     }
 
     /**
-     * TypeInfo 操作。
+     * TypeInfo operation.
      */
     public record TypeInfo(String typeCode, String displayName, String category, boolean isActive) {}
 
@@ -54,10 +54,10 @@ public class TypeDictCache {
     }
 
     /**
-     * 校验巡检类型编码是否有效。
+     * Check if inspection type code is valid.
      *
-     * @param typeCode 巡检类型编码
-     * @return 是否在字典中
+     * @param typeCode inspection type code
+     * @return whether present in dictionary
      */
     public boolean isValid(String typeCode) {
         Map<String, TypeInfo> all = getAll();
@@ -66,10 +66,10 @@ public class TypeDictCache {
     }
 
     /**
-     * 获取巡检类型的分类。
+     * Get the category of an inspection type.
      *
-     * @param typeCode 巡检类型编码
-     * @return 分类名称，不存在时返回 null
+     * @param typeCode inspection type code
+     * @return category name, or null if not found
      */
     public String getCategory(String typeCode) {
         Map<String, TypeInfo> all = getAll();
@@ -78,7 +78,7 @@ public class TypeDictCache {
     }
 
     /**
-     * 失效整个类型字典缓存，下次访问时重新从 DB 加载。
+     * Invalidate the entire type dictionary cache; next access reloads from DB.
      */
     public void invalidate() {
         lock.lock();
@@ -89,9 +89,9 @@ public class TypeDictCache {
         }
     }
 
-    /** 全量刷新缓存（从 DB 加载所有类型） */
+    /** Full cache refresh (load all types from DB) */
     /**
-     * refresh 操作。
+     * refresh operation.
      */
     public void refresh() {
         Map<String, TypeInfo> newCache = new ConcurrentHashMap<>();

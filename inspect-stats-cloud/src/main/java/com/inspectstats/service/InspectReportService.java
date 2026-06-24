@@ -18,21 +18,21 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 /**
- * 巡检上报服务，处理地端上报请求。
+ * Inspection report service, handles report requests from on-prem agents.
  *
- * <p>请求处理流程（按设计文档 10.4）：</p>
+ * <p>Request processing flow (per design doc 10.4):</p>
  * <ol>
- *   <li>RateLimiter 限流检查（基于客户端 IP）</li>
- *   <li>TypeDictCache 巡检类型校验</li>
- *   <li>IdempotencyCache 幂等去重</li>
- *   <li>业务处理 → 写入 records 表</li>
+ *   <li>RateLimiter check (by client IP)</li>
+ *   <li>TypeDictCache type validation</li>
+ *   <li>IdempotencyCache dedup</li>
+ *   <li>Business logic -> write to records table</li>
  * </ol>
  */
 @Service
 /**
- * 巡检上报服务。
+ * Inspection report service.
  *
- * <p>处理单条和批量上报请求，包含幂等校验和限流逻辑。</p>
+ * <p>Handles single and batch reports with idempotency and rate limiting.</p>
  */
 public class InspectReportService {
 
@@ -54,36 +54,36 @@ public class InspectReportService {
     }
 
     /**
-     * 处理单条巡检上报。
+     * Handle single inspection report.
      */
     @Transactional
     /**
-     * 处理单条巡检上报。
+     * Handle single inspection report.
      *
-     * @param clientId  客户端标识（用于限流）
-     * @param requestId 请求 ID（用于幂等校验）
-     * @param request   上报请求体
-     * @return 上报结果（trackId + 是否重复）
+     * @param clientId  client identifier (for rate limiting)
+     * @param requestId request ID (for idempotency check)
+     * @param request   report request body
+     * @return report result (trackId + duplicate flag)
      */
     public ReportResult report(String clientId, String requestId, ReportRequest request) {
-        // ---- 步骤1: 限流检查 ----
+        // ---- Step 1: Rate limit check ----
         if (!rateLimiter.isAllowed(clientId)) {
             log.warn("Client {} rate limited", clientId);
             throw BusinessException.rateLimited(clientId);
         }
 
-        // ---- 步骤2: 巡检类型校验 ----
+        // ---- Step 2: Type validation ----
         String inspectType = request.getInspectItem().getType();
         if (!typeDictCache.isValid(inspectType)) {
             String category = typeDictCache.getCategory(inspectType);
             if (category == null) {
-                throw BusinessException.invalidType(inspectType + "（类型不存在）");
+                throw BusinessException.invalidType(inspectType + "(type not found)");
             } else {
-                throw BusinessException.invalidType(inspectType + "（类型已禁用）");
+                throw BusinessException.invalidType(inspectType + "(type disabled)");
             }
         }
 
-        // ---- 步骤3: 幂等检查（缓存层） ----
+        // ---- Step 3: Idempotency check (cache) ----
         String trackId = generateTrackId();
         Optional<String> existingTrackId = idempotencyCache.checkAndRecord(requestId, trackId);
         if (existingTrackId.isPresent()) {
@@ -91,7 +91,7 @@ public class InspectReportService {
             return new ReportResult(existingTrackId.get(), LocalDateTime.now().toString(), true);
         }
 
-        // ---- 步骤4: 业务处理（写入 DB） ----
+        // ---- Step 4: Business logic (write to DB) ----
         InspectGenerationRecord record = buildRecord(clientId, requestId, trackId, request);
         record.setRecordedAt(LocalDateTime.now());
         if (record.getCodeLines() == null) record.setCodeLines(0);
@@ -101,7 +101,7 @@ public class InspectReportService {
             log.info("Report success: trackId={}, userId={}, type={}, lines={}",
                     trackId, record.getUserId(), record.getInspectType(), record.getCodeLines());
         } catch (DuplicateKeyException e) {
-            // DB 层唯一约束兜底：request_id 重复
+            // DB-level unique constraint fallback: duplicate request_id
             String msg = e.getMessage();
             if (msg != null && (msg.contains("request_id") || msg.contains("UNIQUE"))) {
                 log.info("Request {} DB idempotency fallback triggered", requestId);
@@ -118,16 +118,16 @@ public class InspectReportService {
     }
 
     /**
-     * 批量上报。
+     * Batch report.
      */
     @Transactional
     /**
-     * 批量巡检上报。
+     * Handle batch inspection report.
      *
-     * @param clientId     客户端标识（用于限流）
-     * @param requestId    请求 ID（用于幂等校验）
-     * @param batchRequest 批量上报请求体
-     * @return 批量处理结果（总数 / 成功 / 失败明细）
+     * @param clientId     client identifier (for rate limiting)
+     * @param requestId    request ID (for idempotency check)
+     * @param batchRequest batch report request body
+     * @return batch result (total / success / failed details)
      */
     public BatchReportResult batchReport(String clientId, String requestId, BatchReportRequest batchRequest) {
         int total = batchRequest.getReports().size();
@@ -141,11 +141,13 @@ public class InspectReportService {
                 report(clientId, subRequestId, req);
                 success++;
             } catch (BusinessException e) {
+                log.warn("Batch item {} failed: {}", i, e.getMessage());
                 failures.add(new FailureItem(
                         req.getInspectItem().getInspectId(),
                         e.getCode() + ": " + e.getMessage()
                 ));
             } catch (Exception e) {
+                log.error("Batch item {} unexpected error", i, e);
                 failures.add(new FailureItem(
                         req.getInspectItem().getInspectId(),
                         "5000: " + e.getMessage()
@@ -203,6 +205,7 @@ public class InspectReportService {
         try {
             return ZonedDateTime.parse(isoStr, DateTimeFormatter.ISO_OFFSET_DATE_TIME).toLocalDateTime();
         } catch (Exception e) {
+            log.debug("ISO offset parse failed, trying local datetime: {}", isoStr);
             return LocalDateTime.parse(isoStr, DateTimeFormatter.ISO_LOCAL_DATE_TIME);
         }
     }

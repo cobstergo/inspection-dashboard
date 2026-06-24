@@ -7,10 +7,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 明细查询请求参数。
+ * Detail query request params.
  *
- * <p>封装所有过滤条件和分页参数，对应 GET /api/v1/stats/detail。
- * 替代原来分散的 8 个独立入参。</p>
+ * <p>Encapsulates all filter conditions and pagination, maps to GET /api/v1/stats/detail.
+ * Replaces the original 8 scattered parameters.</p>
  */
 @Data
 @Builder

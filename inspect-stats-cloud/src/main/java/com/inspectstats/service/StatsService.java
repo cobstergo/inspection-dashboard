@@ -33,7 +33,7 @@ public class StatsService {
         this.objectMapper = objectMapper;
     }
 
-    // ---- 日期工具：统一转为 ISO 字符串传给 MyBatis ----
+    // ---- Date utilities: convert to ISO strings for MyBatis ----
 
     private LocalDateTime fmtStart(String dateStr) {
         if (dateStr == null || dateStr.isBlank())
@@ -47,7 +47,7 @@ public class StatsService {
         return LocalDate.parse(dateStr, DATE_FMT).plusDays(1).atStartOfDay();
     }
 
-    // ---- Map 取值辅助 ----
+    // ---- Map value helpers ----
 
     private long mapLong(Map<String, Object> row, String key) {
         Object v = row.get(key);
@@ -59,15 +59,15 @@ public class StatsService {
         return v != null ? v.toString() : null;
     }
 
-    // ---- API 方法 ----
+    // ---- API methods ----
 
     /**
-     * 总体统计概览。
+     * Overall stats summary.
      *
-     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
-     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
-     * @param team      团队名称过滤，为空则不限
-     * @return 包含生成总量、代码行数、活跃维度、巡检类别分布的概览
+     * @param startDate start date (yyyy-MM-dd), defaults to 30 days ago
+     * @param endDate   end date (yyyy-MM-dd), defaults to today
+     * @param team      team name filter, optional
+     * @return overview with total generations, code lines, active dimensions, and category distribution
      */
     public StatsSummaryResponse summary(String startDate, String endDate, String team) {
         LocalDateTime start = fmtStart(startDate);
@@ -105,13 +105,13 @@ public class StatsService {
     }
 
     /**
-     * 按用户排名统计。
+     * User ranking stats.
      *
-     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
-     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
-     * @param team      团队名称过滤，为空则不限
-     * @param topN      返回前 N 名用户
-     * @return 用户排名列表，含每人最常用的巡检类型
+     * @param startDate start date (yyyy-MM-dd), defaults to 30 days ago
+     * @param endDate   end date (yyyy-MM-dd), defaults to today
+     * @param team      team name filter, optional
+     * @param topN      return top N users
+     * @return user ranking list with most-used inspection type per user
      */
     public UserStatsResponse byUser(String startDate, String endDate, String team, int topN) {
         LocalDateTime start = fmtStart(startDate);
@@ -143,11 +143,11 @@ public class StatsService {
     }
 
     /**
-     * 按巡检类型统计。
+     * Inspection type stats.
      *
-     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
-     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
-     * @return 各巡检类型的生成次数、用户数、人均次数
+     * @param startDate start date (yyyy-MM-dd), defaults to 30 days ago
+     * @param endDate   end date (yyyy-MM-dd), defaults to today
+     * @return count, user count, and avg per user for each inspection type
      */
     public TypeStatsResponse byType(String startDate, String endDate) {
         LocalDateTime start = fmtStart(startDate);
@@ -171,12 +171,12 @@ public class StatsService {
     }
 
     /**
-     * 按 OMRP 实例统计。
+     * OMRP instance stats.
      *
-     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
-     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
-     * @param topN      返回前 N 个 OMRP 实例
-     * @return OMRP 实例维度的生成量、代码行数、活跃用户
+     * @param startDate start date (yyyy-MM-dd), defaults to 30 days ago
+     * @param endDate   end date (yyyy-MM-dd), defaults to today
+     * @param topN      return top N OMRP instances
+     * @return generation count, code lines, and active users per OMRP instance
      */
     public OmrpStatsResponse byOmrp(String startDate, String endDate, int topN) {
         LocalDateTime start = fmtStart(startDate);
@@ -204,57 +204,57 @@ public class StatsService {
     }
 
     /**
-     * 按部门统计。
+     * Department stats.
      *
-     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
-     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
-     * @return 各部门的生成量、代码行数、活跃用户
+     * @param startDate start date (yyyy-MM-dd), defaults to 30 days ago
+     * @param endDate   end date (yyyy-MM-dd), defaults to today
+     * @return generation count, code lines, and active users per department
      */
     public List<OrgStatsItem> byDepartment(String startDate, String endDate) {
         return mapOrgStats(recordMapper.statsByDepartment(fmtStart(startDate), fmtEnd(endDate)));
     }
 
     /**
-     * 按 PDU 统计。
+     * PDU stats.
      *
-     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
-     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
-     * @return 各 PDU 的生成量、代码行数、活跃用户
+     * @param startDate start date (yyyy-MM-dd), defaults to 30 days ago
+     * @param endDate   end date (yyyy-MM-dd), defaults to today
+     * @return generation count, code lines, and active users per PDU
      */
     public List<OrgStatsItem> byPdu(String startDate, String endDate) {
         return mapOrgStats(recordMapper.statsByPdu(fmtStart(startDate), fmtEnd(endDate)));
     }
 
     /**
-     * 按责任田统计。
+     * Responsibility area stats.
      *
-     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
-     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
-     * @return 各责任田的生成量、代码行数、活跃用户
+     * @param startDate start date (yyyy-MM-dd), defaults to 30 days ago
+     * @param endDate   end date (yyyy-MM-dd), defaults to today
+     * @return generation count, code lines, and active users per responsibility area
      */
     public List<OrgStatsItem> byResponsibility(String startDate, String endDate) {
         return mapOrgStats(recordMapper.statsByResponsibility(fmtStart(startDate), fmtEnd(endDate)));
     }
 
     /**
-     * 按团队统计。
+     * Team stats.
      *
-     * @param startDate 开始日期 (yyyy-MM-dd)，为空则默认 30 天前
-     * @param endDate   结束日期 (yyyy-MM-dd)，为空则默认今天
-     * @return 各团队的生成量、代码行数、活跃用户
+     * @param startDate start date (yyyy-MM-dd), defaults to 30 days ago
+     * @param endDate   end date (yyyy-MM-dd), defaults to today
+     * @return generation count, code lines, and active users per team
      */
     public List<OrgStatsItem> byTeam(String startDate, String endDate) {
         return mapOrgStats(recordMapper.statsByTeam(fmtStart(startDate), fmtEnd(endDate)));
     }
 
     /**
-     * 生成趋势。
+     * Generation trend.
      *
-     * @param granularity 时间粒度 (day / week / month)
-     * @param userId      用户 ID 过滤，为空则不限
-     * @param startDate   开始日期 (yyyy-MM-dd)，为空则默认 30 天前
-     * @param endDate     结束日期 (yyyy-MM-dd)，为空则默认今天
-     * @return 按时间粒度聚合的趋势数据点
+     * @param granularity granularity (day / week / month)
+     * @param userId      user ID filter, optional
+     * @param startDate   start date (yyyy-MM-dd), defaults to 30 days ago
+     * @param endDate     end date (yyyy-MM-dd), defaults to today
+     * @return trend data points aggregated by granularity
      */
     public TrendResponse trend(String granularity, String userId, String startDate, String endDate) {
         LocalDateTime start = fmtStart(startDate);
@@ -275,10 +275,10 @@ public class StatsService {
     }
 
     /**
-     * 明细查询（分页）。
+     * Detail query (paginated).
      *
-     * @param req 查询请求，包含用户/类型/分类/团队过滤条件及分页参数
-     * @return 分页的巡检生成明细记录
+     * @param req query request with user/type/category/team filters and pagination
+     * @return paginated inspection generation detail records
      */
     public PageResult<DetailQueryResponse> detail(DetailQueryRequest req) {
         LocalDateTime start = fmtStart(req.getStartDate());

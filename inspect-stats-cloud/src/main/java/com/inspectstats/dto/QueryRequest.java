@@ -6,13 +6,13 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
- * SQL 查询请求。
+ * SQL query request.
  */
 @Data
 public class QueryRequest {
 
-    @NotBlank(message = "sql 不能为空")
-    @Size(max = 10000, message = "SQL 长度不能超过10000字符")
+    @NotBlank(message = "sql must not be blank")
+    @Size(max = 10000, message = "SQL length must not exceed 10,000 characters")
     private String sql;
 
     @JsonProperty("max_rows")

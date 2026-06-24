@@ -6,7 +6,7 @@ import org.apache.ibatis.annotations.*;
 import java.util.List;
 
 /**
- * 巡检类型字典 Mapper (MyBatis)。
+ * Inspection type dictionary Mapper (MyBatis).
  */
 @Mapper
 public interface InspectTypeMapper {

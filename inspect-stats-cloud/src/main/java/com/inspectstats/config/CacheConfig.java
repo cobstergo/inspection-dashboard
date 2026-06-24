@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
- * 缓存后台清理任务配置。
+ * Cache background cleanup task configuration.
  */
 @Configuration
 public class CacheConfig {
@@ -29,7 +29,7 @@ public class CacheConfig {
 
     @Scheduled(fixedRate = 300_000)
     /**
-     * 定时清理所有缓存中的过期条目。
+     * Periodically clean expired entries from all caches.
      */
     public void cleanupExpiredCaches() {
         int idemp = idempotencyCache.cleanupExpired();
@@ -41,11 +41,11 @@ public class CacheConfig {
 
     @Scheduled(fixedRate = 600_000)
     /**
-     * 定时刷新巡检类型字典缓存。
+     * Periodically refresh the inspection type dictionary cache.
      */
     public void refreshTypeDictCache() {
     /**
-     * 定时刷新巡检类型字典缓存。
+     * Periodically refresh the inspection type dictionary cache.
      */
         typeDictCache.refresh();
         log.debug("Type dict cache refreshed");

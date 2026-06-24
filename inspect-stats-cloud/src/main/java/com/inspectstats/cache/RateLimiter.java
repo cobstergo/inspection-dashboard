@@ -7,18 +7,18 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
 
 /**
- * 进程内滑动窗口限流器。
+ * In-process sliding window rate limiter.
  *
- * <p>替代 Redis 限流方案，在进程内实现滑动窗口计数器。</p>
+ * <p>In-process sliding window counter as an alternative to Redis rate limiting.</p>
  * <ul>
- *   <li>算法：滑动窗口计数器 (Sliding Window Counter)</li>
- *   <li>窗口大小：60 秒</li>
- *   <li>限流阈值：单客户端 100 次/分钟</li>
- *   <li>最大客户端数：10,000</li>
+ *   <li>Algorithm: sliding window counter</li>
+ *   <li>Window size: 60 seconds</li>
+ *   <li>Rate limit: 100 requests/minute per client</li>
+ *   <li>Max clients: 10,000</li>
  * </ul>
  *
- * <p>注意：多实例部署时，限流粒度为"每进程"。如需严格全局限流，
- * 可在 Nginx 层配合 limit_req_zone 做第一层粗粒度限流。</p>
+ * <p>Note: in multi-instance deployments, rate limiting is per-process. For strict global limiting,
+ * use nginx limit_req_zone as a first coarse-grained layer.</p>
  */
 @Component
 public class RateLimiter {
@@ -27,7 +27,7 @@ public class RateLimiter {
     private final int maxRequests;
     private final int maxClients;
 
-    /** 每个客户端维护一个时间戳双端队列 */
+    /** Per-client double-ended queue of timestamps */
     private final ConcurrentHashMap<String, ConcurrentLinkedDeque<Long>> buckets = new ConcurrentHashMap<>();
 
     public RateLimiter(
@@ -40,10 +40,10 @@ public class RateLimiter {
     }
 
     /**
-     * 检查是否允许请求。
+     * Check if request is allowed.
      *
-     * @param clientId 客户端标识（如 IP 或 API Key）
-     * @return true 允许，false 触发限流
+     * @param clientId client identifier (e.g. IP or API key)
+     * @return true if allowed, false if rate limited
      */
     public boolean isAllowed(String clientId) {
         long now = System.currentTimeMillis();
@@ -61,10 +61,10 @@ public class RateLimiter {
     }
 
     /**
-     * 获取某客户端的剩余配额。
+     * Get remaining quota for a client.
      *
-     * @param clientId 客户端标识
-     * @return 当前窗口内剩余可用请求次数
+     * @param clientId client identifier
+     * @return remaining requests in current window
      */
     public int getRemaining(String clientId) {
         ConcurrentLinkedDeque<Long> deque = buckets.get(clientId);
@@ -80,8 +80,8 @@ public class RateLimiter {
     // ---- private helpers ----
 
     /**
-     * 获取或创建客户端的请求时间戳队列。
-     * 当客户端数量超过上限时，淘汰最不活跃的客户端。
+     * Get or create the client request timestamp queue.
+     * Evict the least active client when capacity is exceeded.
      */
     private ConcurrentLinkedDeque<Long> getOrCreateDeque(String clientId) {
         return buckets.computeIfAbsent(clientId, k -> {
@@ -93,7 +93,7 @@ public class RateLimiter {
     }
 
     /**
-     * 淘汰最后活跃时间最早的客户端。
+     * Evict the client with the oldest last-active time.
      */
     private void evictOldestClient() {
         String oldestKey = null;
@@ -113,7 +113,7 @@ public class RateLimiter {
     }
 
     /**
-     * 清理队列中过期的时间戳。
+     * Remove expired timestamps from the queue.
      */
     private void clearExpired(ConcurrentLinkedDeque<Long> deque, long cutoff) {
         while (!deque.isEmpty() && deque.peekFirst() != null && deque.peekFirst() < cutoff) {

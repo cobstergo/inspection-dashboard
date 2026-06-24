@@ -6,10 +6,10 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 统一 API 响应体。
- * <p>所有接口响应用此对象包装，确保前端解析格式一致。</p>
+ * Unified API response wrapper.
+ * <p>All endpoints use this envelope to ensure consistent response format.</p>
  *
- * @param <T> 数据类型
+ * @param <T> response data type
  */
 @Data
 @NoArgsConstructor
@@ -17,50 +17,57 @@ import lombok.NoArgsConstructor;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class ApiResponse<T> {
 
-    /** 状态码：0=成功，非0=失败 */
+    /** Status code: 0=success, non-zero=failure */
     private int code;
 
-    /** 提示信息 */
+    /** Human-readable message */
     private String message;
 
-    /** 响应数据 */
+    /** Response payload */
     private T data;
 
     /**
-     * 成功响应（无数据）。
+     * Success response with no data.
      */
     public static <T> ApiResponse<T> ok() {
         return new ApiResponse<>(0, "ok", null);
     }
 
     /**
-     * 成功响应（有数据）。
+     * Success response with data.
      *
-     * @param data 响应数据
+     * @param data response payload
      */
     public static <T> ApiResponse<T> ok(T data) {
         return new ApiResponse<>(0, "ok", data);
     }
 
     /**
-     * 成功响应（自定义消息+数据）。
+     * Success response with custom message and data.
+     *
+     * @param message custom success message
+     * @param data    response payload
      */
     public static <T> ApiResponse<T> ok(String message, T data) {
         return new ApiResponse<>(0, message, data);
     }
 
     /**
-     * 失败响应。
+     * Failure response.
      *
-     * @param code    错误码
-     * @param message 错误信息
+     * @param code    error code
+     * @param message error message
      */
     public static <T> ApiResponse<T> fail(int code, String message) {
         return new ApiResponse<>(code, message, null);
     }
 
     /**
-     * 失败响应（带数据）。
+     * Failure response with data.
+     *
+     * @param code    error code
+     * @param message error message
+     * @param data    error details
      */
     public static <T> ApiResponse<T> fail(int code, String message, T data) {
         return new ApiResponse<>(code, message, data);

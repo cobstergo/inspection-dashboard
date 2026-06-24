@@ -10,41 +10,41 @@ import java.util.*;
 import java.util.regex.Pattern;
 
 /**
- * SQL 查询服务 — 安全校验 + 执行。
+ * SQL query service — security validation + execution.
  *
- * <p>安全规则：</p>
+ * <p>Security rules:</p>
  * <ul>
- *   <li>只允许 SELECT 和 WITH (CTE) 开头</li>
- *   <li>禁止多语句（分号）</li>
- *   <li>禁止危险关键词</li>
- *   <li>禁止注释绕过</li>
- *   <li>限制返回行数</li>
+ *   <li>Only SELECT and WITH (CTE) allowed</li>
+ *   <li>No multi-statement (semicolon)</li>
+ *   <li>No dangerous keywords</li>
+ *   <li>No comment bypass</li>
+ *   <li>Row count limit</li>
  * </ul>
  */
 @Service
 /**
- * 自定义 SQL 查询服务。
+ * Custom SQL query service.
  *
- * <p>执行受限的 SQL 直查，返回结构化结果。</p>
+ * <p>Executes restricted direct SQL queries, returns structured results.</p>
  */
 public class QueryService {
 
     private static final Logger log = LoggerFactory.getLogger(QueryService.class);
 
-    /** 以 SELECT 或 WITH 开头 */
+    /** Must start with SELECT or WITH */
     private static final Pattern ALLOWED_START = Pattern.compile(
             "^\\s*(SELECT|WITH)\\s+.*", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
-    /** 禁止的关键词 */
+    /** Forbidden keywords */
     private static final Pattern DANGEROUS = Pattern.compile(
             "\\b(INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER|CREATE|GRANT|REVOKE|REPLACE|MERGE|EXEC(UTE)?|CALL)\\b",
             Pattern.CASE_INSENSITIVE);
 
-    /** 检测注释 */
+    /** Detect comments */
     private static final Pattern COMMENT = Pattern.compile(
             "--|/\\*|\\*/");
 
-    /** 检测分号 */
+    /** Detect semicolons */
     private static final Pattern SEMICOLON = Pattern.compile(";");
 
     private final JdbcTemplate jdbcTemplate;
@@ -54,15 +54,15 @@ public class QueryService {
     }
 
     /**
-     * 执行查询 SQL。
+     * Execute query SQL.
      */
     @SuppressWarnings("DataFlowIssue")
     /**
-     * 执行 SQL 查询。
+     * Execute SQL query.
      *
-     * @param sql     SQL 语句
-     * @param maxRows 最大返回行数
-     * @return 查询结果（列名 + 数据行 + 行数 + 耗时）
+     * @param sql     SQL statement
+     * @param maxRows max row count
+     * @return query result (columns + rows + count + elapsed)
      */
     public QueryResponse execute(String sql, int maxRows) {
         validate(sql);
@@ -91,34 +91,34 @@ public class QueryService {
     }
 
     /**
-     * 安全校验。
+     * Security validation.
      */
     void validate(String sql) {
         if (sql == null || sql.isBlank()) {
-            throw new IllegalArgumentException("SQL 不能为空");
+            throw new IllegalArgumentException("SQL must not be empty");
         }
         if (sql.length() > 10000) {
-            throw new IllegalArgumentException("SQL 长度超过限制 (10000 字符)");
+            throw new IllegalArgumentException("SQL exceeds max length (10,000 chars)");
         }
         if (!ALLOWED_START.matcher(sql).matches()) {
-            throw new IllegalArgumentException("只允许 SELECT 查询语句");
+            throw new IllegalArgumentException("Only SELECT queries are allowed");
         }
         if (DANGEROUS.matcher(sql).find()) {
-            throw new IllegalArgumentException("SQL 包含禁止的关键词 (INSERT/UPDATE/DELETE/DROP 等)");
+            throw new IllegalArgumentException("SQL contains forbidden keywords (INSERT/UPDATE/DELETE/DROP etc.)");
         }
 
         String stripped = stripStringLiterals(sql);
 
         if (SEMICOLON.matcher(stripped).find()) {
-            throw new IllegalArgumentException("不允许执行多条 SQL 语句");
+            throw new IllegalArgumentException("Multiple SQL statements are not allowed");
         }
         if (COMMENT.matcher(stripped).find()) {
-            throw new IllegalArgumentException("SQL 不允许包含注释");
+            throw new IllegalArgumentException("SQL comments are not allowed");
         }
     }
 
     /**
-     * 追加 LIMIT（兼容 SQLite 和 PostgreSQL）。
+     * Append LIMIT (compatible with SQLite and PostgreSQL).
      */
     private String applyLimit(String sql, int maxRows) {
         String upper = sql.toUpperCase(Locale.ENGLISH);
@@ -133,7 +133,7 @@ public class QueryService {
     }
 
     /**
-     * 去除字符串常量，避免误判字符串内的分号或关键词。
+     * Strip string literals to avoid false positives on semicolons/keywords inside strings.
      */
 
     private static final char SINGLE_QUOTE = '\'';
@@ -162,7 +162,7 @@ public class QueryService {
     }
 
     /**
-     * 从 SQL 中提取列名（空结果时的降级方案）。
+     * Extract column names from SQL (fallback for empty results).
      */
     private List<String> extractColumnNames(String sql) {
         List<String> columns = new ArrayList<>();

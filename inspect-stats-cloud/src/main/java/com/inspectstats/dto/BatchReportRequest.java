@@ -7,12 +7,12 @@ import lombok.Data;
 import java.util.List;
 
 /**
- * 批量上报请求体，对应 POST /api/v1/inspect/report/batch。
+ * Batch report request body, maps to POST /api/v1/inspect/report/batch.
  */
 @Data
 public class BatchReportRequest {
 
     @Valid
-    @NotEmpty(message = "reports 不能为空")
+    @NotEmpty(message = "reports must not be empty")
     private List<ReportRequest> reports;
 }

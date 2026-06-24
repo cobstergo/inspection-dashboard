@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 /**
- * 地端客户端实体，对应 {@code clients} 表。
+ * On-prem client entity, maps to {@code clients} table.
  */
 @Data
 @Builder

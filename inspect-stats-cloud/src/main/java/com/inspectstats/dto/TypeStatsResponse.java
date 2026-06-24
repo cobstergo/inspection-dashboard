@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 
 /**
- * 按巡检类型统计响应，对应 GET /api/v1/stats/by-type。
+ * Inspection type stats response, maps to GET /api/v1/stats/by-type.
  */
 @Data
 @Builder

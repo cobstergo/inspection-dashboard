@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 
 /**
- * 生成趋势响应，对应 GET /api/v1/stats/trend。
+ * Generation trend response, maps to GET /api/v1/stats/trend.
  */
 @Data
 @Builder

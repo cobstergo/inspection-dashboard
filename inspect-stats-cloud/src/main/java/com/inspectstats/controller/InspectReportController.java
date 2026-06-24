@@ -46,7 +46,7 @@ public class InspectReportController {
             return ApiResponse.fail(1001, "Missing required header: X-Request-ID");
         }
 
-        // 用客户端 IP 作为标识
+        // Use client IP as identifier
         String clientId = httpRequest.getHeader("X-Client-ID");
         if (clientId == null || clientId.isBlank()) {
             clientId = httpRequest.getRemoteAddr();

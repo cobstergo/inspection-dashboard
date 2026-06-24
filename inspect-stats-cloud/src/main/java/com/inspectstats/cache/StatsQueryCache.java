@@ -8,24 +8,25 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
- * 统计查询结果缓存（可选增强）。
+ * Stats query result cache (optional enhancement).
  *
- * <p>缓存统计查询接口的响应，降低 DB 聚合压力。</p>
+ * <p>Caches stats query responses to reduce DB aggregation load.</p>
  * <ul>
- *   <li>缓存键：查询接口路径 + 参数哈希</li>
- *   <li>TTL：1 分钟</li>
- *   <li>最大容量：5,000 条</li>
+ *   <li>Cache key: endpoint path + params hash</li>
+ *   <li>TTL: 1 minute</li>
+ *   <li>Max capacity: 5,000 entries</li>
  * </ul>
  *
- * <p>注意：仅缓存 GET 类统计查询接口。</p>
+ * <p>Note: only caches GET stats query endpoints.</p>
  */
 @Component
-/**
- * 进程内缓存。
- */
 public class StatsQueryCache {
+
+    private static final Logger log = LoggerFactory.getLogger(StatsQueryCache.class);
 
     private final TTLLRUCache<String, String> cache;
 
@@ -36,31 +37,31 @@ public class StatsQueryCache {
     }
 
     /**
-     * 从缓存读取。
+     * Read from cache.
      *
-     * @param endpoint   接口路径
-     * @param paramsJson 查询参数 JSON
-     * @return 缓存的结果 JSON，未命中返回 {@link Optional#empty()}
+     * @param endpoint   endpoint path
+     * @param paramsJson query params JSON
+     * @return cached result JSON, returns  {@link Optional#empty()}
      */
     public Optional<String> get(String endpoint, String paramsJson) {
         return cache.get(buildKey(endpoint, paramsJson));
     }
 
     /**
-     * 存入缓存。
+     * Write to cache.
      *
-     * @param endpoint   接口路径
-     * @param paramsJson 查询参数 JSON
-     * @param jsonResult 缓存结果 JSON
+     * @param endpoint   endpoint path
+     * @param paramsJson query params JSON
+     * @param jsonResult cache result JSON
      */
     public void put(String endpoint, String paramsJson, String jsonResult) {
         cache.put(buildKey(endpoint, paramsJson), jsonResult);
     }
 
     /**
-     * 清理过期条目。
+     * Clean up expired entries.
      *
-     * @return 清理的条目数
+     * @return number of cleaned entries
      */
     public int cleanupExpired() {
         return cache.cleanupExpired();
@@ -73,6 +74,7 @@ public class StatsQueryCache {
             byte[] hash = md.digest(raw.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hash);
         } catch (NoSuchAlgorithmException e) {
+            log.warn("SHA-256 not available, using raw key as fallback", e);
             return raw;
         }
     }

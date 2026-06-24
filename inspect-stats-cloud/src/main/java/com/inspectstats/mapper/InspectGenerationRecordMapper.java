@@ -8,13 +8,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 巡检生成记录 Mapper (MyBatis)。
- * 聚合查询统一返回 List<Map<String,Object>>，通过列别名访问。
+ * Inspection generation record Mapper (MyBatis).
+ * Aggregation queries return List<Map<String,Object>> uniformly, accessed via column aliases.
  */
 @Mapper
 public interface InspectGenerationRecordMapper {
 
-    // ---- 基本 CRUD ----
+    // ---- Basic CRUD ----
 
     @Insert("INSERT INTO inspect_generation_records (track_id, inspect_id, request_id, " +
             "user_id, user_name, team, department, pdu, inspect_type, inspect_target, " +
@@ -58,7 +58,7 @@ public interface InspectGenerationRecordMapper {
     @Select("SELECT COUNT(*) > 0 FROM inspect_generation_records WHERE request_id = #{requestId}")
     boolean existsByRequestId(String requestId);
 
-    // ---- 统计查询 (全部返回 List<Map<String,Object>>) ----
+    // ---- Stats queries (all return List<Map<String,Object>>) ----
 
     @Select("SELECT COUNT(*) AS cnt, COALESCE(SUM(code_lines), 0) AS total_lines " +
             "FROM inspect_generation_records WHERE generated_at BETWEEN #{start} AND #{end}")

@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 
 /**
- * 按用户统计响应，对应 GET /api/v1/stats/by-user。
+ * User stats response, maps to GET /api/v1/stats/by-user.
  */
 @Data
 @Builder

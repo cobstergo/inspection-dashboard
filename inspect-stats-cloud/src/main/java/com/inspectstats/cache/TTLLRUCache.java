@@ -6,19 +6,19 @@ import java.util.Optional;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * 带 TTL 的 LRU 缓存，进程内使用，不依赖任何中间件。
+ * TTL-aware LRU cache, in-process, no external middleware.
  *
- * <p>使用 {@link LinkedHashMap} 的 access-order 模式实现 LRU 淘汰，
- * 每个条目携带过期时间戳，惰性删除 + 写入时淘汰。</p>
+ * <p>LRU eviction via {@link LinkedHashMap} access-order mode,
+ * each entry carries an expiration timestamp; lazy deletion + eviction on write.</p>
  *
- * <p>线程安全：所有公开方法使用 {@link ReentrantLock} 保护。</p>
+ * <p>Thread-safe: all public methods guarded by {@link ReentrantLock}.</p>
  *
- * @param <K> 键类型
- * @param <V> 值类型
+ * @param <K> key type
+ * @param <V> value type
  */
 public class TTLLRUCache<K, V> {
 
-    /** 缓存条目：值 + 过期时间戳(毫秒) */
+    /** Cache entry: value + expiration timestamp (ms) */
     private record CacheEntry<V>(V value, long expiresAtMs) {}
 
     private final int maxSize;
@@ -27,13 +27,13 @@ public class TTLLRUCache<K, V> {
     private final ReentrantLock lock = new ReentrantLock();
 
     /**
-     * @param maxSize       最大容量
-     * @param defaultTtlMs  默认 TTL（毫秒）
+     * @param maxSize       max capacity
+     * @param defaultTtlMs  default TTL (ms)
      */
     public TTLLRUCache(int maxSize, long defaultTtlMs) {
         this.maxSize = maxSize;
         this.defaultTtlMs = defaultTtlMs;
-        // accessOrder=true: get/put 时条目移到链表末尾，链表头即最久未使用
+        // accessOrder=true: get/put moves entry to tail; head = least recently used
         this.store = new LinkedHashMap<>(16, 0.75f, true) {
             @Override
             protected boolean removeEldestEntry(Map.Entry<K, CacheEntry<V>> eldest) {
@@ -43,10 +43,10 @@ public class TTLLRUCache<K, V> {
     }
 
     /**
-     * 获取缓存值。过期或不存在返回 {@link Optional#empty()}。
+     * Get cached value. Returns  {@link Optional#empty()}。
      *
-     * @param key 缓存键
-     * @return 缓存值的 Optional
+     * @param key cache key
+     * @return optional cached value
      */
     public Optional<V> get(K key) {
         lock.lock();
@@ -64,14 +64,14 @@ public class TTLLRUCache<K, V> {
     }
 
     /**
-     * 写入缓存，使用默认 TTL。
+     * Write to cache with default TTL.
      */
     public void put(K key, V value) {
         put(key, value, defaultTtlMs);
     }
 
     /**
-     * 写入缓存，指定 TTL（毫秒）。
+     * Write to cache with specified TTL (ms).
      */
     public void put(K key, V value, long ttlMs) {
         lock.lock();
@@ -83,7 +83,7 @@ public class TTLLRUCache<K, V> {
     }
 
     /**
-     * 删除指定键。
+     * Remove a key.
      */
     public void remove(K key) {
         lock.lock();
@@ -95,7 +95,7 @@ public class TTLLRUCache<K, V> {
     }
 
     /**
-     * 获取当前大小。
+     * Get current size.
      */
     public int size() {
         lock.lock();
@@ -107,7 +107,7 @@ public class TTLLRUCache<K, V> {
     }
 
     /**
-     * 清理所有过期条目，返回清理数量。
+     * Clean up all expired entries, return count.
      */
     public int cleanupExpired() {
         lock.lock();
@@ -125,7 +125,7 @@ public class TTLLRUCache<K, V> {
     }
 
     /**
-     * 清空所有条目。
+     * Clear all entries.
      */
     public void clear() {
         lock.lock();
@@ -137,7 +137,7 @@ public class TTLLRUCache<K, V> {
     }
 
     /**
-     * 检查是否包含指定键（不更新访问顺序）。
+     * Check if key exists (without updating access order).
      */
     public boolean containsKey(K key) {
         lock.lock();

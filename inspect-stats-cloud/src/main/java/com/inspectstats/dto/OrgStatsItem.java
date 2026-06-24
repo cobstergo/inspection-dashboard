@@ -7,7 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 组织统计通用条目（部门/PDU/团队/责任田）。
+ * Generic org stats item (department/PDU/team/responsibility area).
  */
 @Data
 @Builder
@@ -15,10 +15,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class OrgStatsItem {
 
-    /** 标识（如 department name, pdu name） */
+    /** Identifier (e.g. department name, PDU name) */
     private String name;
 
-    /** 或 team / user_id 等 */
+    /** Or team / user_id etc. */
     @JsonProperty("generation_count")
     private long generationCount;
 

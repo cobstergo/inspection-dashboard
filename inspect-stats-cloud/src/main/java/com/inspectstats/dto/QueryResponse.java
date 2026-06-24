@@ -8,16 +8,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * SQL 查询响应。
+ * SQL query response.
  */
 @Data
 @Builder
 public class QueryResponse {
 
-    /** 列名列表（按 SELECT 顺序） */
+    /** Column name list (in SELECT order) */
     private List<String> columns;
 
-    /** 数据行，每行为 column_name -> value 的 Map */
+    /** Data rows, each is a column_name -> value Map */
     private List<Map<String, Object>> rows;
 
     @JsonProperty("row_count")

@@ -7,7 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * 明细查询单条记录。
+ * Detail query single record.
  */
 @Data
 @Builder

@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 
 /**
- * 按 OMRP 实例统计响应，对应 GET /api/v1/stats/by-omrp。
+ * OMRP instance stats response, maps to GET /api/v1/stats/by-omrp.
  */
 @Data
 @Builder

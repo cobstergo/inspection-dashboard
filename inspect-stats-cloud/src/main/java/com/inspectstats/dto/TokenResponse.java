@@ -7,7 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Token 获取响应。
+ * Token acquisition response.
  */
 @Data
 @Builder

@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 import java.util.Map;
 
 /**
- * 总体统计概览响应，对应 GET /api/v1/stats/summary。
+ * Overall stats summary response, maps to GET /api/v1/stats/summary.
  */
 @Data
 @Builder
@@ -52,7 +52,7 @@ public class StatsSummaryResponse {
     @JsonProperty("inspect_types_count")
     private long inspectTypesCount;
 
-    /** 分类覆盖：category -> count */
+    /** Category coverage: category -> count */
     private Map<String, Long> coverage;
 
     @Data

@@ -10,16 +10,16 @@ import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * SQL 查询接口（安全受限）。
+ * SQL query endpoint (security-restricted).
  *
- * <p>POST /api/v1/query/execute — 执行 SELECT 查询</p>
+ * <p>POST /api/v1/query/execute — execute SELECT query</p>
  */
 @RestController
 @RequestMapping("/api/v1/query")
 /**
- * 自定义 SQL 查询控制器。
+ * Custom SQL query controller.
  *
- * <p>提供受限的 SQL 直查接口。</p>
+ * <p>Provides restricted direct SQL query endpoint.</p>
  */
 public class QueryController {
 
@@ -32,7 +32,7 @@ public class QueryController {
     }
 
     /**
-     * 执行查询 SQL（仅限 SELECT）。
+     * Execute query SQL (SELECT only).
      *
      * <pre>
      * POST /api/v1/query/execute

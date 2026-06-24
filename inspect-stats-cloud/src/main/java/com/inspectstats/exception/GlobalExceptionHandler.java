@@ -13,27 +13,27 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /**
- * 全局异常处理器。
- * <p>统一拦截所有异常，返回标准 {@link ApiResponse} 格式。</p>
+ * Global exception handler.
+ * <p>Catches all exceptions and returns standard  {@link ApiResponse} format.</p>
  */
 @RestControllerAdvice
 /**
- * 全局异常处理器。
+ * Global exception handler.
  *
- * <p>统一将各类异常转换为标准 ApiResponse 格式。</p>
+ * <p>Converts all exception types to standard ApiResponse format.</p>
  */
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**
-     * 业务异常。
+     * Business exception.
      */
     /**
-     * 处理业务异常。
+     * Handle business exception.
      *
-     * @param e 业务异常
-     * @return 包含错误码和错误信息的响应
+     * @param e business exception
+     * @return response with error code and message
      */
     @ExceptionHandler(BusinessException.class)
     public ApiResponse<Void> handleBusiness(BusinessException e) {
@@ -42,7 +42,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 参数校验失败。
+     * Parameter validation failed.
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
@@ -50,12 +50,12 @@ public class GlobalExceptionHandler {
         String msg = e.getBindingResult().getFieldErrors().stream()
                 .map(f -> f.getField() + ": " + f.getDefaultMessage())
                 .reduce((a, b) -> a + "; " + b)
-                .orElse("参数校验失败");
+                .orElse("Validation failed");
         return ApiResponse.fail(1001, msg);
     }
 
     /**
-     * 缺少请求参数。
+     * Missing request parameter.
      */
     @ExceptionHandler(MissingServletRequestParameterException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
@@ -64,7 +64,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 请求体不可读。
+     * Request body not readable.
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
@@ -73,7 +73,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 数据库唯一约束冲突（幂等兜底）。
+     * Database unique constraint violation (idempotency fallback).
      */
     @ExceptionHandler(DuplicateKeyException.class)
     public ApiResponse<Void> handleDuplicateKey(DuplicateKeyException e) {
@@ -89,7 +89,7 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 未知异常。
+     * Unknown exception.
      */
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)

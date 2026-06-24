@@ -9,13 +9,13 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 /**
- * 统计查询控制器。
+ * Stats query controller.
  *
- * <p>提供运营看板所需的所有统计 API：</p>
+ * <p>Provides all stats APIs for the operations dashboard:</p>
  * <ul>
- *   <li>总体概览、用户排名、类型分布、OMRP 分析</li>
- *   <li>部门/PDU/责任田/团队分析</li>
- *   <li>趋势图、明细查询</li>
+ *   <li>overview, user ranking, type distribution, OMRP analysis</li>
+ *   <li>department/PDU/responsibility/team analysis</li>
+ *   <li>trend chart, detail query</li>
  * </ul>
  */
 @RestController
@@ -29,12 +29,12 @@ public class StatsController {
     }
 
     /**
-     * 总体统计概览。
+     * Overall stats summary.
      *
-     * @param start_date 开始日期 (yyyy-MM-dd)
-     * @param end_date   结束日期 (yyyy-MM-dd)
-     * @param team       团队过滤，可选
-     * @return 统计概览
+     * @param start_date start date (yyyy-MM-dd)
+     * @param end_date   end date (yyyy-MM-dd)
+     * @param team       team filter, optional
+     * @return stats summary
      */
     @GetMapping("/summary")
     public ApiResponse<StatsSummaryResponse> summary(
@@ -45,13 +45,13 @@ public class StatsController {
     }
 
     /**
-     * 按用户排名统计。
+     * User ranking stats.
      *
-     * @param start_date 开始日期 (yyyy-MM-dd)
-     * @param end_date   结束日期 (yyyy-MM-dd)
-     * @param team       团队过滤，可选
-     * @param top_n      返回前 N 名
-     * @return 用户排名
+     * @param start_date start date (yyyy-MM-dd)
+     * @param end_date   end date (yyyy-MM-dd)
+     * @param team       team filter, optional
+     * @param top_n      top N users
+     * @return user ranking
      */
     @GetMapping("/by-user")
     public ApiResponse<UserStatsResponse> byUser(
@@ -64,11 +64,11 @@ public class StatsController {
     }
 
     /**
-     * 按巡检类型统计。
+     * Inspection type stats.
      *
-     * @param start_date 开始日期 (yyyy-MM-dd)
-     * @param end_date   结束日期 (yyyy-MM-dd)
-     * @return 类型统计
+     * @param start_date start date (yyyy-MM-dd)
+     * @param end_date   end date (yyyy-MM-dd)
+     * @return type stats
      */
     @GetMapping("/by-type")
     public ApiResponse<TypeStatsResponse> byType(
@@ -78,12 +78,12 @@ public class StatsController {
     }
 
     /**
-     * 按 OMRP 实例统计。
+     * OMRP instance stats.
      *
-     * @param start_date 开始日期 (yyyy-MM-dd)
-     * @param end_date   结束日期 (yyyy-MM-dd)
-     * @param top_n      返回前 N 个实例
-     * @return OMRP 统计
+     * @param start_date start date (yyyy-MM-dd)
+     * @param end_date   end date (yyyy-MM-dd)
+     * @param top_n      top N instances
+     * @return OMRP stats
      */
     @GetMapping("/by-omrp")
     public ApiResponse<OmrpStatsResponse> byOmrp(
@@ -94,11 +94,11 @@ public class StatsController {
     }
 
     /**
-     * 按部门统计。
+     * Department stats.
      *
-     * @param start_date 开始日期 (yyyy-MM-dd)
-     * @param end_date   结束日期 (yyyy-MM-dd)
-     * @return 部门统计列表
+     * @param start_date start date (yyyy-MM-dd)
+     * @param end_date   end date (yyyy-MM-dd)
+     * @return department stats list
      */
     @GetMapping("/by-department")
     public ApiResponse<List<OrgStatsItem>> byDepartment(
@@ -108,11 +108,11 @@ public class StatsController {
     }
 
     /**
-     * 按 PDU 统计。
+     * PDU stats.
      *
-     * @param start_date 开始日期 (yyyy-MM-dd)
-     * @param end_date   结束日期 (yyyy-MM-dd)
-     * @return PDU 统计列表
+     * @param start_date start date (yyyy-MM-dd)
+     * @param end_date   end date (yyyy-MM-dd)
+     * @return PDU stats list
      */
     @GetMapping("/by-pdu")
     public ApiResponse<List<OrgStatsItem>> byPdu(
@@ -122,11 +122,11 @@ public class StatsController {
     }
 
     /**
-     * 按责任田统计。
+     * Responsibility area stats.
      *
-     * @param start_date 开始日期 (yyyy-MM-dd)
-     * @param end_date   结束日期 (yyyy-MM-dd)
-     * @return 责任田统计列表
+     * @param start_date start date (yyyy-MM-dd)
+     * @param end_date   end date (yyyy-MM-dd)
+     * @return responsibility area stats list
      */
     @GetMapping("/by-responsibility")
     public ApiResponse<List<OrgStatsItem>> byResponsibility(
@@ -136,11 +136,11 @@ public class StatsController {
     }
 
     /**
-     * 按团队统计。
+     * Team stats.
      *
-     * @param start_date 开始日期 (yyyy-MM-dd)
-     * @param end_date   结束日期 (yyyy-MM-dd)
-     * @return 团队统计列表
+     * @param start_date start date (yyyy-MM-dd)
+     * @param end_date   end date (yyyy-MM-dd)
+     * @return team stats list
      */
     @GetMapping("/by-team")
     public ApiResponse<List<OrgStatsItem>> byTeam(
@@ -150,13 +150,13 @@ public class StatsController {
     }
 
     /**
-     * 生成趋势。
+     * Generation trend.
      *
-     * @param granularity 时间粒度 (day/week/month)
-     * @param user_id     用户 ID 过滤，可选
-     * @param start_date  开始日期 (yyyy-MM-dd)
-     * @param end_date    结束日期 (yyyy-MM-dd)
-     * @return 趋势数据
+     * @param granularity time granularity (day/week/month)
+     * @param user_id     user ID filter, optional
+     * @param start_date  start date (yyyy-MM-dd)
+     * @param end_date    end date (yyyy-MM-dd)
+     * @return trend data
      */
     @GetMapping("/trend")
     public ApiResponse<TrendResponse> trend(
@@ -168,17 +168,17 @@ public class StatsController {
     }
 
     /**
-     * 明细查询（分页）。
+     * Detail query (paginated).
      *
-     * @param user_id   用户 ID 过滤，可选
-     * @param type      巡检类型过滤，可选
-     * @param category  分类过滤，可选
-     * @param team      团队过滤，可选
-     * @param start_date 开始日期 (yyyy-MM-dd)，可选
-     * @param end_date   结束日期 (yyyy-MM-dd)，可选
-     * @param page      页码，默认 1
-     * @param page_size 每页条数，默认 20
-     * @return 分页的巡检生成明细
+     * @param user_id   user ID filter, optional
+     * @param type      inspection type filter, optional
+     * @param category  category filter, optional
+     * @param team      team filter, optional
+     * @param start_date start date (yyyy-MM-dd), optional
+     * @param end_date   end date (yyyy-MM-dd), optional
+     * @param page      page number, default 1
+     * @param page_size page size, default 20
+     * @return paginated inspection generation details
      */
     @GetMapping("/detail")
     public ApiResponse<PageResult<DetailQueryResponse>> detail(

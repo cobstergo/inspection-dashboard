@@ -4,7 +4,7 @@ import com.inspectstats.entity.Client;
 import org.apache.ibatis.annotations.*;
 
 /**
- * 客户端 Mapper (MyBatis)。
+ * Client Mapper (MyBatis).
  */
 @Mapper
 public interface ClientMapper {

@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 /**
- * 巡检生成记录实体，对应 {@code inspect_generation_records} 表。
+ * Inspection generation record entity, maps to {@code inspect_generation_records} table.
  */
 @Data
 @Builder

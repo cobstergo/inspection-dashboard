@@ -3,7 +3,7 @@ package com.inspectstats.exception;
 import lombok.Getter;
 
 /**
- * 业务异常，携带错误码。
+ * Business exception with error code.
  */
 @Getter
 public class BusinessException extends RuntimeException {
@@ -21,52 +21,52 @@ public class BusinessException extends RuntimeException {
     }
 
     /**
-     * 缺少必填参数。
+     * Missing required parameter.
      *
-     * @param param 参数名
-     * @return 异常实例
+     * @param param parameter name
+     * @return exception instance
      */
     public static BusinessException missingParam(String param) {
-        return new BusinessException(1001, "缺少必填参数: " + param);
+        return new BusinessException(1001, "Missing required parameter: " + param);
     }
 
     /**
-     * 重复请求。
+     * Duplicate request.
      *
-     * @param requestId 请求 ID
-     * @return 异常实例
+     * @param requestId request ID
+     * @return exception instance
      */
     public static BusinessException duplicateRequest(String requestId) {
-        return new BusinessException(1004, "请求已重复（幂等）: " + requestId);
+        return new BusinessException(1004, "Duplicate request (idempotent): " + requestId);
     }
 
     /**
-     * 无效的巡检类型。
+     * Invalid inspection type.
      *
-     * @param type 类型编码
-     * @return 异常实例
+     * @param type type code
+     * @return exception instance
      */
     public static BusinessException invalidType(String type) {
-        return new BusinessException(2001, "巡检类型不合法: " + type);
+        return new BusinessException(2001, "Invalid inspection type: " + type);
     }
 
     /**
-     * 触发限流。
+     * Rate limit triggered.
      *
-     * @param clientId 客户端标识
-     * @return 异常实例
+     * @param clientId client identifier
+     * @return exception instance
      */
     public static BusinessException rateLimited(String clientId) {
-        return new BusinessException(429, "请求频率超限: " + clientId);
+        return new BusinessException(429, "Rate limit exceeded: " + clientId);
     }
 
     /**
-     * 内部错误。
+     * Internal error.
      *
-     * @param detail 错误详情
-     * @return 异常实例
+     * @param detail error detail
+     * @return exception instance
      */
     public static BusinessException internalError(String detail) {
-        return new BusinessException(5000, "服务端内部错误: " + detail);
+        return new BusinessException(5000, "Internal server error: " + detail);
     }
 }

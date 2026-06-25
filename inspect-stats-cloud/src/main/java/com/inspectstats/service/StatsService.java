@@ -21,6 +21,7 @@ public class StatsService {
 
     private static final Logger log = LoggerFactory.getLogger(StatsService.class);
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final java.util.regex.Pattern DATE_PATTERN = java.util.regex.Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
 
     private final InspectGenerationRecordMapper recordMapper;
     private final StatsQueryCache queryCache;
@@ -35,15 +36,31 @@ public class StatsService {
 
     // ---- Date utilities: convert to ISO strings for MyBatis ----
 
+    /**
+     * Validate date string format to prevent injection.
+     * Only {@code yyyy-MM-dd} is accepted.
+     *
+     * @param dateStr date string to validate
+     * @throws IllegalArgumentException if format is invalid
+     */
+    private void validateDate(String dateStr) {
+        if (!DATE_PATTERN.matcher(dateStr).matches()) {
+            throw new IllegalArgumentException(
+                    "Invalid date format: '" + dateStr + "'. Expected yyyy-MM-dd");
+        }
+    }
+
     private LocalDateTime fmtStart(String dateStr) {
         if (dateStr == null || dateStr.isBlank())
             return LocalDate.now().minusDays(30).atStartOfDay();
+        validateDate(dateStr);
         return LocalDate.parse(dateStr, DATE_FMT).atStartOfDay();
     }
 
     private LocalDateTime fmtEnd(String dateStr) {
         if (dateStr == null || dateStr.isBlank())
             return LocalDate.now().plusDays(1).atStartOfDay();
+        validateDate(dateStr);
         return LocalDate.parse(dateStr, DATE_FMT).plusDays(1).atStartOfDay();
     }
 

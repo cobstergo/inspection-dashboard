@@ -4,6 +4,8 @@ import com.inspectstats.dto.QueryResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.ColumnMapRowMapper;
+import java.sql.PreparedStatement;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -66,11 +68,12 @@ public class QueryService {
      */
     public QueryResponse execute(String sql, int maxRows) {
         validate(sql);
-
-        String limitedSql = applyLimit(sql, maxRows);
-
         long start = System.currentTimeMillis();
-        List<Map<String, Object>> rows = jdbcTemplate.queryForList(limitedSql);
+        ColumnMapRowMapper rowMapper = new ColumnMapRowMapper();
+        List<Map<String, Object>> rows = jdbcTemplate.query(
+                sql,
+                (PreparedStatement ps) -> ps.setInt(1, maxRows),
+                rowMapper);
         long elapsed = System.currentTimeMillis() - start;
 
         List<String> columns;
@@ -115,21 +118,6 @@ public class QueryService {
         if (COMMENT.matcher(stripped).find()) {
             throw new IllegalArgumentException("SQL comments are not allowed");
         }
-    }
-
-    /**
-     * Append LIMIT (compatible with SQLite and PostgreSQL).
-     */
-    private String applyLimit(String sql, int maxRows) {
-        String upper = sql.toUpperCase(Locale.ENGLISH);
-        if (upper.contains("LIMIT") || upper.contains("FETCH FIRST")) {
-            return sql.trim();
-        }
-        String trimmed = sql.trim();
-        if (trimmed.endsWith(";")) {
-            trimmed = trimmed.substring(0, trimmed.length() - 1);
-        }
-        return trimmed + " LIMIT " + maxRows;
     }
 
     /**

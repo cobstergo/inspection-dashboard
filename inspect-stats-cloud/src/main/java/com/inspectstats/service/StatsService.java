@@ -1,6 +1,5 @@
 package com.inspectstats.service;
 
-import com.inspectstats.cache.StatsQueryCache;
 import com.inspectstats.common.PageResult;
 import com.inspectstats.dto.*;
 import com.inspectstats.entity.InspectGenerationRecord;
@@ -24,13 +23,11 @@ public class StatsService {
     private static final java.util.regex.Pattern DATE_PATTERN = java.util.regex.Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
 
     private final InspectGenerationRecordMapper recordMapper;
-    private final StatsQueryCache queryCache;
     private final ObjectMapper objectMapper;
 
     public StatsService(InspectGenerationRecordMapper recordMapper,
-                        StatsQueryCache queryCache, ObjectMapper objectMapper) {
+                        ObjectMapper objectMapper) {
         this.recordMapper = recordMapper;
-        this.queryCache = queryCache;
         this.objectMapper = objectMapper;
     }
 

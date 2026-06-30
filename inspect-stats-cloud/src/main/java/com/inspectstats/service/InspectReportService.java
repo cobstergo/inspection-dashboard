@@ -1,6 +1,5 @@
 package com.inspectstats.service;
 
-import com.inspectstats.cache.*;
 import com.inspectstats.dto.BatchReportRequest;
 import com.inspectstats.dto.ReportRequest;
 import com.inspectstats.entity.InspectGenerationRecord;
@@ -20,78 +19,35 @@ import java.util.*;
 /**
  * Inspection report service, handles report requests from on-prem agents.
  *
- * <p>Request processing flow (per design doc 10.4):</p>
+ * <p>Request processing flow:</p>
  * <ol>
- *   <li>RateLimiter check (by client IP)</li>
- *   <li>TypeDictCache type validation</li>
- *   <li>IdempotencyCache dedup</li>
  *   <li>Business logic -> write to records table</li>
+ *   <li>DB-level unique constraint provides idempotency fallback</li>
  * </ol>
  */
 @Service
-/**
- * Inspection report service.
- *
- * <p>Handles single and batch reports with idempotency and rate limiting.</p>
- */
 public class InspectReportService {
 
     private static final Logger log = LoggerFactory.getLogger(InspectReportService.class);
 
     private final InspectGenerationRecordMapper recordMapper;
-    private final RateLimiter rateLimiter;
-    private final IdempotencyCache idempotencyCache;
-    private final TypeDictCache typeDictCache;
 
-    public InspectReportService(InspectGenerationRecordMapper recordMapper,
-                                RateLimiter rateLimiter,
-                                IdempotencyCache idempotencyCache,
-                                TypeDictCache typeDictCache) {
+    public InspectReportService(InspectGenerationRecordMapper recordMapper) {
         this.recordMapper = recordMapper;
-        this.rateLimiter = rateLimiter;
-        this.idempotencyCache = idempotencyCache;
-        this.typeDictCache = typeDictCache;
     }
 
     /**
      * Handle single inspection report.
-     */
-    @Transactional
-    /**
-     * Handle single inspection report.
      *
-     * @param clientId  client identifier (for rate limiting)
-     * @param requestId request ID (for idempotency check)
+     * @param clientId  client identifier
+     * @param requestId request ID (for idempotency)
      * @param request   report request body
      * @return report result (trackId + duplicate flag)
      */
+    @Transactional
     public ReportResult report(String clientId, String requestId, ReportRequest request) {
-        // ---- Step 1: Rate limit check ----
-        if (!rateLimiter.isAllowed(clientId)) {
-            log.warn("Client {} rate limited", clientId);
-            throw BusinessException.rateLimited(clientId);
-        }
-
-        // ---- Step 2: Type validation ----
-        String inspectType = request.getInspectItem().getType();
-        if (!typeDictCache.isValid(inspectType)) {
-            String category = typeDictCache.getCategory(inspectType);
-            if (category == null) {
-                throw BusinessException.invalidType(inspectType + "(type not found)");
-            } else {
-                throw BusinessException.invalidType(inspectType + "(type disabled)");
-            }
-        }
-
-        // ---- Step 3: Idempotency check (cache) ----
         String trackId = generateTrackId();
-        Optional<String> existingTrackId = idempotencyCache.checkAndRecord(requestId, trackId);
-        if (existingTrackId.isPresent()) {
-            log.info("Request {} duplicate (cache hit), existing trackId: {}", requestId, existingTrackId);
-            return new ReportResult(existingTrackId.get(), LocalDateTime.now().toString(), true);
-        }
 
-        // ---- Step 4: Business logic (write to DB) ----
         InspectGenerationRecord record = buildRecord(clientId, requestId, trackId, request);
         record.setRecordedAt(LocalDateTime.now());
         if (record.getCodeLines() == null) record.setCodeLines(0);
@@ -101,7 +57,6 @@ public class InspectReportService {
             log.info("Report success: trackId={}, userId={}, type={}, lines={}",
                     trackId, record.getUserId(), record.getInspectType(), record.getCodeLines());
         } catch (DuplicateKeyException e) {
-            // DB-level unique constraint fallback: duplicate request_id
             String msg = e.getMessage();
             if (msg != null && (msg.contains("request_id") || msg.contains("UNIQUE"))) {
                 log.info("Request {} DB idempotency fallback triggered", requestId);
@@ -114,21 +69,19 @@ public class InspectReportService {
             throw e;
         }
 
-        return new ReportResult(trackId, record.getRecordedAt() != null ? record.getRecordedAt().toString() : "", false);
+        return new ReportResult(trackId,
+                record.getRecordedAt() != null ? record.getRecordedAt().toString() : "", false);
     }
 
     /**
-     * Batch report.
-     */
-    @Transactional
-    /**
      * Handle batch inspection report.
      *
-     * @param clientId     client identifier (for rate limiting)
-     * @param requestId    request ID (for idempotency check)
+     * @param clientId     client identifier
+     * @param requestId    request ID
      * @param batchRequest batch report request body
      * @return batch result (total / success / failed details)
      */
+    @Transactional
     public BatchReportResult batchReport(String clientId, String requestId, BatchReportRequest batchRequest) {
         int total = batchRequest.getReports().size();
         int success = 0;
@@ -167,9 +120,6 @@ public class InspectReportService {
         LocalDateTime generatedAt = parseIso8601(gen.getGeneratedAt());
 
         String category = item.getCategory();
-        if (category == null || category.isBlank()) {
-            category = typeDictCache.getCategory(item.getType());
-        }
 
         return InspectGenerationRecord.builder()
                 .trackId(trackId)
@@ -217,14 +167,14 @@ public class InspectReportService {
         boolean first = true;
         for (var entry : map.entrySet()) {
             if (!first) sb.append(",");
-            sb.append("\"").append(escapeJson(entry.getKey())).append("\":");
+            sb.append(""").append(escapeJson(entry.getKey())).append("":");
             Object v = entry.getValue();
             if (v instanceof String) {
-                sb.append("\"").append(escapeJson((String) v)).append("\"");
+                sb.append(""").append(escapeJson((String) v)).append(""");
             } else if (v instanceof Number || v instanceof Boolean) {
                 sb.append(v);
             } else {
-                sb.append("\"").append(escapeJson(String.valueOf(v))).append("\"");
+                sb.append(""").append(escapeJson(String.valueOf(v))).append(""");
             }
             first = false;
         }

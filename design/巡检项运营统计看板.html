@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>巡检项运营统计系统</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --line:#eef1f6; --hd:#1c2540;
+  --txt:#1f2333; --sub:#7a8098; --pri:#3b6cff; --pri2:#24c6a6;
+  --warn:#ffab40; --danger:#ff5c6c; --purple:#7a5cff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC",-apple-system,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+a{color:inherit;text-decoration:none}
+.topbar{position:sticky;top:0;z-index:100;background:linear-gradient(135deg,#2b3a6b,#3b6cff);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 22px;height:60px;box-shadow:0 4px 18px rgba(43,58,107,.25)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand .logo{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:16px}
+.brand h1{font-size:17px;font-weight:700;letter-spacing:.5px}
+.brand .s{font-size:11px;opacity:.75}
+.nav{display:flex;gap:4px;background:rgba(255,255,255,.12);padding:5px;border-radius:11px}
+.nav button{border:none;background:transparent;color:#e4e9f8;padding:9px 20px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:600;transition:.2s}
+.nav button:hover{background:rgba(255,255,255,.12)}
+.nav button.active{background:#fff;color:var(--pri)}
+.wrap{max-width:1440px;margin:0 auto;padding:22px}
+.page{display:none} .page.show{display:block}
+/* 筛选 */
+.filters{display:flex;flex-wrap:wrap;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:18px;box-shadow:0 2px 10px rgba(31,35,51,.04)}
+.filters .f{display:flex;flex-direction:column;gap:6px}
+.filters label{font-size:12px;color:var(--sub)}
+.filters select,.filters input{border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:13px;background:#fbfcfe;color:var(--txt);outline:none;min-width:150px}
+.filters select:focus,.filters input:focus{border-color:var(--pri)}
+.btnrow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.btn{border:none;border-radius:8px;padding:10px 20px;font-size:13px;cursor:pointer;font-weight:600;transition:.2s}
+.btn.pri{background:var(--pri);color:#fff} .btn.pri:hover{background:#2f5bef}
+.btn.ghost{background:#eef1f7;color:var(--txt)} .btn.ghost:hover{background:#e2e8f5}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;position:relative;overflow:hidden;box-shadow:0 2px 10px rgba(31,35,51,.04)}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pri)}
+.kpi.c1::before{background:var(--pri)} .kpi.c2::before{background:var(--pri2)}
+.kpi.c3::before{background:var(--warn)} .kpi.c4::before{background:var(--purple)} .kpi.c5::before{background:var(--danger)}
+.kpi .name{font-size:12px;color:var(--sub);margin-bottom:8px}
+.kpi .val{font-size:30px;font-weight:800;letter-spacing:-.5px}
+.kpi .trend{font-size:12px;margin-top:8px;color:var(--sub)} .kpi .trend.up{color:var(--pri2)} .kpi .trend.down{color:var(--danger)}
+/* 布局 */
+.grid{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(31,35,51,.04)}
+.card h3{font-size:15px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;justify-content:space-between}
+.card h3 .tag{font-size:11px;font-weight:600;color:var(--pri);background:#eaf0ff;padding:4px 10px;border-radius:20px}
+.chartbox{width:100%;height:320px} .chartbox.sm{height:252px}
+.toggle{display:flex;gap:6px;background:#f0f3fa;padding:4px;border-radius:10px;width:max-content;margin:10px 0 4px}
+.toggle button{border:none;background:transparent;padding:6px 12px;border-radius:7px;font-size:12px;color:var(--sub);cursor:pointer}
+.toggle button.active{background:#fff;color:var(--pri);font-weight:600;box-shadow:0 1px 4px rgba(31,35,51,.08)}
+/* 表格 */
+table{width:100%;border-collapse:collapse;font-size:13px}
+table th,table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+table th{color:var(--sub);font-weight:600;font-size:12px;background:#fafbfd;position:sticky;top:0;cursor:pointer;user-select:none}
+table td{color:var(--txt)}
+table tbody tr{cursor:pointer} table tbody tr:hover td{background:#f2f6ff}
+.tablebox{height:420px;overflow:auto;position:relative}
+.badge{display:inline-block;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:600}
+.b-push{background:#e7f8f1;color:#1ba37a} .b-nopush{background:#fff1e6;color:#e08a2a}
+.b-active{background:#eaf0ff;color:var(--pri)} .b-stopped{background:#f4f5f9;color:#9aa0b4}
+.b-auto{background:#efeaff;color:#7a5cff} .b-manual{background:#fff1e6;color:#e08a2a}
+.tabs{display:flex;gap:10px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.tabs button{border:none;background:none;padding:10px 16px;font-size:14px;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent;font-weight:600}
+.tabs button.active{color:var(--pri);border-color:var(--pri)}
+.panel{display:none} .panel.show{display:block}
+.search{display:flex;gap:8px;margin-bottom:12px}
+.search input{flex:1;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:13px}
+/* 详情页 */
+.master{display:grid;grid-template-columns:1fr 1.15fr;gap:18px}
+.itemlist{height:100%;max-height:640px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 2px 10px rgba(31,35,51,.04)}
+.itemlist .mini{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;cursor:pointer;border:1px solid transparent;margin-bottom:4px}
+.itemlist .mini:hover{background:#f4f7ff}
+.itemlist .mini.selected{background:#eaf0ff;border-color:var(--pri)}
+.itemlist .mini .ic{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,#3b6cff,#7a5cff);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.itemlist .mini .nm{font-weight:600;font-size:13px}
+.itemlist .mini .meta{font-size:11px;color:var(--sub);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
+.detail{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 2px 10px rgba(31,35,51,.04)}
+.detail h2{font-size:19px;font-weight:700;display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.detail h2 .id{font-size:12px;font-weight:600;color:var(--sub);background:#f0f3fa;padding:4px 10px;border-radius:20px}
+.detail .desc{color:var(--sub);font-size:13px;margin-bottom:16px}
+.sec{background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.sec h4{font-size:13px;color:var(--sub);font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.sec h4::before{content:"";width:3px;height:14px;background:var(--pri);border-radius:2px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px 16px}
+.kv .item .k{font-size:11px;color:var(--sub);margin-bottom:3px}
+.kv .item .v{font-size:14px;font-weight:600}
+.pillrow{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.pill{flex:1;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.pill .k{font-size:11px;color:var(--sub)} .pill .v{font-size:20px;font-weight:800;margin-top:4px}
+/* 查询页 */
+.qform{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 2px 10px rgba(31,35,51,.04)}
+.qform h3{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 16px}
+.qgrid .f{display:flex;flex-direction:column;gap:6px}
+.qgrid label{font-size:12px;color:var(--sub)}
+.qgrid input,.qgrid select{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;background:#fbfcfe;outline:none}
+.qgrid input:focus,.qgrid select:focus{border-color:var(--pri)}
+.qa{display:flex;gap:10px;margin-top:16px}
+.resultbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;color:var(--sub);font-size:13px}
+/* Modal */
+.mwrap{position:fixed;inset:0;background:rgba(20,27,53,.5);backdrop-filter:blur(3px);z-index:999;display:none;align-items:flex-start;justify-content:center;padding:40px 20px;overflow:auto}
+.mwrap.show{display:flex}
+.modal{background:#fff;border-radius:16px;max-width:760px;width:100%;padding:24px;box-shadow:0 20px 60px rgba(20,27,53,.3);position:relative;animation:pop .2s}
+@keyframes pop{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+.modal .close{position:absolute;top:16px;right:16px;border:none;background:#f0f3fa;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:15px;color:var(--sub)}
+.modal .close:hover{background:#e2e8f5}
+footer{text-align:center;color:var(--sub);font-size:12px;padding:20px 0;margin-top:10px}
+.hint{color:var(--sub);font-size:12px;margin-bottom:12px}
+@media(max-width:1000px){.grid,.grid2,.master{grid-template-columns:1fr}.itemlist{max-height:340px}}
+</style>
+</head>
+<body>
+<!-- 顶部导航 -->
+<div class="topbar">
+  <div class="brand">
+    <div class="logo">🔍</div>
+    <div>
+      <h1>巡检项运营统计系统</h1>
+      <div class="s">Inspection Item Operations Analytics</div>
+    </div>
+  </div>
+  <div class="nav">
+    <button class="active" onclick="goPage(0)">总览</button>
+    <button onclick="goPage(1)">巡检项详情</button>
+    <button onclick="goPage(2)">查询记录</button>
+  </div>
+</div>
+
+<div class="wrap">
+<!-- ============ 页面1：总览 ============ -->
+<section id="page0" class="page show">
+  <div class="filters">
+    <div class="f"><label>产品领域</label><select id="fDomain"><option value="">全部领域</option></select></div>
+    <div class="f"><label>部门</label><select id="fDept"><option value="">全部部门</option></select></div>
+    <div class="f"><label>月份范围</label><input type="month" id="fMonth" value="2026-06"></div>
+    <div class="f"><label>推送状态</label><select id="fPush"><option value="">全部</option><option value="推送">推送</option><option value="非推送">非推送</option></select></div>
+    <div class="f btnrow"><label>&nbsp;</label><button class="btn ghost" onclick="resetFilters()">重置</button></div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi c1"><div class="name">当前库总巡检项</div><div class="val">1,286</div><div class="trend up">↑ 3.2% 较上季</div></div>
+    <div class="kpi c2"><div class="name">活跃巡检项</div><div class="val">742</div><div class="trend up">↑ 57.7% 活跃占比</div></div>
+    <div class="kpi c3"><div class="name">覆盖率</div><div class="val">87.4%</div><div class="trend">目标 92%</div></div>
+    <div class="kpi c4"><div class="name">周活跃</div><div class="val">18k</div><div class="trend up">↑ 6.8%</div></div>
+    <div class="kpi c5"><div class="name">闭环率</div><div class="val">92.1%</div><div class="trend up">累计反馈 3,482</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>季度巡检项统计趋势 <span class="tag">趋势</span></h3>
+      <div class="toggle"><button class="active" onclick="switchTrend('line',this)">折线</button><button onclick="switchTrend('bar',this)">柱状</button></div>
+      <div id="trendChart" class="chartbox"></div>
+    </div>
+    <div class="card">
+      <h3>产品领域巡检项分布 <span class="tag">领域</span></h3>
+      <div class="chartbox sm" id="domainChart"></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>各部门巡检项数量 <span class="tag">部门</span></h3><div class="chartbox sm" id="deptChart"></div></div>
+    <div class="card"><h3>运营对比分析 <span class="tag">运营</span></h3><div class="chartbox sm" id="opsChart"></div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>代码量 / 代码行数分布 <span class="tag">代码</span></h3><div class="chartbox sm" id="codeChart"></div></div>
+    <div class="card"><h3>推送 / 非推送占比 <span class="tag">推送</span></h3><div class="chartbox sm" id="pushChart"></div></div>
+  </div>
+</section>
+
+<!-- ============ 页面2：巡检项详情 ============ -->
+<section id="page1" class="page">
+  <div class="filters" style="margin-bottom:18px">
+    <div class="f"><label>搜索</label><input id="dSearch" placeholder="ID / 名称 / 模块..." oninput="renderDetailList()"></div>
+    <div class="f"><label>产品领域</label><select id="dDomain"><option value="">全部领域</option></select></div>
+    <div class="f"><label>活跃状态</label><select id="dActive"><option value="">全部</option><option value="active">活跃</option><option value="stopped">停用</option></select></div>
+  </div>
+  <div class="master">
+    <div class="itemlist" id="itemList"></div>
+    <div class="detail" id="detailPane"></div>
+  </div>
+</section>
+
+<!-- ============ 页面3：查询记录 ============ -->
+<section id="page2" class="page">
+  <div class="qform">
+    <h3>🔎 多条件查询巡检记录</h3>
+    <div class="qgrid">
+      <div class="f"><label>巡检项 ID</label><input id="qId" placeholder="如 CHK-1000"></div>
+      <div class="f"><label>名称 / 关键字</label><input id="qName" placeholder="中文或英文名称"></div>
+      <div class="f"><label>所属模块</label><select id="qModule"><option value="">全部</option></select></div>
+      <div class="f"><label>提交人工号</label><input id="qEmp" placeholder="工号"></div>
+      <div class="f"><label>提交人姓名</label><input id="qEmpName" placeholder="姓名"></div>
+      <div class="f"><label>提交部门</label><input id="qDept" placeholder="一层~六层部门"></div>
+      <div class="f"><label>推送状态</label><select id="qPush"><option value="">全部</option><option value="推送">推送</option><option value="非推送">非推送</option></select></div>
+      <div class="f"><label>检查分类</label><select id="qCat"><option value="">全部</option><option value="自动">自动</option><option value="手动">手动</option></select></div>
+    </div>
+    <div class="qa"><button class="btn pri" onclick="doQuery()">查 询</button><button class="btn ghost" onclick="resetQuery()">清空条件</button></div>
+  </div>
+  <div class="card">
+    <div class="resultbar"><span>查询结果：<b id="qCount">0</b> 条</span><span class="hint" style="margin:0">点击行查看完整详情</span></div>
+    <div class="tablebox" style="height:auto;max-height:480px">
+      <table id="qTable"><thead></thead><tbody></tbody></table>
+    </div>
+  </div>
+</section>
+
+<footer>巡检项运营统计系统 · Demo 原型（演示数据，基于 design/key.txt 字段设计）</footer>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="mwrap" id="mwrap" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBody"></div>
+</div>
+
+<script>
+const domains=["无线接入","核心网","传输承载","云核心","能源","政企","终端"];
+const depts=["网络部","研发部","运维部","安全部","测试部","规划部","客户服务部"];
+const deptsL2=["研发","网络","市场","支撑"];
+const trendM=["24-12","25-02","25-04","25-06","25-08","25-10","25-12","26-09"];
+const trendData=[640,720,860,980,1105,1180,1235,1286];
+const domainData=[320,286,205,168,142,98,67];
+const deptData=[302,246,198,176,154,122,88];
+const opsLabels=["目标人数","覆盖人数","覆盖率","周活跃","使用频次","累计反馈","闭环率"];
+const opsVals=[20000,17486,87.4,18020,4.6,3482,92.1];
+const codeX=["接入/无线","核心网","传输","云核","能源","政企","终端"];
+const codeData=[52000,91000,46000,58000,29000,38000,24000];
+const codeLines=[1820,3240,1610,2050,920,1330,860];
+const pushVal=742,nopushVal=544;
+const ctrl=["中文","英文"];
+
+function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+const names=["接入质量检测","核心网配置校验","传输链路健康","云资源水位巡检","能耗告警核查","政企专线验证","终端版本比对","安全基线检查","光模块光衰检测","路由表一致性","VLAN划分审查","带宽利用率统计","风扇状态监测","地址池利用率","电源冗余检查","时延抖动监测","CRC误码统计","日志异常检测","协议合规校验","号段配置核查"];
+const namesP=["王强","李娜","张伟","赵敏","刘洋","陈静","杨帆","周婷","吴磊","徐慧"];
+const empl=["10021","10034","10087","10102","10155","10198","10203","10244","10261","10288"];
+
+const items=[];
+for(let i=0;i<20;i++){
+  items.push({
+    id:"CHK-"+String(1000+i*7),
+    module:domains[i%domains.length],
+    namecn:names[i],
+    nameen:"Inspect"+String(100+i)+"Check",
+    cat:i%2?"手动":"自动",
+    subcat:["一键诊断","深度检测","基线核查","增量比对","周期性","专项"][i%6],
+    ver:"V"+(2+((i%3)*2))+".("+(i%4)+")",
+    model:(i%3?"Model-X":"Model-Y")+String(100+i),
+    push:i%3!==0?"推送":"非推送",
+    cost:(rnd(8,150)/10).toFixed(1),
+    code:rnd(120,3200),
+    lines:rnd(120,3200),
+    active:i%4!==0,
+    emp:empl[i%empl.length],
+    empn:namesP[i%namesP.length],
+    d1:depts[i%depts.length],
+    d2:["研发","网络","市场","支撑"][i%4],
+    d3:"部"+((i%5)+1),
+    d4:["一组","二组","三组"][i%3],
+    d5:["","专项","","专项组"][i%4],
+    d6:""
+  });
+}
+
+// 图表实例
+const charts={};
+function initCharts(){
+  charts.trend=echarts.init(document.getElementById('trendChart'));
+  charts.domain=echarts.init(document.getElementById('domainChart'));
+  charts.dept=echarts.init(document.getElementById('deptChart'));
+  charts.ops=echarts.init(document.getElementById('opsChart'));
+  charts.code=echarts.init(document.getElementById('codeChart'));
+  charts.push=echarts.init(document.getElementById('pushChart'));
+}
+const axisStyle={axisLine:{lineStyle:{color:'#d5dbe8'}},axisLabel:{color:'#7a8098',fontSize:11},splitLine:{lineStyle:{color:'#eef1f6'}}};
+const tooltip={backgroundColor:'#fff',borderColor:'#eef1f6',textStyle:{color:'#1f2333',fontSize:12}};
+function renderCharts(){
+  charts.trend.setOption({tooltip:{...tooltip,trigger:'axis'},grid:{left:44,right:20,top:20,bottom:30},
+    xAxis:{type:'category',data:trendM,...axisStyle},yAxis:{type:'value',...axisStyle},
+    series:[{type:charts.trend.type||'line',smooth:true,data:trendData,itemStyle:{color:'#3b6cff'},lineStyle:{width:3,color:'#3b6cff'},
+      areaStyle:{color:{type:'linear',x:0,y:0,x2:0,y2:1,colorStops:[{offset:0,color:'rgba(59,108,255,.22)'},{offset:1,color:'rgba(59,108,255,0)'}]}},symbolSize:6}]},true);
+  charts.domain.setOption({tooltip:{...tooltip,trigger:'axis'},grid:{left:40,right:14,top:16,bottom:36},
+    xAxis:{type:'category',data:domains,axisLabel:{color:'#7a8098',fontSize:10,rotate:30},axisLine:{lineStyle:{color:'#d5dbe8'}}},yAxis:{type:'value',...axisStyle},
+    series:[{type:'bar',data:domainData,barWidth:'55%',itemStyle:{borderRadius:[6,6,0,0],color:'#3b6cff'}}]},true);
+  charts.dept.setOption({tooltip:{...tooltip,trigger:'axis'},grid:{left:44,right:14,top:16,bottom:36},
+    xAxis:{type:'category',data:depts,axisLabel:{color:'#7a8098',fontSize:10,rotate:30},axisLine:{lineStyle:{color:'#d5dbe8'}}},yAxis:{type:'value',...axisStyle},
+    series:[{type:'bar',data:deptData,barWidth:'55%',itemStyle:{borderRadius:[6,6,0,0],color:'#24c6a6'}}]},true);
+  charts.ops.setOption({tooltip:{...tooltip,trigger:'axis'},grid:{left:44,right:20,top:30,bottom:36},
+    xAxis:{type:'category',data:opsLabels,axisLabel:{color:'#7a8098',fontSize:10,rotate:25},axisLine:{lineStyle:{color:'#d5dbe8'}}},yAxis:[{type:'value',...axisStyle},{type:'value',...axisStyle}],
+    series:[{type:'bar',data:opsVals,barWidth:'50%',itemStyle:{borderRadius:[6,6,0,0],color:'#7a5cff'}},
+      {type:'line',yAxisIndex:1,data:opsVals,lineStyle:{color:'#ffab40',width:2},symbol:'circle',symbolSize:6,itemStyle:{color:'#ffab40'}}]},true);
+  charts.code.setOption({tooltip:{...tooltip,trigger:'axis'},grid:{left:48,right:14,top:28,bottom:36},
+    legend:{data:['代码量(LOC)','代码行数'],top:0,textStyle:{fontSize:10,color:'#7a8098'}},
+    xAxis:{type:'category',data:codeX,axisLabel:{color:'#7a8098',fontSize:10,rotate:25},axisLine:{lineStyle:{color:'#d5dbe8'}}},yAxis:{type:'value',...axisStyle},
+    series:[{name:'代码量(LOC)',type:'bar',data:codeData,barWidth:'35%',itemStyle:{borderRadius:[5,5,0,0],color:'#3b6cff'}},
+      {name:'代码行数',type:'line',data:codeLines,lineStyle:{color:'#ff5c6c',width:2},symbol:'circle',symbolSize:5,itemStyle:{color:'#ff5c6c'}}]},true);
+  charts.push.setOption({tooltip:{...tooltip,trigger:'item',formatter:'{b}: {c} ({d}%)'},legend:{bottom:0,textStyle:{fontSize:11,color:'#7a8098'}},color:['#3b6cff','#c5cde8'],
+    series:[{type:'pie',radius:['45%','70%'],center:['50%','42%'],itemStyle:{borderRadius:6,borderColor:'#fff',borderWidth:2},label:{fontSize:12,formatter:'{b}\n{c}'},
+      data:[{name:'推送',value:pushVal},{name:'非推送',value:nopushVal}]}]},true);
+}
+function switchTrend(type,btn){
+  charts.trend.type=type;
+  document.querySelectorAll('.toggle button').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  renderCharts();
+}
+window.addEventListener('resize',()=>{Object.values(charts).forEach(c=>c.resize())});
+
+// 页面切换
+function goPage(n){
+  document.querySelectorAll('.nav button').forEach((b,i)=>b.classList.toggle('active',i===n));
+  document.querySelectorAll('.page').forEach((p,i)=>p.classList.toggle('show',i===n));
+  if(n===0)Object.values(charts).forEach(c=>c.resize());
+  if(n===1)renderDetailList();
+  if(n===2)renderQueryTable();
+}
+
+// 表格排序需要
+const sortKey={};
+function sortTableId(tableId,key,dir){
+  sortKey[tableId]={k:key,dir:dir||1};
+}
+
+// 详情弹窗内容（复用）
+function detailHTML(it){
+  const push=it.push==='推送'?'b-push':'b-nopush';
+  const act=it.active?'b-active':'b-stopped';
+  const cat=it.cat==='自动'?'b-auto':'b-manual';
+  return `<div class="modal">
+    <button class="close" onclick="closeModal()">✕</button>
+    <h2 style="font-size:19px;font-weight:700;margin-bottom:6px">${it.namecn} <span class="id">${it.id}</span></h2>
+    <div class="desc" style="color:var(--sub);font-size:13px;margin-bottom:14px">${it.nameen}</div>
+    <div class="pillrow">
+      <div class="pill"><div class="k">现网耗时</div><div class="v">${it.cost}s</div></div>
+      <div class="pill"><div class="k">代码行数</div><div class="v">${it.lines.toLocaleString()}</div></div>
+      <div class="pill"><div class="k">推送状态</div><div class="v" style="font-size:15px"><span class="badge ${push}">${it.push}</span></div></div>
+      <div class="pill"><div class="k">活跃状态</div><div class="v" style="font-size:15px"><span class="badge ${act}">${it.active?'活跃':'停用'}</span></div></div>
+    </div>
+    <div class="sec"><h4>巡检项基本信息</h4><div class="kv">
+      <div class="item"><div class="k">检查项 ID</div><div class="v">${it.id}</div></div>
+      <div class="item"><div class="k">所属模块</div><div class="v">${it.module}</div></div>
+      <div class="item"><div class="k">名称(中文)</div><div class="v">${it.namecn}</div></div>
+      <div class="item"><div class="k">名称(英文)</div><div class="v">${it.nameen}</div></div>
+      <div class="item"><div class="k">检查分类</div><div class="v"><span class="badge ${cat}">${it.cat}</span></div></div>
+      <div class="item"><div class="k">检查项分类</div><div class="v">${it.subcat}</div></div>
+      <div class="item"><div class="k">版本范围</div><div class="v">${it.ver}</div></div>
+      <div class="item"><div class="k">产品型号</div><div class="v">${it.model}</div></div>
+      <div class="item"><div class="k">推送状态</div><div class="v"><span class="badge ${push}">${it.push}</span></div></div>
+      <div class="item"><div class="k">现网耗时</div><div class="v">${it.cost}s</div></div>
+      <div class="item"><div class="k">代码量</div><div class="v">${it.code.toLocaleString()} LOC</div></div>
+      <div class="item"><div class="k">活跃</div><div class="v"><span class="badge ${act}">${it.active?'活跃':'停用'}</span></div></div>
+    </div></div>
+    <div class="sec"><h4>提交人员信息</h4><div class="kv">
+      <div class="item"><div class="k">工号</div><div class="v">${it.emp}</div></div>
+      <div class="item"><div class="k">姓名</div><div class="v">${it.empn}</div></div>
+      <div class="item"><div class="k">一层部门</div><div class="v">${it.d1}</div></div>
+      <div class="item"><div class="k">二层部门</div><div class="v">${it.d2}</div></div>
+      <div class="item"><div class="k">三层部门</div><div class="v">${it.d3}</div></div>
+      <div class="item"><div class="k">四层部门</div><div class="v">${it.d4}</div></div>
+      <div class="item"><div class="k">五层部门</div><div class="v">${it.d5||'-'}</div></div>
+      <div class="item"><div class="k">六层部门</div><div class="v">${it.d6||'-'}</div></div>
+    </div></div>
+  </div>`;
+}
+function openDetail(it){
+  document.getElementById('modalBody').innerHTML=detailHTML(it);
+  document.getElementById('mwrap').classList.add('show');
+}
+function closeModal(){document.getElementById('mwrap').classList.remove('show')}
+
+// 页面2：详情列表 + 详情面板
+let selIdx=-1;
+function renderDetailList(){
+  const q=(document.getElementById('dSearch').value||'').toLowerCase();
+  const fd=document.getElementById('dDomain').value;
+  const fa=document.getElementById('dActive').value;
+  let list=items.filter(it=>(!q||it.id.toLowerCase().includes(q)||it.namecn.toLowerCase().includes(q)||it.nameen.toLowerCase().includes(q)||it.module.toLowerCase().includes(q))
+    &&(!fd||it.module===fd)&&(!fa||(fa==='active'?it.active:!it.active)));
+  const box=document.getElementById('itemList');
+  box.innerHTML=list.map((it,i)=>{
+    const j=items.indexOf(it);
+    return `<div class="mini ${j===selIdx?'selected':''}" onclick="selItem(${j})">
+      <div class="ic">${it.namecn.slice(0,1)}</div>
+      <div><div class="nm">${it.namecn}</div><div class="meta"><span>${it.id}</span><span>${it.module}</span><span class="badge ${it.active?'b-active':'b-stopped'}">${it.active?'活跃':'停用'}</span></div></div>
+    </div>`;
+  }).join('')||'<div style="color:var(--sub);text-align:center;padding:30px">无匹配巡检项</div>';
+  if(selIdx>=0 && items.indexOf(items[selIdx])>=0){renderDetailPane(items[selIdx]);}
+  else if(list.length){selIdx=items.indexOf(list[0]);renderDetailPane(items[selIdx]);}
+  else renderDetailPane(null);
+}
+function selItem(i){selIdx=i;renderDetailList();}
+function renderDetailPane(it){
+  const pane=document.getElementById('detailPane');
+  if(!it){pane.innerHTML='<h2>选择左侧巡检项查看详情</h2>';return;}
+  const push=it.push==='推送'?'b-push':'b-nopush';
+  const act=it.active?'b-active':'b-stopped';
+  const cat=it.cat==='自动'?'b-auto':'b-manual';
+  pane.innerHTML=`<h2>${it.namecn} <span class="id">${it.id}</span></h2>
+    <div class="desc" style="color:var(--sub);font-size:13px;margin-bottom:16px">${it.nameen} · 由 ${it.empn}(${it.emp}) 提交</div>
+    <div class="pillrow">
+      <div class="pill"><div class="k">现网耗时</div><div class="v">${it.cost}s</div></div>
+      <div class="pill"><div class="k">代码行数</div><div class="v">${it.lines.toLocaleString()}</div></div>
+      <div class="pill"><div class="k">版本范围</div><div class="v">${it.ver}</div></div>
+      <div class="pill"><div class="k">活跃</div><div class="v" style="font-size:15px"><span class="badge ${act}">${it.active?'活跃':'停用'}</span></div></div>
+    </div>
+    <div class="sec"><h4>巡检项基本信息</h4><div class="kv">
+      <div class="item"><div class="k">检查项 ID</div><div class="v">${it.id}</div></div>
+      <div class="item"><div class="k">所属模块</div><div class="v">${it.module}</div></div>
+      <div class="item"><div class="k">名称(中文)</div><div class="v">${it.namecn}</div></div>
+      <div class="item"><div class="k">名称(英文)</div><div class="v">${it.nameen}</div></div>
+      <div class="item"><div class="k">检查分类</div><div class="v"><span class="badge ${cat}">${it.cat}</span></div></div>
+      <div class="item"><div class="k">检查项分类</div><div class="v">${it.subcat}</div></div>
+      <div class="item"><div class="k">版本范围</div><div class="v">${it.ver}</div></div>
+      <div class="item"><div class="k">产品型号</div><div class="v">${it.model}</div></div>
+      <div class="item"><div class="k">推送状态</div><div class="v"><span class="badge ${push}">${it.push}</span></div></div>
+      <div class="item"><div class="k">现网耗时</div><div class="v">${it.cost}s</div></div>
+      <div class="item"><div class="k">代码量</div><div class="v">${it.code.toLocaleString()} LOC</div></div>
+      <div class="item"><div class="k">代码行数</div><div class="v">${it.lines.toLocaleString()}</div></div>
+    </div></div>
+    <div class="sec"><h4>提交人员信息</h4><div class="kv">
+      <div class="item"><div class="k">工号</div><div class="v">${it.emp}</div></div>
+      <div class="item"><div class="k">姓名</div><div class="v">${it.empn}</div></div>
+      <div class="item"><div class="k">一层部门</div><div class="v">${it.d1}</div></div>
+      <div class="item"><div class="k">二层部门</div><div class="v">${it.d2}</div></div>
+      <div class="item"><div class="k">三层部门</div><div class="v">${it.d3}</div></div>
+      <div class="item"><div class="k">四层部门</div><div class="v">${it.d4}</div></div>
+      <div class="item"><div class="k">五层部门</div><div class="v">${it.d5||'-'}</div></div>
+      <div class="item"><div class="k">六层部门</div><div class="v">${it.d6||'-'}</div></div>
+    </div></div>
+    <button class="btn pri" style="margin-top:6px" onclick="openDetail(items[${items.indexOf(it)}])">🗂 查看完整详情卡片</button>`;
+}
+
+// 页面3：查询
+function doQuery(){
+  renderQueryTable();
+}
+function resetQuery(){
+  ['qId','qName','qEmp','qEmpName','qDept'].forEach(id=>document.getElementById(id).value='');
+  ['qModule','qPush','qCat'].forEach(id=>document.getElementById(id).value='');
+  renderQueryTable();
+}
+function renderQueryTable(){
+  const q=document.getElementById('qId').value.trim().toLowerCase();
+  const n=document.getElementById('qName').value.trim().toLowerCase();
+  const m=document.getElementById('qModule').value;
+  const e=document.getElementById('qEmp').value.trim().toLowerCase();
+  const em=document.getElementById('qEmpName').value.trim().toLowerCase();
+  const d=document.getElementById('qDept').value.trim().toLowerCase();
+  const p=document.getElementById('qPush').value;
+  const c=document.getElementById('qCat').value;
+  let result=items.filter(it=>(!q||it.id.toLowerCase().includes(q))&&(!n||it.namecn.toLowerCase().includes(n)||it.nameen.toLowerCase().includes(n))
+    &&(!m||it.module===m)&&(!e||it.emp.includes(e))&&(!em||it.empn.toLowerCase().includes(em))
+    &&(!d||it.d1.toLowerCase().includes(d)||it.d2.toLowerCase().includes(d)||it.d3.toLowerCase().includes(d)||it.d4.toLowerCase().includes(d)||(it.d5||'').toLowerCase().includes(d)||(it.d6||'').toLowerCase().includes(d))
+    &&(!p||it.push===p)&&(!c||it.cat===c));
+  if(sortKey.qt){const s=sortKey.qt;result.sort((a,b)=>(String(a[s.k]).localeCompare(String(b[s.k]),'zh'))*s.dir);}
+  const t=document.getElementById('qTable');
+  const cols=["ID","所属模块","名称(中)","检查分类","版本范围","推送","现网耗时","工号","提交人姓名"];
+  t.getElementsByTagName('thead')[0].innerHTML='<tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>';
+  t.querySelector('tbody').innerHTML=result.map(it=>`<tr onclick="openDetail(items[${items.indexOf(it)}])">
+    <td>${it.id}</td><td>${it.module}</td><td>${it.namecn}</td><td>${it.cat}</td><td>${it.ver}</td>
+    <td><span class="badge ${it.push==='推送'?'b-push':'b-nopush'}">${it.push}</span></td>
+    <td>${it.cost}s</td><td>${it.emp}</td><td>${it.empn}</td></tr>`).join('')||'<tr><td colspan="9" style="color:var(--sub);text-align:center;padding:30px">未找到匹配记录</td></tr>';
+  document.getElementById('qCount').textContent=result.length;
+}
+
+// 初始化下拉
+function initSelects(){
+  [['fDomain','dDomain','qModule']].forEach(pair=>{});
+  ['fDomain','dDomain'].forEach(id=>{const s=document.getElementById(id);domains.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;s.appendChild(o);});});
+  const qm=document.getElementById('qModule');domains.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;qm.appendChild(o);});
+  const fd=document.getElementById('fDept');depts.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;fd.appendChild(o);});
+}
+function resetFilters(){
+  document.getElementById('fDomain').value='';document.getElementById('fDept').value='';
+  document.getElementById('fPush').value='';document.getElementById('fMonth').value='2026-06';
+}
+['fDomain','fDept','fPush','fMonth'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{}));
+['dDomain','dActive'].forEach(id=>document.getElementById(id).addEventListener('change',renderDetailList));
+
+// 启动
+initSelects();
+initCharts();
+renderCharts();
+renderDetailList();
+renderQueryTable();
+</script>
+</body>
+</html>

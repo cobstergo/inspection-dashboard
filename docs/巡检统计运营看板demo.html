@@ -1,740 +1,761 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>巡检统计运营看板</title>
 <style>
   :root{
-    --bg:#f4f6fb;
-    --card:#ffffff;
-    --line:#e8ecf4;
-    --ink:#1f2a44;
-    --muted:#7a86a0;
-    --brand:#2f6bff;
-    --brand2:#5b8cff;
-    --accent:#12b76a;
-    --warn:#f79009;
-    --danger:#f04438;
-    --shadow:0 8px 24px rgba(31,42,68,.08);
+    --bg:#f4f6fb; --panel:#ffffff; --panel-2:#fafbfe; --line:#e7ebf3; --line-2:#eef1f8;
+    --ink:#101a2e; --ink-2:#4d5a72; --muted:#8892a6;
+    --brand:#2f6bff; --brand-2:#5b8cff; --brand-soft:#eaf0ff;
+    --ok:#12b76a; --ok-soft:#e7f8f0; --warn:#f79009; --warn-soft:#fef3e2;
+    --danger:#f04438; --danger-soft:#fdecea; --violet:#7c3aed; --cyan:#0ea5e9;
+    --radius:16px; --radius-sm:10px;
+    --shadow:0 6px 20px rgba(16,26,46,.06); --shadow-lg:0 18px 44px rgba(16,26,46,.14);
+    --sidebar:linear-gradient(180deg,#0d1a38,#0a1428);
+  }
+  [data-theme="dark"]{
+    --bg:#0a1020; --panel:#131c30; --panel-2:#0f1729; --line:#233049; --line-2:#1b2740;
+    --ink:#e8eefc; --ink-2:#a9b6d0; --muted:#6f7d9a;
+    --brand:#5b8cff; --brand-2:#7ba3ff; --brand-soft:#1b2a4d;
+    --ok-soft:#123626; --warn-soft:#3a2a12; --danger-soft:#3a1a19;
+    --shadow:0 6px 20px rgba(0,0,0,.35); --shadow-lg:0 18px 44px rgba(0,0,0,.5);
+    --sidebar:linear-gradient(180deg,#0a1428,#070d1c);
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
-    background:var(--bg);color:var(--ink);line-height:1.55;padding:0 0 40px;
-  }
-  .wrap{max-width:1360px;margin:0 auto;padding:0 24px}
-  /* header */
-  header.app{
-    background:linear-gradient(120deg,#2f6bff,#1d3fb8);
-    color:#fff;padding:24px 0 0;
-    box-shadow:var(--shadow);
-  }
-  header.app .top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:20px}
-  header.app h1{font-size:24px;font-weight:700;letter-spacing:1px}
-  header.app .sub{opacity:.85;font-size:13px;margin-top:4px}
-  .meta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-  .pill{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);
-    padding:6px 12px;border-radius:999px;font-size:12px}
-  .dropdown{background:#fff;color:var(--ink);border:none;border-radius:8px;
-    padding:8px 12px;font-size:13px;cursor:pointer;outline:none}
-  /* page-level nav tabs */
-  .nav-tabs{display:flex;gap:4px;padding:0 24px;overflow-x:auto}
-  .nav-tabs button{
-    appearance:none;border:none;background:transparent;color:rgba(255,255,255,.72);
-    font-size:15px;font-weight:600;padding:12px 22px;cursor:pointer;white-space:nowrap;
-    border-bottom:3px solid transparent;transition:all .2s ease;
-  }
-  .nav-tabs button:hover{color:#fff}
-  .nav-tabs button.active{color:#fff;border-bottom-color:#fff;background:rgba(255,255,255,.08)}
-  .nav-tabs button small{display:block;font-size:11px;font-weight:400;opacity:.7;margin-top:1px}
-  /* panels */
-  .panel{display:none}
-  .panel.active{display:block;animation:fade .3s ease}
+  body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:6px}
+  button{font-family:inherit}
+  /* layout */
+  .app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+  .sidebar{background:var(--sidebar);color:#c8d3ea;display:flex;flex-direction:column;
+    padding:20px 14px;position:sticky;top:0;height:100vh}
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 20px}
+  .logo{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#4f8bff,#2f6bff);color:#fff;font-weight:800;font-size:18px}
+  .brand-txt b{display:block;color:#fff;font-size:15px;letter-spacing:.5px}
+  .brand-txt span{font-size:11px;color:#7f8fb3}
+  .nav{display:flex;flex-direction:column;gap:4px}
+  .nav-item{display:flex;align-items:center;gap:10px;background:transparent;border:none;
+    color:#a9b6d0;padding:11px 12px;border-radius:10px;font-size:14px;font-weight:600;
+    cursor:pointer;text-align:left;transition:all .15s ease}
+  .nav-item .ico{width:18px;text-align:center;opacity:.85}
+  .nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+  .nav-item.active{background:linear-gradient(90deg,rgba(91,140,255,.35),rgba(91,140,255,.12));
+    color:#fff;box-shadow:inset 0 0 0 1px rgba(91,140,255,.4)}
+  .side-foot{margin-top:auto}
+  .side-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+    border-radius:12px;padding:12px}
+  .side-card-title{font-size:11px;color:#7f8fb3;margin-bottom:4px}
+  .side-card div:last-child{font-size:12px;color:#d7e0f2;font-variant-numeric:tabular-nums}
+  .main{min-width:0;display:flex;flex-direction:column}
+  /* topbar */
+  .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
+    gap:16px;flex-wrap:wrap;padding:14px 24px;background:color-mix(in srgb,var(--bg) 82%,transparent);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .crumb{font-size:13px;color:var(--muted)}
+  .crumb b{color:var(--ink)}
+  .tb-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+  .seg button{border:none;background:transparent;color:var(--muted);font-size:13px;font-weight:600;
+    padding:5px 12px;border-radius:7px;cursor:pointer}
+  .seg button.active{background:var(--brand);color:#fff}
+  .sel{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:10px;
+    padding:8px 12px;font-size:13px;cursor:pointer}
+  .btn{background:var(--brand);color:#fff;border:none;border-radius:10px;padding:8px 14px;
+    font-size:13px;font-weight:600;cursor:pointer;transition:filter .15s}
+  .btn:hover{filter:brightness(1.06)}
+  .btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+  .icon-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel);color:var(--ink);cursor:pointer;font-size:16px}
+  .only-mobile{display:none}
+  /* content */
+  .content{padding:22px 24px 48px;position:relative}
+  .view{display:none}
+  .view.active{display:block;animation:fade .28s ease}
   @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  /* section */
-  section.block{margin-top:24px}
-  .sec-title{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;
-    color:var(--ink);margin-bottom:16px}
-  .sec-title .tag{background:var(--brand);color:#fff;font-size:12px;padding:3px 10px;
-    border-radius:6px;font-weight:600}
-  .sec-title .desc{font-size:13px;color:var(--muted);font-weight:400}
-  /* kpi cards */
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
-  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;
-    padding:18px 18px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
-  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--brand)}
-  .kpi.green::before{background:var(--accent)}
-  .kpi.orange::before{background:var(--warn)}
-  .kpi.red::before{background:var(--danger)}
-  .kpi .label{font-size:13px;color:var(--muted)}
-  .kpi .num{font-size:30px;font-weight:800;margin-top:6px;letter-spacing:.5px}
-  .kpi .num small{font-size:13px;font-weight:600;color:var(--muted);margin-left:4px}
-  .kpi .foot{font-size:12px;color:var(--muted);margin-top:8px}
-  .kpi .foot .up{color:var(--accent)}
-  .kpi .foot .down{color:var(--danger)}
-  /* grid cards */
-  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  .sec-head{display:flex;align-items:center;gap:12px;margin:2px 0 16px}
+  .sec-head h2{font-size:19px;font-weight:800;letter-spacing:.3px}
+  .sec-head .sub{font-size:12px;color:var(--muted)}
+  /* kpi */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:transform .18s,box-shadow .18s}
+  .kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+  .kpi-top{display:flex;align-items:center;justify-content:space-between}
+  .kpi .label{font-size:13px;color:var(--muted);font-weight:600}
+  .kpi .dot{width:8px;height:8px;border-radius:3px;background:var(--brand)}
+  .kpi .num{font-size:28px;font-weight:800;margin-top:6px;letter-spacing:.4px;font-variant-numeric:tabular-nums}
+  .kpi .num small{font-size:13px;color:var(--muted);font-weight:600;margin-left:3px}
+  .kpi-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:6px}
+  .delta{font-size:12px;font-weight:700}
+  .delta.up{color:var(--ok)} .delta.down{color:var(--danger)}
+  .delta .mut{color:var(--muted);font-weight:500;margin-left:4px}
+  .spark{width:76px;height:30px}
+  /* cards & grid */
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
     padding:18px;box-shadow:var(--shadow)}
-  .card h3{font-size:15px;font-weight:700;margin-bottom:4px}
-  .card .hint{font-size:12px;color:var(--muted);margin-bottom:14px}
-  .span12{grid-column:span 12}.span8{grid-column:span 8}.span6{grid-column:span 6}
-  .span4{grid-column:span 4}.span7{grid-column:span 7}.span5{grid-column:span 5}
-  @media(max-width:900px){.span8,.span6,.span4,.span7,.span5{grid-column:span 12}}
-  /* horizontal bars */
-  .hbar-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-  .hbar-row .name{width:96px;font-size:13px;color:var(--ink);flex-shrink:0;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .hbar-track{flex:1;height:14px;background:#eef1f8;border-radius:999px;overflow:hidden}
-  .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--brand2),var(--brand));width:0;transition:width 1s ease}
+  .card h3{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+  .card h3 .mk{width:4px;height:15px;border-radius:2px;background:var(--brand)}
+  .card .hint{font-size:12px;color:var(--muted);margin:4px 0 14px}
+  .span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}
+  .span6{grid-column:span 6}.span7{grid-column:span 7}.span8{grid-column:span 8}.span12{grid-column:span 12}
+  @media(max-width:1080px){.span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 12}}
+  /* donut */
+  .donut-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center}
+  .donut-holder{position:relative}
+  .donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+  .donut-center b{font-size:22px}
+  .donut-center span{font-size:11px;color:var(--muted)}
+  .legend{display:grid;gap:8px;min-width:150px}
+  .legend li{list-style:none;display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;padding:2px 4px;border-radius:6px}
+  .legend li:hover{background:var(--line-2)}
+  .legend .dot{width:9px;height:9px;border-radius:3px}
+  .legend b{margin-left:auto;font-variant-numeric:tabular-nums}
+  .legend .pc{width:44px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+  /* bars */
+  .hbar-row{display:flex;align-items:center;gap:12px;margin-bottom:13px;cursor:pointer}
+  .hbar-row:hover .name{color:var(--brand)}
+  .hbar-row .name{width:104px;font-size:12.5px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s}
+  .hbar-track{flex:1;height:13px;background:var(--line-2);border-radius:999px;overflow:hidden}
+  .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--brand-2),var(--brand));width:0;transition:width .8s cubic-bezier(.22,1,.36,1)}
   .hbar-fill.a{background:linear-gradient(90deg,#34d399,#12b76a)}
   .hbar-fill.b{background:linear-gradient(90deg,#fbbf24,#f79009)}
   .hbar-fill.c{background:linear-gradient(90deg,#a78bfa,#7c3aed)}
-  .hbar-row .val{width:44px;text-align:right;font-size:13px;font-weight:700}
-  .hbar-row .pct{width:48px;text-align:right;font-size:12px;color:var(--muted)}
-  /* donut */
-  .donut-wrap{display:flex;align-items:center;gap:20px;justify-content:center;flex-wrap:wrap}
-  .donut{width:180px;height:180px;border-radius:50%;position:relative}
-  .donut::after{content:"";position:absolute;inset:26%;background:#fff;border-radius:50%}
-  .donut .center{position:absolute;inset:0;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;z-index:2}
-  .donut .center b{font-size:24px}
-  .donut .center span{font-size:11px;color:var(--muted)}
-  .legend{display:grid;gap:8px;min-width:170px}
-  .legend li{list-style:none;display:flex;align-items:center;gap:8px;font-size:13px}
-  .legend .dot{width:10px;height:10px;border-radius:3px}
-  .legend b{margin-left:auto;font-weight:700}
-  /* svg trend */
-  .trend{width:100%}
-  .trend .axis{stroke:#d7deee;stroke-width:1}
-  .trend .grid{stroke:#eef1f8;stroke-width:1}
-  .trend .line{fill:none;stroke:var(--brand);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-  .trend .area{fill:url(#areaGrad)}
-  .trend .bar{fill:var(--brand2);opacity:.85}
-  .trend text{font-size:11px;fill:var(--muted)}
-  .trend .spark-label{font-size:12px;fill:var(--ink);font-weight:600}
-  /* tables */
-  .tbl-wrap{overflow-x:auto}
-  table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
-  thead th{background:#f2f5fc;color:var(--ink);text-align:left;padding:10px 12px;
-    font-weight:700;white-space:nowrap;border-bottom:1px solid var(--line)}
-  tbody td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
-  tbody tr:hover{background:#f7faff}
-  .badge{padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
-  .badge.on{background:#e7f8f0;color:#0a9151}
-  .badge.off{background:#fdecea;color:#c0392b}
-  .badge.mod{background:#eef2ff;color:#2f6bff}
-  .badge.new{background:#ffe9d6;color:#c8740a}
-  .mono{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:12px}
-  .foot{font-size:12px;color:var(--muted);margin-top:10px}
-  .omrp-link{color:var(--brand);text-decoration:none;font-weight:600}
-  .omrp-link:hover{text-decoration:underline}
-  .pt-badge{display:inline-block;padding:2px 8px;border-radius:6px;background:#eef2ff;color:#2f6bff;font-size:12px;font-weight:600}
-  .pt-filter{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
-  .pt-filter .fl{font-size:13px;color:var(--muted);font-weight:600}
-  .pt-filter button{border:1px solid var(--line);background:#fff;color:var(--muted);
-    padding:6px 14px;border-radius:999px;font-size:13px;cursor:pointer;transition:all .15s ease}
-  .pt-filter button:hover{border-color:var(--brand);color:var(--brand)}
-  .pt-filter button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
-  /* 产品领域柱状图 */
-  .vbar{display:flex;align-items:flex-end;gap:10px;height:200px;padding:0 6px}
-  .vbar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
-  .vbar-val{font-size:12px;font-weight:700;color:var(--ink);margin-bottom:4px}
-  .vbar-track{width:100%;max-width:46px;height:140px;background:#eef1f8;border-radius:6px 6px 0 0;display:flex;align-items:flex-end;overflow:hidden}
-  .vbar-fill{width:100%;background:linear-gradient(180deg,var(--brand2),var(--brand));border-radius:6px 6px 0 0}
-  .vbar-name{font-size:11px;color:var(--muted);margin-top:6px;text-align:center;line-height:1.3}
-  /* 每日更新闻面积图 */
-  .dtrend .grid{stroke:#eef1f8;stroke-width:1}
-  .dtrend .line{fill:none;stroke:var(--brand);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-  .dtrend .area{fill:url(#dailyGrad)}
-  .dtrend .dot{fill:var(--brand)}
-  .dtrend text{font-size:10px;fill:var(--muted)}
-  .dept-path{font-size:12px;color:var(--muted);white-space:normal;line-height:1.4;max-width:200px}
-  .dept-path b{color:var(--ink);font-weight:600}
-  .subchip{display:inline-flex;align-items:center;gap:6px}
-  .subchip .avatar{width:24px;height:24px;border-radius:50%;background:var(--brand2);
-    color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
-  .time{font-variant-numeric:tabular-nums;font-size:12px}
-  .time .date{color:var(--ink);font-weight:600}
-  .time .clock{color:var(--muted)}
-  /* period compare table */
+  .hbar-fill.d{background:linear-gradient(90deg,#38bdf8,#0ea5e9)}
+  .hbar-row .val{width:40px;text-align:right;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+  .hbar-row .pct{width:46px;text-align:right;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  /* svg charts */
+  .chart{width:100%;display:block}
+  .chart .gridline{stroke:var(--line-2);stroke-width:1}
+  .chart .axis-t{font-size:10px;fill:var(--muted)}
+  .chart .line{fill:none;stroke:var(--brand);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .chart .area{fill:url(#gArea)}
+  .chart .bar{fill:var(--brand-2);opacity:.9;cursor:pointer}
+  .chart .bar:hover{fill:var(--brand)}
+  .chart .dot{fill:var(--brand);cursor:pointer}
+  .chart .seg{cursor:pointer;transition:opacity .15s}
+  .chart .seg:hover{opacity:.82}
+  /* toolbar & chips */
+  .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    padding:6px 13px;border-radius:999px;font-size:12.5px;cursor:pointer;transition:all .15s}
+  .chip:hover{border-color:var(--brand);color:var(--brand)}
+  .chip.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .input{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);color:var(--ink);
+    border-radius:10px;padding:9px 13px;font-size:13px;outline:none}
+  .input:focus{border-color:var(--brand)}
+  .count{font-size:12px;color:var(--muted);white-space:nowrap}
+  /* table */
+  .tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;max-height:560px}
+  table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;min-width:1080px}
+  thead th{position:sticky;top:0;z-index:2;background:var(--panel-2);color:var(--ink-2);text-align:left;
+    padding:11px 12px;font-weight:700;white-space:nowrap;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
+  thead th:hover{color:var(--brand)}
+  thead th .arw{color:var(--brand);font-size:11px;margin-left:3px}
+  tbody td{padding:10px 12px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+  tbody tr:hover td{background:var(--panel-2)}
+  .badge{padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;display:inline-block}
+  .badge.on{background:var(--ok-soft);color:var(--ok)}
+  .badge.off{background:var(--danger-soft);color:var(--danger)}
+  .badge.pt{background:var(--brand-soft);color:var(--brand)}
+  .mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+  .sub{display:inline-flex;align-items:center;gap:6px}
+  .avatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--brand-2),var(--brand));
+    color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+  .dept{font-size:12px;color:var(--muted);white-space:normal;max-width:190px;line-height:1.4}
+  .omrp{color:var(--brand);text-decoration:none;font-weight:600}
+  .omrp:hover{text-decoration:underline}
+  .empty{padding:56px 20px;text-align:center;color:var(--muted)}
+  .empty .big{font-size:34px;opacity:.5}
+  /* pagination */
+  .pager{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .pager .pages{display:flex;gap:6px}
+  .pager button{min-width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--panel);
+    color:var(--ink);cursor:pointer;font-size:13px}
+  .pager button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .pager button:disabled{opacity:.45;cursor:not-allowed}
+  /* compare table */
   .cmp td.num{text-align:right;font-variant-numeric:tabular-nums}
-  .cmp .head-row th{background:#eaf1ff}
-  .trend-arrow{font-size:12px;margin-left:4px}
-  /* filter tabs (in-card) */
-  .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
-  .tabs button{border:1px solid var(--line);background:#fff;color:var(--muted);
-    padding:7px 16px;border-radius:999px;font-size:13px;cursor:pointer}
-  .tabs button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
-  .search{display:flex;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap}
-  .search input{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;
-    min-width:280px;outline:none}
-  .search input:focus{border-color:var(--brand)}
-  .search .count{font-size:12px;color:var(--muted)}
-  .search .sort{font-size:12px;color:var(--muted)}
-  /* spacer */
-  .mt16{margin-top:16px}
+  .cmp th{position:static;cursor:default}
+  .cmp th:hover{color:var(--ink-2)}
+  /* tooltip / toast */
+  .tooltip{position:fixed;z-index:80;display:none;background:rgba(16,26,46,.94);color:#fff;
+    font-size:12px;padding:6px 10px;border-radius:8px;pointer-events:none;box-shadow:var(--shadow-lg);white-space:nowrap}
+  [data-theme="dark"] .tooltip{background:rgba(233,240,252,.96);color:#101a2e}
+  .toasts{position:fixed;right:20px;bottom:20px;z-index:90;display:flex;flex-direction:column;gap:10px}
+  .toast{background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow-lg);border-radius:12px;
+    padding:11px 15px;font-size:13px;display:flex;align-items:center;gap:9px;animation:slideIn .25s ease}
+  .toast .tick{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+  @keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+  /* skeleton */
+  .skeleton-overlay{position:fixed;inset:0;z-index:70;background:color-mix(in srgb,var(--bg) 60%,transparent);
+    backdrop-filter:blur(1px);display:none}
+  .skeleton-overlay.show{display:block}
+  .skeleton-overlay::after{content:"";position:absolute;left:50%;top:90px;transform:translateX(-50%);
+    width:min(720px,80vw);height:120px;border-radius:16px;
+    background:linear-gradient(90deg,var(--line-2) 25%,var(--line) 37%,var(--line-2) 63%);
+    background-size:400% 100%;animation:shimmer 1.2s infinite}
+  @keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+  @media(max-width:900px){
+    .only-mobile{display:inline-block}
+    .app{grid-template-columns:1fr}
+    .sidebar{position:fixed;z-index:60;left:0;top:0;width:236px;transform:translateX(-100%);transition:transform .25s}
+    .app.sidebar-open .sidebar{transform:none}
+  }
 </style>
 </head>
 <body>
-
-<header class="app">
-  <div class="wrap">
-    <div class="top">
-      <div>
-        <h1>巡检统计运营看板</h1>
-        <div class="sub">Inspection Statistics & Operations Dashboard · 示例 Demo 数据</div>
-      </div>
-      <div class="meta">
-        <span class="pill">统计口径：2024 全年</span>
-        <select class="dropdown" onchange="window.refresh(this.value);this.value=this.value">
-          <option value="2024">2024 年</option>
-          <option value="2023">2023 年</option>
-        </select>
-        <span class="pill">更新：2024-12-31</span>
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">巡</div>
+      <div class="brand-txt"><b>巡检运营看板</b><span>Inspection Ops Console</span></div>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="stats"><span class="ico">▦</span>巡检项统计</button>
+      <button class="nav-item" data-view="ops"><span class="ico">◎</span>运营对比分析</button>
+      <button class="nav-item" data-view="items"><span class="ico">☰</span>巡检项基本信息</button>
+      <button class="nav-item" data-view="recent"><span class="ico">&#8635;</span>最新更新的巡检项</button>
+    </nav>
+    <div class="side-foot">
+      <div class="side-card">
+        <div class="side-card-title">数据更新时间</div>
+        <div id="lastUpdated">2024-12-31 08:00</div>
       </div>
     </div>
-  </div>
-  <div class="nav-tabs" id="navTabs">
-    <button class="active" data-panel="1">巡检项统计<small>Inspection Stats</small></button>
-    <button data-panel="2">运营对比分析<small>Comparison</small></button>
-    <button data-panel="3">巡检项基本信息<small>Item Info</small></button>
-    <button data-panel="4">最新更新的巡检项<small>Latest Updated</small></button>
-  </div>
-</header>
+  </aside>
 
-<div class="wrap">
-
-  <!-- ============ 页签 1：巡检项统计 ============ -->
-  <div class="panel active" data-panel="1">
-
-    <section class="block" id="s1">
-      <div class="sec-title"><span class="tag">01</span>巡检项统计 <span class="desc">Inspection Item Statistics</span></div>
-
-      <div class="kpis">
-        <div class="kpi"><div class="label">当前库上总巡检项数量</div>
-          <div class="num">1,286</div><div class="foot"><span class="up">▲ 8.4%</span> 环比上期</div></div>
-        <div class="kpi green"><div class="label">活跃巡检项数目</div>
-          <div class="num">1,042</div><div class="foot">占比 <b>81.0%</b></div></div>
-        <div class="kpi orange"><div class="label">涉及产品领域</div>
-          <div class="num">4</div><div class="foot">分布式 / 闪存 / 超融合 / 数据保护</div></div>
-        <div class="kpi"><div class="label">涉及部门</div>
-          <div class="num">14</div><div class="foot">含 6 个一级部门</div></div>
-        <div class="kpi red"><div class="label">巡检项代码量</div>
-          <div class="num">238.5<small>万行</small></div><div class="foot">平均 <b>1,855</b> 行/项</div></div>
+  <div class="main">
+    <header class="topbar">
+      <div class="tb-left" style="display:flex;align-items:center;gap:10px">
+        <button class="icon-btn only-mobile" id="menuBtn" aria-label="打开菜单">☰</button>
+        <div class="crumb">运营看板 <span>/</span> <b id="crumbCur">巡检项统计</b></div>
       </div>
-    </section>
+      <div class="tb-right">
+        <div class="seg" id="yearSeg" role="group" aria-label="年份">
+          <button data-year="2024" class="active">2024</button>
+          <button data-year="2023">2023</button>
+        </div>
+        <select class="sel" id="globalPt" aria-label="产品类型筛选">
+          <option value="">全部产品类型</option>
+          <option value="分布式">分布式</option>
+          <option value="闪存">闪存</option>
+          <option value="超融合">超融合</option>
+          <option value="数据保护">数据保护</option>
+        </select>
+        <button class="btn" id="refreshBtn">刷新</button>
+        <button class="icon-btn" id="themeBtn" aria-label="切换深浅主题">☾</button>
+      </div>
+    </header>
 
-    <section class="block">
-      <div class="grid">
-        <div class="card span4">
-          <h3>各产品领域巡检项数量</h3>
-          <div class="hint">依据巡检项基本信息·产品类型统计</div>
-          <div class="donut-wrap">
-            <div class="donut" id="domainDonut"><div class="center"><b>1,286</b><span>巡检项总数</span></div></div>
-            <ul class="legend" id="domainLegend"></ul>
+    <main class="content" id="content">
+
+      <!-- ================= 巡检项统计 ================= -->
+      <section class="view active" data-view="stats">
+        <div class="kpis" id="kpiRow"></div>
+        <div class="grid">
+          <div class="card span4">
+            <h3><i class="mk"></i>产品领域分布</h3>
+            <div class="hint">按产品类型（可点击下钻到明细）</div>
+            <div class="donut-wrap">
+              <div class="donut-holder">
+                <svg class="chart" id="donutChart" width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="产品领域分布"></svg>
+                <div class="donut-center"><b id="donutTotal">0</b><span>巡检项</span></div>
+              </div>
+              <ul class="legend" id="donutLegend"></ul>
+            </div>
+          </div>
+          <div class="card span8">
+            <h3><i class="mk"></i>所属模块分布</h3>
+            <div class="hint">依据巡检项基本信息·所属模块（点击下钻）</div>
+            <div id="moduleBars"></div>
+          </div>
+          <div class="card span6">
+            <h3><i class="mk"></i>各部门巡检项数量</h3>
+            <div class="hint">按提交人二层部门统计（点击下钻）</div>
+            <div id="deptBars"></div>
+          </div>
+          <div class="card span6">
+            <h3><i class="mk"></i>对应巡检项版本</h3>
+            <div class="hint">按版本区间分布（点击下钻）</div>
+            <div id="versionBars"></div>
+          </div>
+          <div class="card span7">
+            <h3><i class="mk"></i>每日巡检项更新数量</h3>
+            <div class="hint">近 14 天（整体趋势，悬停查看数值）</div>
+            <svg class="chart" id="dailyChart" viewBox="0 0 600 210" role="img" aria-label="每日更新数量"></svg>
+          </div>
+          <div class="card span5">
+            <h3><i class="mk"></i>季度巡检项统计</h3>
+            <div class="hint">季度新增 / 活跃趋势（整体趋势）</div>
+            <svg class="chart" id="quarterChart" viewBox="0 0 560 210" role="img" aria-label="季度统计"></svg>
           </div>
         </div>
-        <div class="card span8">
-          <h3>各部门巡检项数量</h3>
-          <div class="hint">Top 8 · 按巡检项数量排序</div>
-          <div id="deptBars"></div>
-        </div>
-        <div class="card span6">
-          <h3>各产品领域巡检项数量</h3>
-          <div class="hint">依据巡检项基本信息·产品类型统计</div>
-          <div class="vbar" id="domainBar"></div>
-        </div>
-        <div class="card span6">
-          <h3>每日巡检项更新数量</h3>
-          <div class="hint">近 14 天巡检项更新趋势</div>
-          <svg class="dtrend" id="dailyChart" viewBox="0 0 600 200"></svg>
-        </div>
-        <div class="card span7">
-          <h3>季度巡检项统计</h3>
-          <div class="hint">季度新增巡检项数量 / 活跃巡检项趋势</div>
-          <svg class="trend" id="trendChart" viewBox="0 0 640 240"></svg>
-        </div>
-        <div class="card span5">
-          <h3>对应巡检项版本</h3>
-          <div class="hint">各版本区间巡检项数量分布</div>
-          <div id="versionBars"></div>
-        </div>
-        <div class="card span12">
-          <h3>所属模块统计 · 分布</h3>
-          <div class="hint">依据巡检项基本信息·所属模块统计</div>
-          <div id="moduleBars"></div>
-        </div>
-      </div>
-    </section>
+      </section>
 
+      <!-- ================= 运营对比分析 ================= -->
+      <section class="view" data-view="ops">
+        <div class="kpis" id="opsKpis"></div>
+        <div class="grid">
+          <div class="card span12">
+            <h3><i class="mk"></i>运营对比分析 · 期间环比</h3>
+            <div class="hint">本期（2024-Q4）对比上期（2024-Q3）</div>
+            <div class="tbl-wrap" style="max-height:none">
+              <table class="cmp">
+                <thead><tr><th>指标</th><th>本期</th><th>上期</th><th>变化</th><th>环比</th><th>说明</th></tr></thead>
+                <tbody id="cmpRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 巡检项基本信息 ================= -->
+      <section class="view" data-view="items">
+        <div class="card">
+          <div class="toolbar">
+            <div class="chips" id="ptChips">
+              <button class="chip active" data-pt="">全部</button>
+              <button class="chip" data-pt="分布式">分布式</button>
+              <button class="chip" data-pt="闪存">闪存</button>
+              <button class="chip" data-pt="超融合">超融合</button>
+              <button class="chip" data-pt="数据保护">数据保护</button>
+            </div>
+            <input class="input" id="itemSearch" placeholder="搜索 检查项ID / 名称 / 模块 / 型号 / 产品类型 / 提交人 / 工号 …">
+            <span class="count" id="itemCount"></span>
+            <button class="btn ghost" id="exportItems">导出 CSV</button>
+          </div>
+          <div class="tbl-wrap" id="itemsTableWrap">
+            <table>
+              <thead><tr id="itemsHead"></tr></thead>
+              <tbody id="itemsBody"></tbody>
+            </table>
+          </div>
+          <div class="pager" id="itemsPager"></div>
+        </div>
+      </section>
+
+      <!-- ================= 最新更新的巡检项 ================= -->
+      <section class="view" data-view="recent">
+        <div class="card">
+          <div class="toolbar">
+            <input class="input" id="recentSearch" placeholder="搜索 检查项ID / 名称 / 模块 / 提交人 / 工号 …">
+            <span class="count" id="recentCount"></span>
+            <button class="btn ghost" id="exportRecent">导出 CSV</button>
+          </div>
+          <div class="tbl-wrap" style="max-height:none">
+            <table>
+              <thead><tr id="recentHead"></tr></thead>
+              <tbody id="recentBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
   </div>
-
-  <!-- ============ 页签 2：运营对比分析 ============ -->
-  <div class="panel" data-panel="2">
-
-    <section class="block" id="s2">
-      <div class="sec-title"><span class="tag">02</span>运营对比分析报告参数 <span class="desc">Operations Comparison Analysis</span></div>
-
-      <div class="kpis">
-        <div class="kpi"><div class="label">目标人数</div><div class="num">2,400</div>
-          <div class="foot">目标覆盖人员</div></div>
-        <div class="kpi green"><div class="label">覆盖人数</div><div class="num">1,968</div>
-          <div class="foot"><span class="up">▲ 6.2%</span> 环比</div></div>
-        <div class="kpi"><div class="label">覆盖率</div><div class="num">82.0<small>%</small></div>
-          <div class="foot">覆盖人数 / 目标人数</div></div>
-        <div class="kpi orange"><div class="label">周活跃</div><div class="num">1,412</div>
-          <div class="foot"><span class="up">▲ 4.8%</span> 周均</div></div>
-        <div class="kpi"><div class="label">使用频次</div><div class="num">6.5<small>次/人/周</small></div>
-          <div class="foot">活跃用户平均</div></div>
-        <div class="kpi red"><div class="label">累计反馈</div><div class="num">35,204</div>
-          <div class="foot">历史累计</div></div>
-        <div class="kpi green"><div class="label">闭环率</div><div class="num">91.3<small>%</small></div>
-          <div class="foot"><span class="up">▲ 2.1pt</span> 环比</div></div>
-      </div>
-
-      <div class="card mt16">
-        <h3>运营对比分析 · 期间环比</h3>
-        <div class="hint">本期（2024-Q4）对比上期（2024-Q3）</div>
-        <div class="tbl-wrap">
-          <table class="cmp">
-            <thead>
-              <tr class="head-row"><th>指标</th><th>本期</th><th>上期</th><th>变化</th><th>环比</th><th>说明</th></tr>
-            </thead>
-            <tbody id="cmpRows"></tbody>
-          </table>
-        </div>
-        <div class="foot">说明：覆盖率 = 覆盖人数 / 目标人数；周活跃为最近 7 天去重活跃人数；使用频次 = 活跃人次 / 周活跃人数。</div>
-      </div>
-    </section>
-
-  </div>
-
-  <!-- ============ 页签 3：巡检项基本信息（含最新提交人） ============ -->
-  <div class="panel" data-panel="3">
-
-    <section class="block" id="s3">
-      <div class="sec-title"><span class="tag">03</span>巡检项基本信息 <span class="desc">Inspection Item Basic Information · 含最新提交人</span></div>
-
-      <div class="card">
-        <div class="pt-filter" id="ptFilter">
-          <span class="fl">产品类型：</span>
-          <button class="active" data-pt="" onclick="window.setPtFilter(this)">全部</button>
-          <button data-pt="分布式" onclick="window.setPtFilter(this)">分布式</button>
-          <button data-pt="闪存" onclick="window.setPtFilter(this)">闪存</button>
-          <button data-pt="超融合" onclick="window.setPtFilter(this)">超融合</button>
-          <button data-pt="数据保护" onclick="window.setPtFilter(this)">数据保护</button>
-        </div>
-        <div class="search">
-          <input id="itemSearch" placeholder="搜索检查项ID / 名称 / 模块 / 产品型号 / 提交人 / 工号…" oninput="window.renderItemTable()">
-          <span class="count" id="itemCount"></span>
-        </div>
-        <div class="tbl-wrap">
-          <table>
-            <thead><tr>
-              <th>检查项ID</th><th>所属模块</th><th>检查项名称(中文)</th><th>检查项名称(英文)</th>
-              <th>检查分类</th><th>检查项分类</th><th>版本范围</th><th>产品型号</th><th>产品类型</th><th>OMRP链接</th>
-              <th>推送/非推送</th><th>现网耗时</th><th>代码行数</th>
-              <th>最新提交人</th><th>提交人工号</th><th>提交人部门</th>
-            </tr></thead>
-            <tbody id="itemRows"></tbody>
-          </table>
-        </div>
-        <div class="foot">提交人部门展示一至三层路径；悬停可查看完整一至六层组织架构。</div>
-      </div>
-    </section>
-
-  </div>
-
-  <!-- ============ 页签 4：最新更新的巡检项 ============ -->
-  <div class="panel" data-panel="4">
-
-    <section class="block" id="s4">
-      <div class="sec-title"><span class="tag">04</span>最新更新的巡检项 <span class="desc">Latest Updated Inspection Items · 含最近提交人及提交时间</span></div>
-
-      <div class="card">
-        <div class="search">
-          <input id="recentSearch" placeholder="搜索检查项ID / 名称 / 模块 / 提交人 / 工号…" oninput="window.renderRecentTable()">
-          <span class="count" id="recentCount"></span>
-          <span class="sort" id="recentSort">按最近提交时间降序</span>
-        </div>
-        <div class="tbl-wrap">
-          <table>
-            <thead><tr>
-              <th>检查项ID</th><th>所属模块</th><th>检查项名称(中文)</th><th>检查项名称(英文)</th>
-              <th>检查分类</th><th>检查项分类</th><th>版本范围</th><th>产品型号</th><th>产品类型</th><th>OMRP链接</th>
-              <th>推送/非推送</th><th>现网耗时</th>
-              <th>最新提交人</th><th>提交人工号</th><th>提交人部门</th><th>提交时间</th>
-            </tr></thead>
-            <tbody id="recentRows"></tbody>
-          </table>
-        </div>
-        <div class="foot">按最近一次提交/更新时间降序排列；提交人部门悬停可查看完整一至六层架构。</div>
-      </div>
-    </section>
-
-  </div>
-
 </div>
+<div class="tooltip" id="tip"></div>
+<div class="toasts" id="toasts"></div>
+<div class="skeleton-overlay" id="skeleton"></div>
 
 <script>
-/* ===================== 示例数据（Demo） ===================== */
-window.DATA = {
-  year: "2024",
-  domains: [
-    {name:"无线网络", value:384},
-    {name:"核心网", value:301},
-    {name:"云/数据中心", value:228},
-    {name:"传输接入", value:176},
-    {name:"终端", value:121},
-    {name:"网络安全", value:76}
-  ],
-  depts: [
-    {name:"无线产品部", value:320},
-    {name:"核心网产品部", value:256},
-    {name:"网络运维部", value:198},
-    {name:"云平台部", value:172},
-    {name:"终端技术部", value:140},
-    {name:"网络安全部", value:96},
-    {name:"数据智能部", value:64},
-    {name:"平台研发部", value:40}
-  ],
-  quarters: [
-    {q:"23Q1", add:96,  active:640},
-    {q:"23Q2", add:118, active:704},
-    {q:"23Q3", add:132, active:788},
-    {q:"23Q4", add:150, active:862},
-    {q:"24Q1", add:164, active:922},
-    {q:"24Q2", add:181, active:988},
-    {q:"24Q3", add:205, active:1044},
-    {q:"24Q4", add:240, active:1042}
-  ],
-  versions: [
-    {name:"V200R001", value:214},
-    {name:"V200R002", value:268},
-    {name:"V210R001", value:322},
-    {name:"V210R002", value:286},
-    {name:"V220R001", value:196}
-  ],
-  /* 提交人档案（一至六层部门） */
-  submitters: {
-    "A10256": {name:"张伟", d1:"网络产品线", d2:"无线产品部",   d3:"无线研发中心", d4:"无线接入二部", d5:"覆盖优化组",   d6:"—"},
-    "A10412": {name:"李娜", d1:"网络产品线", d2:"核心网产品部", d3:"核心网研发中心", d4:"信令组",       d5:"—",           d6:"—"},
-    "A10788": {name:"王强", d1:"云与计算产品线", d2:"云平台部", d3:"云数据库中心", d4:"数据库组",     d5:"—",           d6:"—"},
-    "A10933": {name:"赵敏", d1:"网络产品线", d2:"网络运维部",   d3:"运维支持中心", d4:"现场运维组",   d5:"华南片区",      d6:"—"},
-    "A11201": {name:"陈晨", d1:"终端产品线", d2:"终端技术部",   d3:"终端协议中心", d4:"协议栈组",     d5:"—",           d6:"—"},
-    "A11475": {name:"刘洋", d1:"网络产品线", d2:"网络安全部",   d3:"安全研究中心", d4:"漏洞挖掘组",   d5:"—",           d6:"—"}
-  },
-  /* 巡检项附加信息：产品类型 + OMRP 链接 */
-  itemExtra: {
-    "INS-WL-0012": {pt:"分布式",   omrp:"https://omrp.example.com/insp/INS-WL-0012"},
-    "INS-CN-0033": {pt:"分布式",   omrp:"https://omrp.example.com/insp/INS-CN-0033"},
-    "INS-TR-0018": {pt:"闪存",     omrp:"https://omrp.example.com/insp/INS-TR-0018"},
-    "INS-DC-0007": {pt:"超融合",   omrp:"https://omrp.example.com/insp/INS-DC-0007"},
-    "INS-TM-0021": {pt:"分布式",   omrp:"https://omrp.example.com/insp/INS-TM-0021"},
-    "INS-SEC-0009":{pt:"数据保护", omrp:"https://omrp.example.com/insp/INS-SEC-0009"},
-    "INS-WL-0027": {pt:"分布式",   omrp:"https://omrp.example.com/insp/INS-WL-0027"},
-    "INS-CN-0045": {pt:"超融合",   omrp:"https://omrp.example.com/insp/INS-CN-0045"},
-    "INS-DC-0015": {pt:"闪存",     omrp:"https://omrp.example.com/insp/INS-DC-0015"},
-    "INS-TR-0034": {pt:"数据保护", omrp:"https://omrp.example.com/insp/INS-TR-0034"}
-  },
-  items: [
-    {id:"INS-WL-0012",mod:"无线网络",cn:"小区覆盖质量核查",en:"Cell Coverage Check",cat:"网络质量",subcat:"覆盖类",ver:"V200R002-V220R001",model:"NR800/NR2600",push:true,loc:2840,cost:2.6, submitter:"A10256", time:"2024-12-30 09:24"},
-    {id:"INS-CN-0033",mod:"核心网",cn:"信令链路状态核查",en:"Signaling Link Check",cat:"可靠性",subcat:"链路类",ver:"V210R001+",model:"CloudCore",push:true,loc:3620,cost:3.1, submitter:"A10412", time:"2024-12-29 16:41"},
-    {id:"INS-TR-0018",mod:"传输接入",cn:"光功率劣化检测",en:"Optical Power Degrade",cat:"性能",subcat:"光路类",ver:"V200R001+",model:"OTN/PTN",push:true,loc:1980,cost:1.9, submitter:"A10933", time:"2024-12-28 11:05"},
-    {id:"INS-DC-0007",mod:"云/数据中心",cn:"虚拟机资源利用率核查",en:"VM Utilization Check",cat:"资源",subcat:"容量类",ver:"V220R001+",model:"FusionCloud",push:false,loc:4210,cost:4.2, submitter:"A10788", time:"2024-12-27 18:32"},
-    {id:"INS-TM-0021",mod:"终端",cn:"终端协议栈一致性",en:"Terminal Stack Conformance",cat:"一致性",subcat:"协议类",ver:"V200R002-V210R002",model:"5G CPE",push:false,loc:1450,cost:1.4, submitter:"A11201", time:"2024-12-26 10:12"},
-    {id:"INS-SEC-0009",mod:"网络安全",cn:"高危漏洞暴露核查",en:"Vuln Exposure Check",cat:"安全",subcat:"漏洞类",ver:"V210R001+",model:"All",push:true,loc:2360,cost:2.2, submitter:"A11475", time:"2024-12-25 14:48"},
-    {id:"INS-WL-0027",mod:"无线网络",cn:"干扰源定位分析",en:"Interference Localization",cat:"性能",subcat:"干扰类",ver:"V210R001+",model:"NR800",push:true,loc:3120,cost:2.9, submitter:"A10256", time:"2024-12-24 09:56"},
-    {id:"INS-CN-0045",mod:"核心网",cn:"用户面时延基线核查",en:"UserPlane Latency Baseline",cat:"性能",subcat:"时延类",ver:"V210R002+",model:"CloudCore",push:true,loc:2680,cost:3.4, submitter:"A10412", time:"2024-12-23 15:20"},
-    {id:"INS-DC-0015",mod:"云/数据中心",cn:"存储存活扇区巡检",en:"Storage Bad Sector Inspect",cat:"可靠性",subcat:"硬件类",ver:"V220R001+",model:"OceanStor",push:false,loc:1740,cost:1.8, submitter:"A10788", time:"2024-12-22 17:03"},
-    {id:"INS-TR-0034",mod:"传输接入",cn:"时钟同步偏差检测",en:"Clock Sync Deviation",cat:"可靠性",subcat:"同步类",ver:"V200R001+",model:"PTN",push:true,loc:2210,cost:2.5, submitter:"A10933", time:"2024-12-21 08:44"}
-  ],
-  /* 每日巡检项更新数量（近 14 天） */
-  dailyUpdates: [
-    {d:"12-18",n:17},{d:"12-19",n:21},{d:"12-20",n:19},{d:"12-21",n:25},
-    {d:"12-22",n:22},{d:"12-23",n:28},{d:"12-24",n:24},{d:"12-25",n:31},
-    {d:"12-26",n:27},{d:"12-27",n:33},{d:"12-28",n:29},{d:"12-29",n:36},
-    {d:"12-30",n:32},{d:"12-31",n:40}
-  ],
-  compare:[
-    {name:"目标人数", now:"2,400", prev:"2,300", change:"+100", pct:"▲ 4.3%", up:true, note:"本期新增 100 名目标对象"},
-    {name:"覆盖人数", now:"1,968", prev:"1,854", change:"+114", pct:"▲ 6.2%", up:true, note:"覆盖人数持续增长"},
-    {name:"覆盖率", now:"82.0%", prev:"80.6%", change:"+1.4pt", pct:"▲ 1.7%", up:true, note:"覆盖率稳步提升"},
-    {name:"周活跃", now:"1,412", prev:"1,348", change:"+64", pct:"▲ 4.8%", up:true, note:"周均活跃人数"},
-    {name:"使用频次", now:"6.5 次/人/周", prev:"6.1 次/人/周", change:"+0.4", pct:"▲ 6.6%", up:true, note:"活跃用户平均使用"},
-    {name:"累计反馈", now:"35,204", prev:"29,872", change:"+5,332", pct:"▲ 17.9%", up:true, note:"历史累计反馈条数"},
-    {name:"闭环率", now:"91.3%", prev:"89.2%", change:"+2.1pt", pct:"▲ 2.4%", up:true, note:"反馈闭环处理比例"}
-  ]
+/* ================= 数据 ================= */
+var SUBMITTERS = {
+  "A10256":{name:"张伟",d1:"网络产品线",d2:"无线产品部",d3:"无线研发中心",d4:"无线接入二部",d5:"覆盖优化组",d6:"-"},
+  "A10412":{name:"李娜",d1:"网络产品线",d2:"核心网产品部",d3:"核心网研发中心",d4:"信令组",d5:"-",d6:"-"},
+  "A10788":{name:"王强",d1:"云与计算产品线",d2:"云平台部",d3:"云数据库中心",d4:"数据库组",d5:"-",d6:"-"},
+  "A10933":{name:"赵敏",d1:"网络产品线",d2:"网络运维部",d3:"运维支持中心",d4:"现场运维组",d5:"华南片区",d6:"-"},
+  "A11201":{name:"陈晨",d1:"终端产品线",d2:"终端技术部",d3:"终端协议中心",d4:"协议栈组",d5:"-",d6:"-"},
+  "A11475":{name:"刘洋",d1:"网络产品线",d2:"网络安全部",d3:"安全研究中心",d4:"漏洞挖掘组",d5:"-",d6:"-"}
 };
+var ITEMS = [
+  {id:"INS-WL-0012",mod:"无线网络",cn:"小区覆盖质量核查",en:"Cell Coverage Check",cat:"网络质量",subcat:"覆盖类",ver:"V200R002-V220R001",model:"NR800/NR2600",push:1,loc:2840,cost:2.6,pt:"分布式",sub:"A10256",t:"2024-12-30 09:24"},
+  {id:"INS-CN-0033",mod:"核心网",cn:"信令链路状态核查",en:"Signaling Link Check",cat:"可靠性",subcat:"链路类",ver:"V210R001+",model:"CloudCore",push:1,loc:3620,cost:3.1,pt:"分布式",sub:"A10412",t:"2024-12-29 16:41"},
+  {id:"INS-TR-0018",mod:"传输接入",cn:"光功率劣化检测",en:"Optical Power Degrade",cat:"性能",subcat:"光路类",ver:"V200R001+",model:"OTN/PTN",push:1,loc:1980,cost:1.9,pt:"闪存",sub:"A10933",t:"2024-12-28 11:05"},
+  {id:"INS-DC-0007",mod:"云/数据中心",cn:"虚拟机资源利用率核查",en:"VM Utilization Check",cat:"资源",subcat:"容量类",ver:"V220R001+",model:"FusionCloud",push:0,loc:4210,cost:4.2,pt:"超融合",sub:"A10788",t:"2024-12-27 18:32"},
+  {id:"INS-TM-0021",mod:"终端",cn:"终端协议栈一致性",en:"Terminal Stack Conformance",cat:"一致性",subcat:"协议类",ver:"V200R002-V210R002",model:"5G CPE",push:0,loc:1450,cost:1.4,pt:"分布式",sub:"A11201",t:"2024-12-26 10:12"},
+  {id:"INS-SEC-0009",mod:"网络安全",cn:"高危漏洞暴露核查",en:"Vuln Exposure Check",cat:"安全",subcat:"漏洞类",ver:"V210R001+",model:"All",push:1,loc:2360,cost:2.2,pt:"数据保护",sub:"A11475",t:"2024-12-25 14:48"},
+  {id:"INS-WL-0027",mod:"无线网络",cn:"干扰源定位分析",en:"Interference Localization",cat:"性能",subcat:"干扰类",ver:"V210R001+",model:"NR800",push:1,loc:3120,cost:2.9,pt:"分布式",sub:"A10256",t:"2024-12-24 09:56"},
+  {id:"INS-CN-0045",mod:"核心网",cn:"用户面时延基线核查",en:"UserPlane Latency Baseline",cat:"性能",subcat:"时延类",ver:"V210R002+",model:"CloudCore",push:1,loc:2680,cost:3.4,pt:"超融合",sub:"A10412",t:"2024-12-23 15:20"},
+  {id:"INS-DC-0015",mod:"云/数据中心",cn:"存储存活扇区巡检",en:"Storage Bad Sector Inspect",cat:"可靠性",subcat:"硬件类",ver:"V220R001+",model:"OceanStor",push:0,loc:1740,cost:1.8,pt:"闪存",sub:"A10788",t:"2024-12-22 17:03"},
+  {id:"INS-TR-0034",mod:"传输接入",cn:"时钟同步偏差检测",en:"Clock Sync Deviation",cat:"可靠性",subcat:"同步类",ver:"V200R001+",model:"PTN",push:1,loc:2210,cost:2.5,pt:"数据保护",sub:"A10933",t:"2024-12-21 08:44"},
+  {id:"INS-WL-0031",mod:"无线网络",cn:"邻区关系一致性核查",en:"Neighbor Relation Check",cat:"网络质量",subcat:"邻区类",ver:"V200R002+",model:"NR800",push:1,loc:1980,cost:2.1,pt:"闪存",sub:"A10256",t:"2024-12-19 13:30"},
+  {id:"INS-CN-0052",mod:"核心网",cn:"网元心跳连通性检测",en:"NE Heartbeat Check",cat:"可靠性",subcat:"连通类",ver:"V210R001+",model:"CloudCore",push:0,loc:1320,cost:1.6,pt:"分布式",sub:"A10412",t:"2024-12-18 09:10"},
+  {id:"INS-DC-0022",mod:"云/数据中心",cn:"分布式存储副本一致性",en:"Replica Consistency",cat:"可靠性",subcat:"副本类",ver:"V220R001+",model:"FusionStorage",push:0,loc:3860,cost:3.8,pt:"分布式",sub:"A10788",t:"2024-12-17 16:22"},
+  {id:"INS-SEC-0017",mod:"网络安全",cn:"弱口令基线核查",en:"Weak Password Baseline",cat:"安全",subcat:"基线类",ver:"V210R001+",model:"All",push:1,loc:980,cost:1.2,pt:"数据保护",sub:"A11475",t:"2024-12-16 11:47"},
+  {id:"INS-TM-0028",mod:"终端",cn:"终端能耗基线核查",en:"Terminal Power Baseline",cat:"性能",subcat:"能耗类",ver:"V200R002+",model:"5G CPE",push:0,loc:1120,cost:1.3,pt:"超融合",sub:"A11201",t:"2024-12-15 15:05"},
+  {id:"INS-CN-0039",mod:"核心网",cn:"信令风暴防护核查",en:"Signaling Storm Guard",cat:"安全",subcat:"防护类",ver:"V210R002+",model:"CloudCore",push:1,loc:2540,cost:2.8,pt:"数据保护",sub:"A10412",t:"2024-12-14 10:33"},
+  {id:"INS-WL-0040",mod:"无线网络",cn:"上行底噪检测",en:"Uplink Noise Floor Check",cat:"性能",subcat:"底噪类",ver:"V210R001+",model:"NR2600",push:1,loc:1560,cost:1.9,pt:"分布式",sub:"A10256",t:"2024-12-13 14:20"},
+  {id:"INS-DC-0031",mod:"云/数据中心",cn:"超融合节点健康巡检",en:"HCI Node Health Check",cat:"可靠性",subcat:"节点类",ver:"V220R001+",model:"FusionCube",push:1,loc:3040,cost:3.2,pt:"超融合",sub:"A10788",t:"2024-12-12 10:05"},
+  {id:"INS-SEC-0024",mod:"网络安全",cn:"数据备份完整性核查",en:"Backup Integrity Check",cat:"数据保护",subcat:"备份类",ver:"V210R002+",model:"All",push:0,loc:1880,cost:2.4,pt:"数据保护",sub:"A11475",t:"2024-12-11 16:40"},
+  {id:"INS-TM-0033",mod:"终端",cn:"终端安全合规核查",en:"Terminal Compliance Check",cat:"安全",subcat:"合规类",ver:"V200R002+",model:"5G CPE",push:1,loc:1240,cost:1.5,pt:"数据保护",sub:"A11201",t:"2024-12-10 09:15"}
+];
+ITEMS.forEach(function(it){ it.omrp = "https://omrp.example.com/insp/" + it.id; });
 
-/* ===================== 页签切换 ===================== */
-(function(){
-  const tabs=document.querySelectorAll("#navTabs button");
-  const panels=document.querySelectorAll(".panel");
-  tabs.forEach(btn=>{
-    btn.addEventListener("click",function(){
-      const p=this.getAttribute("data-panel");
-      tabs.forEach(b=>b.classList.remove("active"));
-      this.classList.add("active");
-      panels.forEach(pn=>pn.classList.toggle("active", pn.getAttribute("data-panel")===p));
-    });
+var DAILY = [
+  {d:"12-18",n:17},{d:"12-19",n:21},{d:"12-20",n:19},{d:"12-21",n:25},
+  {d:"12-22",n:22},{d:"12-23",n:28},{d:"12-24",n:24},{d:"12-25",n:31},
+  {d:"12-26",n:27},{d:"12-27",n:33},{d:"12-28",n:29},{d:"12-29",n:36},
+  {d:"12-30",n:32},{d:"12-31",n:40}
+];
+var QUARTERS = [
+  {q:"23Q1",add:96,active:640},{q:"23Q2",add:118,active:704},{q:"23Q3",add:132,active:788},{q:"23Q4",add:150,active:862},
+  {q:"24Q1",add:164,active:922},{q:"24Q2",add:181,active:988},{q:"24Q3",add:205,active:1044},{q:"24Q4",add:240,active:1042}
+];
+var OPS = [
+  {name:"目标人数",now:"2,400",prev:"2,300",change:"+100",pct:"4.3%",up:1,note:"本期新增 100 名目标对象"},
+  {name:"覆盖人数",now:"1,968",prev:"1,854",change:"+114",pct:"6.2%",up:1,note:"覆盖人数持续增长"},
+  {name:"覆盖率",now:"82.0%",prev:"80.6%",change:"+1.4pt",pct:"1.7%",up:1,note:"覆盖率稳步提升"},
+  {name:"周活跃",now:"1,412",prev:"1,348",change:"+64",pct:"4.8%",up:1,note:"周均活跃人数"},
+  {name:"使用频次",now:"6.5 次/人/周",prev:"6.1 次/人/周",change:"+0.4",pct:"6.6%",up:1,note:"活跃用户平均使用"},
+  {name:"累计反馈",now:"35,204",prev:"29,872",change:"+5,332",pct:"17.9%",up:1,note:"历史累计反馈条数"},
+  {name:"闭环率",now:"91.3%",prev:"89.2%",change:"+2.1pt",pct:"2.4%",up:1,note:"反馈闭环处理比例"}
+];
+var COLORS = ["#2f6bff","#12b76a","#f79009","#7c3aed","#0ea5e9","#f04438","#34d399","#a78bfa","#38bdf8","#fb7185"];
+var VIEW_NAMES = {stats:"巡检项统计", ops:"运营对比分析", items:"巡检项基本信息", recent:"最新更新的巡检项"};
+
+/* ================= 状态 ================= */
+var state = { view:"stats", pt:"", year:"2024", itemQ:"", recentQ:"", sortKey:"t", sortDir:"desc", page:1, pageSize:8 };
+
+/* ================= 工具 ================= */
+function el(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function byId(a,b){ return String(a).localeCompare(String(b)); }
+function uniq(a){ return a.filter(function(v,i){ return a.indexOf(v)===i; }); }
+function groupCount(items, fn){
+  var m={}; items.forEach(function(it){ var k=fn(it); if(k) m[k]=(m[k]||0)+1; });
+  return Object.keys(m).map(function(k){ return {name:k,value:m[k]}; }).sort(function(a,b){ return b.value-a.value; });
+}
+function versionFamily(v){ return String(v).split(/[-+]/)[0]; }
+function searchable(it){
+  var s=SUBMITTERS[it.sub]||{};
+  return (it.id+" "+it.cn+" "+it.en+" "+it.mod+" "+it.model+" "+it.ver+" "+it.pt+" "+(s.name||"")+" "+it.sub+" "+(s.d2||"")).toLowerCase();
+}
+function filteredItems(){
+  var q=(state.itemQ||"").trim().toLowerCase();
+  return ITEMS.filter(function(it){
+    if(state.pt && it.pt!==state.pt) return false;
+    if(q && searchable(it).indexOf(q)<0) return false;
+    return true;
   });
-})();
-
-window.refresh = function(year){ console.log("切换数据口径:",year); };
-
-/* 依据巡检项基本信息(itemExtra.product_type)统计产品领域分布 */
-window.productTypeStats = function(){
-  const map={};
-  window.DATA.items.forEach(it=>{
-    const pt=(window.DATA.itemExtra[it.id]||{}).pt;
-    if(pt) map[pt]=(map[pt]||0)+1;
-  });
-  const order=["分布式","闪存","超融合","数据保护"];
-  return order.map(p=>({name:p, value:map[p]||0})).filter(x=>x.value>0);
-};
-
-/* 依据巡检项基本信息(所属模块)统计模块分布 */
-window.moduleStats = function(){
-  const map={};
-  window.DATA.items.forEach(it=>{ map[it.mod]=(map[it.mod]||0)+1; });
-  return Object.keys(map).map(k=>({name:k, value:map[k]})).sort((a,b)=>b.value-a.value);
-};
-
-/* 产品领域甜甜圈图例（依据巡检项基本信息·产品类型统计） */
-(function(){
-  const colors = ["#2f6bff","#12b76a","#f79009","#7c3aed","#f04438","#0ea5e9"];
-  const stats=window.productTypeStats();
-  let cum=0, segs=[];
-  const total = stats.reduce((s,d)=>s+d.value,0)||1;
-  stats.forEach((d,i)=>{
-    const pct = d.value/total;
-    segs.push(colors[i]+" "+Math.round(cum*100)+"% "+Math.round((cum+pct)*100)+"%");
-    cum += pct;
-  });
-  const donut = document.querySelector("#domainDonut");
-  donut.style.background = "conic-gradient("+segs.join(",")+")";
-  document.querySelector("#domainDonut .center b").textContent = total;
-  stats.forEach((d,i)=>{
-    const pct=(d.value/total*100).toFixed(1);
-    document.querySelector("#domainLegend").insertAdjacentHTML("beforeend",
-      "<li><span class='dot' style='background:"+colors[i]+"'></span>"+d.name+
-      "<b>"+d.value+"</b><span style='width:46px;text-align:right;color:var(--muted)'>"+pct+"%</span></li>");
-  });
-})();
-
-/* 部门横向条形 */
-(function(){
-  const max=Math.max(...window.DATA.depts.map(d=>d.value));
-  const el=document.querySelector("#deptBars");
-  const colors=["#2f6bff","#12b76a","#f79009","#7c3aed","#0ea5e9","#f04438","#34d399","#a78bfa"];
-  window.DATA.depts.forEach((d,i)=>{
-    const w=(d.value/max*100).toFixed(1);
-    el.insertAdjacentHTML("beforeend",
-      "<div class='hbar-row'><div class='name'>"+d.name+"</div>"+
-      "<div class='hbar-track'><div class='hbar-fill "+(i%3===1?"a":i%3===2?"b":"")+"' style='width:"+w+"%'></div></div>"+
-      "<div class='val'>"+d.value+"</div><div class='pct'>"+(d.value/window.DATA.depts.reduce((s,x)=>s+x.value,0)*100).toFixed(1)+"%</div></div>");
-  });
-})();
-
-/* 季度趋势 SVG */
-(function(){
-  const data=window.DATA.quarters;
-  const W=640,H=240,L=40,R=16,T=20,B=32;
-  const maxV=Math.max(...data.map(d=>Math.max(d.add,d.active)))*1.1;
-  const pw=(W-L-R)/(data.length-1);
-  const x=i=>L+i*pw;
-  const y=v=>T+(H-T-B)*(1-v/maxV);
-  let grid="";
-  for(let g=0;g<=4;g++){
-    const v=maxV*g/4, yy=y(v);
-    grid+="<line class='grid' x1='"+L+"' y1='"+yy+"' x2='"+(W-R)+"' y2='"+yy+"'/>";
-    grid+="<text x='"+(L-8)+"' y='"+(yy+4)+"' text-anchor='end'>"+Math.round(v)+"</text>";
-  }
-  let bars="";
-  data.forEach((d,i)=>{
-    const bw=22, bx=x(i)-bw/2, by=y(d.add);
-    bars+="<rect class='bar' x='"+bx+"' y='"+by+"' width='"+bw+"' height='"+(H-T-B-by+T)+"' rx='4'/>";
-  });
-  let line="",area="",pts=[];
-  data.forEach((d,i)=>{ pts.push(x(i)+","+y(d.active)); });
-  line="<polyline class='line' points='"+pts.join(" ")+"'/>";
-  area="<polygon class='area' points='"+pts.join(" ")+" "+(W-R)+","+(H-B)+" "+L+","+(H-B)+"'/>";
-  let xlab="";
-  data.forEach((d,i)=>{ xlab+="<text x='"+x(i)+"' y='"+(H-10)+"' text-anchor='middle'>"+d.q+"</text>"; });
-  const legend="<g transform='translate("+(W-200)+",8)'><rect x='0' y='0' width='16' height='10' fill='#5b8cff' rx='2'/><text x='22' y='10'>季度新增</text>"+
-    "<rect x='86' y='0' width='16' height='10' fill='#2f6bff' rx='2'/><text x='108' y='10'>活跃巡检项</text></g>";
-  document.querySelector("#trendChart").innerHTML=
-    "<defs><linearGradient id='areaGrad' x1='0' y1='0' x2='0' y2='1'>"+
-    "<stop offset='0%' stop-color='#2f6bff' stop-opacity='.18'/>"+
-    "<stop offset='100%' stop-color='#2f6bff' stop-opacity='0'/></linearGradient></defs>"+
-    area+bars+grid+line+xlab+legend;
-})();
-
-/* 版本分布 */
-(function(){
-  const max=Math.max(...window.DATA.versions.map(v=>v.value));
-  const el=document.querySelector("#versionBars");
-  window.DATA.versions.forEach((v,i)=>{
-    const w=(v.value/max*100).toFixed(1);
-    el.insertAdjacentHTML("beforeend",
-      "<div class='hbar-row'><div class='name'>"+v.name+"</div>"+
-      "<div class='hbar-track'><div class='hbar-fill c' style='width:"+w+"%'></div></div>"+
-      "<div class='val'>"+v.value+"</div><div class='pct'>"+(v.value/window.DATA.versions.reduce((s,x)=>s+x.value,0)*100).toFixed(1)+"%</div></div>");
-  });
-})();
-
-/* 各产品领域巡检项数量（柱状图） */
-(function(){
-  const el=document.querySelector("#domainBar");
-  const data=window.productTypeStats();
-  const max=Math.max(...data.map(d=>d.value))||1;
-  el.innerHTML=data.map(d=>{
-    const h=(d.value/max*100).toFixed(1);
-    return "<div class='vbar-col'><div class='vbar-val'>"+d.value+"</div>"+
-      "<div class='vbar-track'><div class='vbar-fill' style='height:"+h+"%'></div></div>"+
-      "<div class='vbar-name'>"+d.name+"</div></div>";
-  }).join("");
-})();
-
-/* 每日巡检项更新数量（面积图） */
-(function(){
-  const data=window.DATA.dailyUpdates;
-  if(!data) return;
-  const W=600,H=200,L=36,R=14,T=16,B=26;
-  const maxV=Math.max(...data.map(d=>d.n))*1.2;
-  const pw=(W-L-R)/(data.length-1);
-  const x=i=>L+i*pw;
-  const y=v=>T+(H-T-B)*(1-v/maxV);
-  let grid="";
-  for(let g=0;g<=3;g++){
-    const v=maxV*g/3, yy=y(v);
-    grid+="<line class='grid' x1='"+L+"' y1='"+yy+"' x2='"+(W-R)+"' y2='"+yy+"'/>";
-    grid+="<text x='"+(L-6)+"' y='"+(yy+4)+"' text-anchor='end'>"+Math.round(v)+"</text>";
-  }
-  let pts=[];
-  data.forEach((d,i)=>{ pts.push(x(i)+","+y(d.n)); });
-  const area="<polygon class='area' points='"+pts.join(" ")+" "+(W-R)+","+(H-B)+" "+L+","+(H-B)+"'/>";
-  const line="<polyline class='line' points='"+pts.join(" ")+"'/>";
-  let dots="",xlab="";
-  data.forEach((d,i)=>{
-    dots+="<circle class='dot' cx='"+x(i)+"' cy='"+y(d.n)+"' r='3'/>";
-    xlab+="<text x='"+x(i)+"' y='"+(H-8)+"' text-anchor='middle'>"+d.d+"</text>";
-  });
-  document.querySelector("#dailyChart").innerHTML=
-    "<defs><linearGradient id='dailyGrad' x1='0' y1='0' x2='0' y2='1'>"+
-    "<stop offset='0%' stop-color='#2f6bff' stop-opacity='.22'/>"+
-    "<stop offset='100%' stop-color='#2f6bff' stop-opacity='0'/></linearGradient></defs>"+
-    area+grid+line+dots+xlab;
-})();
-
-/* 所属模块分布（依据所属模块统计） */
-(function(){
-  const el=document.querySelector("#moduleBars");
-  const data=window.moduleStats();
-  const max=Math.max(...data.map(d=>d.value))||1;
-  const total=data.reduce((s,d)=>s+d.value,0)||1;
-  const colors=["#2f6bff","#12b76a","#f79009","#7c3aed","#0ea5e9","#f04438","#34d399","#a78bfa"];
-  el.innerHTML=data.map((d,i)=>{
-    const w=(d.value/max*100).toFixed(1);
-    return "<div class='hbar-row'><div class='name'>"+d.name+"</div>"+
-      "<div class='hbar-track'><div class='hbar-fill "+(i%3===1?"a":i%3===2?"b":"")+"' style='width:"+w+"%'></div></div>"+
-      "<div class='val'>"+d.value+"</div><div class='pct'>"+(d.value/total*100).toFixed(1)+"%</div></div>";
-  }).join("");
-})();
-
-/* 运营对比表格 */
-(function(){
-  const rows = window.DATA.compare.map(c=>{
-    const arrow = c.up ? "<span class='trend-arrow up' style='color:var(--accent)'>▲</span>" : "<span class='trend-arrow down' style='color:var(--danger)'>▼</span>";
-    return "<tr><td>"+c.name+"</td><td class='num'>"+c.now+"</td><td class='num' style='color:var(--muted)'>"+c.prev+"</td>"+
-      "<td class='num'>"+c.change+"</td><td class='num'>"+arrow+" "+c.pct+"</td><td style='color:var(--muted)'>"+c.note+"</td></tr>";
-  }).join("");
-  document.querySelector("#cmpRows").innerHTML=rows;
-})();
-
-/* 提交人部门路径（一至六层，忽略占位符"—"） */
-window.submitterPath = function(empId){
-  const s=window.DATA.submitters[empId];
-  if(!s) return "";
-  const levels=[s.d1,s.d2,s.d3,s.d4,s.d5,s.d6].filter(x=>x && x!=="—");
-  const full=levels.join(" > ");
-  const short=levels.slice(0,3).join(" > ")+(levels.length>3?" …":"");
-  return {full:full, short:short};
-};
-
-/* 提交人单元格 */
-window.submitterCell = function(empId){
-  const s=window.DATA.submitters[empId]||{};
-  if(!s.name) return "<td>—</td><td class='mono'>"+empId+"</td><td>—</td>";
-  const path=window.submitterPath(empId);
-  return "<td><span class='subchip'><span class='avatar'>"+s.name.charAt(0)+"</span>"+s.name+"</span></td>"+
-    "<td class='mono'>"+empId+"</td>"+
-    "<td><span class='dept-path' title='"+path.full+"'>"+path.short+"</span></td>";
-};
-window.submitTimeCell = function(ts){
-  const parts=(ts||"").split(" ");
-  const d=parts[0]||"", t=parts[1]||"";
-  return "<td class='time'><span class='date'>"+d+"</span> <span class='clock'>"+t+"</span></td>";
-};
-/* 产品类型 + OMRP 链接 单元格 */
-window.omrpCell = function(itemId){
-  const ex=window.DATA.itemExtra[itemId]||{};
-  const pt=ex.pt ? "<span class='pt-badge'>"+ex.pt+"</span>" : "—";
-  const link=ex.omrp ? "<a class='omrp-link' href='"+ex.omrp+"' target='_blank'>查看</a>" : "—";
-  return "<td>"+pt+"</td><td>"+link+"</td>";
-};
-
-/* 巡检项基本信息表格（可搜索，含最新提交人） */
-window.setPtFilter = function(btn){
-  window.ptFilter = btn.getAttribute("data-pt")||"";
-  document.querySelectorAll("#ptFilter button").forEach(b=>b.classList.remove("active"));
-  btn.classList.add("active");
-  window.renderItemTable();
-};
-window.renderItemTable = function(){
-  const q=(document.querySelector("#itemSearch").value||"").trim().toLowerCase();
-  const pf=window.ptFilter||"";
-  const list=window.DATA.items.filter(it=>itMatch(it,q) && (!pf || (window.DATA.itemExtra[it.id]||{}).pt===pf));
-  document.querySelector("#itemCount").textContent="共 "+list.length+" 项";
-  document.querySelector("#itemRows").innerHTML=list.map(it=>{
-    const badge = it.push ? "<span class='badge on'>推送</span>" : "<span class='badge off'>非推送</span>";
-    return "<tr><td class='mono'>"+it.id+"</td><td>"+it.mod+"</td><td>"+it.cn+"</td><td>"+it.en+"</td>"+
-      "<td>"+it.cat+"</td><td>"+it.subcat+"</td><td>"+it.ver+"</td><td>"+it.model+"</td>"+
-      window.omrpCell(it.id)+
-      "<td>"+badge+"</td><td>"+it.cost.toFixed(1)+" s</td><td>"+it.loc.toLocaleString()+"</td>"+window.submitterCell(it.submitter)+"</tr>";
-  }).join("");
-};
-
-/* 最新更新的巡检项表格（按提交时间降序） */
-window.renderRecentTable = function(){
-  const q=(document.querySelector("#recentSearch").value||"").trim().toLowerCase();
-  const list=[...window.DATA.items]
-    .filter(it=>itMatch(it,q))
-    .sort((a,b)=> (a.time<b.time?1:a.time>b.time?-1:0));
-  document.querySelector("#recentCount").textContent="共 "+list.length+" 项";
-  document.querySelector("#recentRows").innerHTML=list.map(it=>{
-    const badge = it.push ? "<span class='badge on'>推送</span>" : "<span class='badge off'>非推送</span>";
-    return "<tr><td class='mono'>"+it.id+"</td><td>"+it.mod+"</td><td>"+it.cn+"</td><td>"+it.en+"</td>"+
-      "<td>"+it.cat+"</td><td>"+it.subcat+"</td><td>"+it.ver+"</td><td>"+it.model+"</td>"+
-      window.omrpCell(it.id)+
-      "<td>"+badge+"</td><td>"+it.cost.toFixed(1)+" s</td>"+window.submitterCell(it.submitter)+window.submitTimeCell(it.time)+"</tr>";
-  }).join("");
-};
-
-/* 通用匹配 */
-function itMatch(it,q){
-  if(!q) return true;
-  const s=window.DATA.submitters[it.submitter]||{};
-  const ex=window.DATA.itemExtra[it.id]||{};
-  return (it.id+it.cn+it.en+it.mod+it.model+it.ver+it.time+(s.name||"")+(s.d1||"")+it.submitter+(ex.pt||"")).toLowerCase().includes(q);
+}
+function recentItems(){
+  var q=(state.recentQ||"").trim().toLowerCase();
+  return ITEMS.filter(function(it){
+    if(state.pt && it.pt!==state.pt) return false;
+    if(q && searchable(it).indexOf(q)<0) return false;
+    return true;
+  }).sort(function(a,b){ return a.t<b.t?1:a.t>b.t?-1:0; });
 }
 
-/* 初始化 */
-window.renderItemTable();
-window.renderRecentTable();
+/* ================= Toast / 骨架 / 提示 ================= */
+function toast(msg){
+  var box=el("toasts");
+  var t=document.createElement("div"); t.className="toast";
+  t.innerHTML="<span class='tick'></span>"+esc(msg);
+  box.appendChild(t);
+  setTimeout(function(){ t.style.opacity="0"; t.style.transition="opacity .3s"; setTimeout(function(){ t.remove(); },300); }, 2200);
+}
+var tip=el("tip");
+document.addEventListener("mouseover", function(e){ var t=e.target.closest?e.target.closest("[data-tip]"):null; if(t){ tip.innerHTML=t.getAttribute("data-tip"); tip.style.display="block"; } });
+document.addEventListener("mousemove", function(e){ if(tip.style.display==="block"){ tip.style.left=(e.clientX+12)+"px"; tip.style.top=(e.clientY+14)+"px"; } });
+document.addEventListener("mouseout", function(e){ var t=e.target.closest?e.target.closest("[data-tip]"):null; if(t) tip.style.display="none"; });
+function withSkeleton(fn){
+  var sk=el("skeleton"); sk.classList.add("show");
+  setTimeout(function(){ sk.classList.remove("show"); fn(); }, 620);
+}
+
+/* ================= KPI ================= */
+function sparkSVG(vals,color){
+  var w=76,h=30,max=Math.max.apply(null,vals),min=Math.min.apply(null,vals),rng=(max-min)||1;
+  var pts=vals.map(function(v,i){ var x=(i/(vals.length-1))*w; var y=h-((v-min)/rng)*(h-6)-3; return x.toFixed(1)+","+y.toFixed(1); }).join(" ");
+  return "<svg class='spark' viewBox='0 0 "+w+" "+h+"'><polyline points='"+pts+"' fill='none' stroke='"+color+"' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>";
+}
+function renderKPIs(){
+  var list=filteredItems();
+  var total=list.length;
+  var active=list.filter(function(i){ return i.loc>=1500; }).length;
+  var types=uniq(list.map(function(i){ return i.pt; })).length;
+  var depts=uniq(list.map(function(i){ return (SUBMITTERS[i.sub]||{}).d2; })).length;
+  var code=list.reduce(function(s,i){ return s+i.loc; },0);
+  var avg=total?Math.round(code/total):0;
+  var cards=[
+    {label:"当前库上总巡检项数量",num:total,unit:"项",d:"8.4",up:1,c:"#2f6bff",vals:[12,13,13,14,15,16,18,20]},
+    {label:"活跃巡检项数目",num:active,unit:"项",d:"3.1",up:1,c:"#12b76a",vals:[9,10,10,11,11,12,12,13]},
+    {label:"涉及产品领域",num:types,unit:"类",d:"0",up:1,c:"#f79009",vals:[3,3,4,4,4,4,4,4]},
+    {label:"涉及部门",num:depts,unit:"个",d:"0",up:1,c:"#7c3aed",vals:[4,4,5,5,5,6,6,6]},
+    {label:"巡检项代码量",num:(code/10000).toFixed(1),unit:"万行",d:"6.7",up:1,c:"#f04438",vals:[3.2,3.4,3.6,3.8,4.0,4.2,4.4,4.6],foot:"均 "+avg.toLocaleString()+" 行/项"}
+  ];
+  el("kpiRow").innerHTML=cards.map(function(c){
+    return "<div class='kpi'><div class='kpi-top'><span class='label'>"+esc(c.label)+"</span><span class='dot' style='background:"+c.c+"'></span></div>"+
+      "<div class='num'>"+c.num+"<small>"+c.unit+"</small></div>"+
+      "<div class='kpi-bottom'><span class='delta "+(c.up?"up":"down")+"'>"+(c.up?"▲":"▼")+" "+c.d+"%<span class='mut'>"+(c.foot||"环比上期")+"</span></span>"+sparkSVG(c.vals,c.c)+"</div></div>";
+  }).join("");
+}
+
+/* ================= 环形图 ================= */
+function renderDonut(){
+  var stats=groupCount(filteredItems(), function(i){ return i.pt; });
+  var order=["分布式","闪存","超融合","数据保护"];
+  stats.sort(function(a,b){ return order.indexOf(a.name)-order.indexOf(b.name); });
+  var total=stats.reduce(function(s,d){ return s+d.value; },0);
+  var C=2*Math.PI*70, off=0, svg="";
+  stats.forEach(function(d,i){
+    var len=total? (d.value/total)*C : 0;
+    svg+="<circle class='seg' cx='90' cy='90' r='70' fill='none' stroke='"+COLORS[i%COLORS.length]+"' stroke-width='24' "+
+      "stroke-dasharray='"+len.toFixed(2)+" "+(C-len).toFixed(2)+"' stroke-dashoffset='"+(-off).toFixed(2)+"' "+
+      "transform='rotate(-90 90 90)' data-pt='"+esc(d.name)+"' data-tip='"+esc(d.name)+"："+d.value+" 项 ("+(total?(d.value/total*100).toFixed(1):0)+"%)'/>";
+    off+=len;
+  });
+  el("donutChart").innerHTML="<circle cx='90' cy='90' r='70' fill='none' stroke='var(--line-2)' stroke-width='24'/>"+svg;
+  el("donutTotal").textContent=total;
+  el("donutLegend").innerHTML=stats.map(function(d,i){
+    return "<li data-pt='"+esc(d.name)+"'><span class='dot' style='background:"+COLORS[i%COLORS.length]+"'></span>"+esc(d.name)+
+      "<b>"+d.value+"</b><span class='pc'>"+(total?(d.value/total*100).toFixed(1):0)+"%</span></li>";
+  }).join("");
+}
+el("donutChart").addEventListener("click", function(e){ var s=e.target.closest(".seg"); if(s) drillPt(s.getAttribute("data-pt")); });
+el("donutLegend").addEventListener("click", function(e){ var li=e.target.closest("li"); if(li) drillPt(li.getAttribute("data-pt")); });
+
+/* ================= 条形分布 ================= */
+function renderBars(containerId, data, opts){
+  opts=opts||{};
+  var max=Math.max.apply(null,data.map(function(d){ return d.value; }))||1;
+  var total=data.reduce(function(s,d){ return s+d.value; },0)||1;
+  var cls=["","a","b","c","d"];
+  el(containerId).innerHTML=data.map(function(d,i){
+    var w=(d.value/max*100).toFixed(1);
+    return "<div class='hbar-row' data-drill='"+esc(d.name)+"' data-kind='"+esc(opts.kind||"")+"'>"+
+      "<div class='name'>"+esc(d.name)+"</div>"+
+      "<div class='hbar-track'><div class='hbar-fill "+cls[i%cls.length]+"' style='width:"+w+"%'></div></div>"+
+      "<div class='val'>"+d.value+"</div><div class='pct'>"+(d.value/total*100).toFixed(1)+"%</div></div>";
+  }).join("");
+}
+function bindDrill(containerId){
+  el(containerId).addEventListener("click", function(e){
+    var row=e.target.closest(".hbar-row"); if(!row) return;
+    goDrill(row.getAttribute("data-drill"));
+  });
+}
+bindDrill("moduleBars"); bindDrill("deptBars"); bindDrill("versionBars");
+
+/* ================= 每日 / 季度 ================= */
+function renderDaily(){
+  var data=DAILY, W=600,H=210,L=36,R=16,T=16,B=28;
+  var maxV=Math.max.apply(null,data.map(function(d){ return d.n; }))*1.18;
+  var pw=(W-L-R)/(data.length-1), x=function(i){ return L+i*pw; }, y=function(v){ return T+(H-T-B)*(1-v/maxV); };
+  var grid="";
+  for(var g=0; g<=3; g++){ var v=maxV*g/3, yy=y(v);
+    grid+="<line class='gridline' x1='"+L+"' y1='"+yy+"' x2='"+(W-R)+"' y2='"+yy+"'/><text class='axis-t' x='"+(L-6)+"' y='"+(yy+4)+"' text-anchor='end'>"+Math.round(v)+"</text>"; }
+  var pts=data.map(function(d,i){ return x(i)+","+y(d.n); }).join(" ");
+  var area="<polygon class='area' points='"+pts+" "+(W-R)+","+(H-B)+" "+L+","+(H-B)+"'/>";
+  var line="<polyline class='line' points='"+pts+"'/>";
+  var dots="";
+  data.forEach(function(d,i){ dots+="<circle class='dot' cx='"+x(i)+"' cy='"+y(d.n)+"' r='3.5' data-tip='"+d.d+" 更新 "+d.n+" 项'/>"; });
+  var xlab="";
+  data.forEach(function(d,i){ if(i%2===0) xlab+="<text class='axis-t' x='"+x(i)+"' y='"+(H-8)+"' text-anchor='middle'>"+d.d+"</text>"; });
+  el("dailyChart").innerHTML="<defs><linearGradient id='gArea' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#2f6bff' stop-opacity='.25'/><stop offset='100%' stop-color='#2f6bff' stop-opacity='0'/></linearGradient></defs>"+area+grid+line+dots+xlab;
+}
+function renderQuarter(){
+  var data=QUARTERS, W=560,H=210,L=36,R=16,T=16,B=28;
+  var maxV=Math.max.apply(null,data.map(function(d){ return Math.max(d.add,d.active); }))*1.15;
+  var pw=(W-L-R)/data.length, bw=Math.min(26,pw*0.5);
+  var x=function(i){ return L+i*pw+pw/2; }, y=function(v){ return T+(H-T-B)*(1-v/maxV); };
+  var grid="";
+  for(var g=0; g<=3; g++){ var v=maxV*g/3, yy=y(v);
+    grid+="<line class='gridline' x1='"+L+"' y1='"+yy+"' x2='"+(W-R)+"' y2='"+yy+"'/><text class='axis-t' x='"+(L-6)+"' y='"+(yy+4)+"' text-anchor='end'>"+Math.round(v)+"</text>"; }
+  var bars="";
+  data.forEach(function(d,i){
+    var by=y(d.add);
+    bars+="<rect class='bar' x='"+(x(i)-bw/2)+"' y='"+by+"' width='"+bw+"' height='"+(H-T-B-by+T)+"' rx='4' data-tip='"+d.q+" 新增 "+d.add+" 项'/>";
+  });
+  var pts=data.map(function(d,i){ return x(i)+","+y(d.active); }).join(" ");
+  var line="<polyline class='line' points='"+pts+"'/>";
+  var dots=""; data.forEach(function(d,i){ dots+="<circle class='dot' cx='"+x(i)+"' cy='"+y(d.active)+"' r='3' data-tip='"+d.q+" 活跃 "+d.active+" 项'/>"; });
+  var xlab=""; data.forEach(function(d,i){ xlab+="<text class='axis-t' x='"+x(i)+"' y='"+(H-8)+"' text-anchor='middle'>"+d.q+"</text>"; });
+  el("quarterChart").innerHTML=grid+bars+line+dots+xlab;
+}
+
+/* ================= 明细表 ================= */
+var ITEM_COLS=[
+  {k:"id",t:"检查项ID",mono:1},{k:"mod",t:"所属模块"},{k:"cn",t:"检查项名称(中文)"},{k:"en",t:"检查项名称(英文)"},
+  {k:"cat",t:"检查分类"},{k:"subcat",t:"检查项分类"},{k:"ver",t:"版本范围"},{k:"model",t:"产品型号"},{k:"pt",t:"产品类型",pt:1},
+  {k:"omrp",t:"OMRP链接",omrp:1},{k:"push",t:"推送/非推送",push:1},{k:"cost",t:"现网耗时"},{k:"loc",t:"代码行数"},{k:"submitter",t:"最新提交人"}
+];
+function sortItems(list){
+  var k=state.sortKey, dir=state.sortDir==="asc"?1:-1;
+  return list.slice().sort(function(a,b){
+    var va,vb;
+    if(k==="loc"||k==="cost"){ va=a[k]; vb=b[k]; }
+    else if(k==="submitter"){ va=(SUBMITTERS[a.sub]||{}).name||""; vb=(SUBMITTERS[b.sub]||{}).name||""; }
+    else { va=a[k]; vb=b[k]; }
+    if(typeof va==="number"&&typeof vb==="number") return (va-vb)*dir;
+    return byId(va,vb)*dir;
+  });
+}
+function renderItems(){
+  var list=sortItems(filteredItems());
+  var total=list.length, pages=Math.max(1,Math.ceil(total/state.pageSize));
+  if(state.page>pages) state.page=pages;
+  var start=(state.page-1)*state.pageSize;
+  var page=list.slice(start,start+state.pageSize);
+  el("itemsHead").innerHTML=ITEM_COLS.map(function(c){
+    var arw = state.sortKey===c.k ? "<span class='arw'>"+(state.sortDir==="asc"?"▲":"▼")+"</span>" : "";
+    return "<th data-sort='"+c.k+"'>"+esc(c.t)+arw+"</th>";
+  }).join("");
+  el("itemsBody").innerHTML = page.length ? page.map(function(it){
+    var s=SUBMITTERS[it.sub]||{};
+    return "<tr><td class='mono'>"+esc(it.id)+"</td><td>"+esc(it.mod)+"</td><td>"+esc(it.cn)+"</td><td>"+esc(it.en)+"</td>"+
+      "<td>"+esc(it.cat)+"</td><td>"+esc(it.subcat)+"</td><td>"+esc(it.ver)+"</td><td>"+esc(it.model)+"</td>"+
+      "<td><span class='badge pt'>"+esc(it.pt)+"</span></td>"+
+      "<td><a class='omrp' href='"+esc(it.omrp)+"' target='_blank' rel='noopener'>查看</a></td>"+
+      "<td>"+(it.push?"<span class='badge on'>推送</span>":"<span class='badge off'>非推送</span>")+"</td>"+
+      "<td>"+it.cost.toFixed(1)+" s</td><td>"+it.loc.toLocaleString()+"</td>"+
+      "<td><span class='sub'><span class='avatar'>"+esc((s.name||"?").charAt(0))+"</span>"+esc(s.name||"-")+"</span> <span class='mono' style='color:var(--muted)'>"+esc(it.sub)+"</span></td></tr>";
+  }).join("") : "<tr><td colspan='"+ITEM_COLS.length+"'><div class='empty'><div class='big'>▤</div>没有匹配的巡检项<br>试试调整产品类型或搜索关键字</div></td></tr>";
+  el("itemCount").textContent="共 "+total+" 项";
+  var pg="";
+  pg+="<span class='count'>第 "+state.page+" / "+pages+" 页</span><div class='pages'>";
+  pg+="<button data-pg='prev' "+(state.page<=1?"disabled":"")+">上一页</button>";
+  for(var p=1;p<=pages;p++) pg+="<button data-pg='"+p+"' class='"+(p===state.page?"active":"")+"'>"+p+"</button>";
+  pg+="<button data-pg='next' "+(state.page>=pages?"disabled":"")+">下一页</button></div>";
+  el("itemsPager").innerHTML=pg;
+}
+el("itemsHead").addEventListener("click", function(e){ var th=e.target.closest("th"); if(!th) return;
+  var k=th.getAttribute("data-sort");
+  if(state.sortKey===k) state.sortDir=state.sortDir==="asc"?"desc":"asc"; else { state.sortKey=k; state.sortDir=(k==="loc"||k==="cost")?"desc":"asc"; }
+  renderItems();
+});
+el("itemsPager").addEventListener("click", function(e){ var b=e.target.closest("button"); if(!b||b.disabled) return;
+  var v=b.getAttribute("data-pg");
+  var pages=Math.max(1,Math.ceil(filteredItems().length/state.pageSize));
+  if(v==="prev") state.page=Math.max(1,state.page-1);
+  else if(v==="next") state.page=Math.min(pages,state.page+1);
+  else state.page=parseInt(v,10);
+  renderItems();
+});
+el("itemSearch").addEventListener("input", function(e){ state.itemQ=e.target.value; state.page=1; renderItems(); });
+
+/* ================= 最新更新 ================= */
+var RECENT_COLS=[
+  {k:"id",t:"检查项ID"},{k:"mod",t:"所属模块"},{k:"cn",t:"检查项名称(中文)"},{k:"ver",t:"版本范围"},{k:"model",t:"产品型号"},
+  {k:"pt",t:"产品类型"},{k:"loc",t:"代码行数"},{k:"submitter",t:"最新提交人"},{k:"t",t:"提交时间"}
+];
+function renderRecent(){
+  var list=recentItems();
+  el("recentHead").innerHTML=RECENT_COLS.map(function(c){ return "<th>"+esc(c.t)+"</th>"; }).join("");
+  el("recentBody").innerHTML = list.length ? list.map(function(it){
+    var s=SUBMITTERS[it.sub]||{}; var dp=(s.d2||"")+(s.d3?" / "+s.d3:"");
+    var parts=it.t.split(" ");
+    return "<tr><td class='mono'>"+esc(it.id)+"</td><td>"+esc(it.mod)+"</td><td>"+esc(it.cn)+"</td><td>"+esc(it.ver)+"</td><td>"+esc(it.model)+"</td>"+
+      "<td><span class='badge pt'>"+esc(it.pt)+"</span></td><td>"+it.loc.toLocaleString()+"</td>"+
+      "<td><span class='sub'><span class='avatar'>"+esc((s.name||"?").charAt(0))+"</span>"+esc(s.name||"-")+"</span> <span class='mono' style='color:var(--muted)'>"+esc(it.sub)+"</span></td>"+
+      "<td class='mono'>"+esc(parts[0])+" <span style='color:var(--muted)'>"+esc(parts[1]||"")+"</span></td></tr>";
+  }).join("") : "<tr><td colspan='"+RECENT_COLS.length+"'><div class='empty'><div class='big'>▤</div>没有匹配的巡检项</div></td></tr>";
+  el("recentCount").textContent="共 "+list.length+" 项";
+}
+el("recentSearch").addEventListener("input", function(e){ state.recentQ=e.target.value; renderRecent(); });
+
+/* ================= 运营对比 ================= */
+function renderOps(){
+  var cards=[
+    {label:"目标人数",v:"2,400"},{label:"覆盖人数",v:"1,968"},{label:"覆盖率",v:"82.0%"},{label:"周活跃",v:"1,412"},
+    {label:"使用频次",v:"6.5",u:"次/人/周"},{label:"累计反馈",v:"35,204"},{label:"闭环率",v:"91.3%"}
+  ];
+  el("opsKpis").innerHTML=cards.map(function(c,i){
+    return "<div class='kpi'><div class='kpi-top'><span class='label'>"+esc(c.label)+"</span><span class='dot' style='background:"+COLORS[i%COLORS.length]+"'></span></div>"+
+      "<div class='num'>"+esc(c.v)+(c.u?"<small>"+esc(c.u)+"</small>":"")+"</div>"+
+      "<div class='kpi-bottom'><span class='delta up'>▲ 环比</span>"+sparkSVG([3,4,4,5,6,6,7,8],COLORS[i%COLORS.length])+"</div></div>";
+  }).join("");
+  el("cmpRows").innerHTML=OPS.map(function(o){
+    return "<tr><td>"+esc(o.name)+"</td><td class='num'>"+esc(o.now)+"</td><td class='num' style='color:var(--muted)'>"+esc(o.prev)+"</td>"+
+      "<td class='num'>"+esc(o.change)+"</td><td class='num' style='color:var(--ok)'>▲ "+esc(o.pct)+"</td><td style='color:var(--muted)'>"+esc(o.note)+"</td></tr>";
+  }).join("");
+}
+
+/* ================= 渲染总入口 ================= */
+function renderStats(){
+  renderKPIs();
+  renderDonut();
+  renderBars("moduleBars", groupCount(filteredItems(), function(i){ return i.mod; }), {kind:"module"});
+  renderBars("deptBars", groupCount(filteredItems(), function(i){ return (SUBMITTERS[i.sub]||{}).d2; }), {kind:"dept"});
+  renderBars("versionBars", groupCount(filteredItems(), function(i){ return versionFamily(i.ver); }), {kind:"version"});
+  renderDaily(); renderQuarter();
+}
+function renderAll(){ renderStats(); renderItems(); renderRecent(); renderOps(); }
+
+/* ================= 下钻 / 筛选联动 ================= */
+function setPt(pt){
+  state.pt=pt; state.page=1;
+  el("globalPt").value=pt;
+  Array.prototype.forEach.call(document.querySelectorAll("#ptChips .chip"), function(c){ c.classList.toggle("active", (c.getAttribute("data-pt")||"")===pt); });
+  renderStats(); renderItems(); renderRecent();
+}
+function drillPt(pt){ setPt(pt); switchView("items"); toast("已按产品类型「"+pt+"」筛选明细"); }
+function goDrill(name){ state.itemQ=name; el("itemSearch").value=name; state.page=1; renderItems(); switchView("items"); toast("已下钻查看「"+name+"」明细"); }
+el("globalPt").addEventListener("change", function(e){ setPt(e.target.value); toast(state.pt?("已筛选："+state.pt):"已显示全部产品类型"); });
+el("ptChips").addEventListener("click", function(e){ var c=e.target.closest(".chip"); if(c) setPt(c.getAttribute("data-pt")||""); });
+
+/* ================= 视图切换 ================= */
+function switchView(v){
+  state.view=v;
+  Array.prototype.forEach.call(document.querySelectorAll(".nav-item"), function(n){ n.classList.toggle("active", n.getAttribute("data-view")===v); });
+  Array.prototype.forEach.call(document.querySelectorAll(".view"), function(s){ s.classList.toggle("active", s.getAttribute("data-view")===v); });
+  el("crumbCur").textContent=VIEW_NAMES[v]||"";
+  el("app").classList.remove("sidebar-open");
+}
+el("nav").addEventListener("click", function(e){ var n=e.target.closest(".nav-item"); if(n){ switchView(n.getAttribute("data-view")); if(state.view==="stats"){ requestAnimationFrame(function(){ renderDonut(); }); } } });
+el("menuBtn").addEventListener("click", function(){ el("app").classList.toggle("sidebar-open"); });
+
+/* ================= 年份 / 主题 / 刷新 / 导出 ================= */
+el("yearSeg").addEventListener("click", function(e){ var b=e.target.closest("button"); if(!b) return;
+  Array.prototype.forEach.call(this.querySelectorAll("button"), function(x){ x.classList.remove("active"); });
+  b.classList.add("active"); state.year=b.getAttribute("data-year"); toast("统计口径切换为 "+state.year+" 年"); });
+el("themeBtn").addEventListener("click", function(){
+  var dark=document.documentElement.getAttribute("data-theme")==="dark";
+  document.documentElement.setAttribute("data-theme", dark?"light":"dark");
+  this.textContent=dark?"☾":"☀";
+});
+el("refreshBtn").addEventListener("click", function(){
+  withSkeleton(function(){
+    var d=new Date();
+    function p(n){ return (n<10?"0":"")+n; }
+    el("lastUpdated").textContent=d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
+    renderAll(); toast("数据已刷新");
+  });
+});
+function csv(rows, cols){
+  var head=cols.map(function(c){ return '"'+c.t+'"'; }).join(",");
+  var body=rows.map(function(it){
+    return cols.map(function(c){
+      var v = c.k==="submitter" ? ((SUBMITTERS[it.sub]||{}).name||"")+"("+it.sub+")"
+        : c.k==="push" ? (it.push?"推送":"非推送")
+        : c.k==="cost" ? it.cost.toFixed(1)
+        : it[c.k];
+      return '"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+    }).join(",");
+  }).join("\n");
+  return head+"\n"+body;
+}
+function download(name, content){
+  try{
+    var blob=new Blob([content], {type:"text/csv;charset=utf-8"});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(a.href);
+    toast("已导出 "+name);
+  }catch(err){ toast("导出失败："+err.message); }
+}
+el("exportItems").addEventListener("click", function(){ download("巡检项基本信息.csv", csv(sortItems(filteredItems()), ITEM_COLS.map(function(c){ return {k:c.k,t:c.t}; }))); });
+el("exportRecent").addEventListener("click", function(){ download("最新更新的巡检项.csv", csv(recentItems(), RECENT_COLS.map(function(c){ return {k:c.k,t:c.t}; }))); });
+
+/* ================= 初始化 ================= */
+renderAll();
 </script>
 </body>
 </html>

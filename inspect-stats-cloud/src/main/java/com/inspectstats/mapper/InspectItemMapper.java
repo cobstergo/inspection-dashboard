@@ -15,11 +15,15 @@ import java.util.Map;
  *
  * <p>All SQL sticks to the SQLite/PostgreSQL common subset:</p>
  * <ul>
- *   <li>date truncation via {@code SUBSTR(CAST(col AS TEXT), 1, 10)} instead of
- *       {@code DATE()} / {@code to_char()}</li>
- *   <li>string concatenation via {@code ||}, case via {@code CASE WHEN}</li>
- *   <li>no {@code IDENTITY}, {@code COMMENT ON}, {@code NUMERIC}, {@code ::} casts or
- *       {@code EXTRACT(QUARTER)}</li>
+ *   <li>日期截断统一写成 {@code SUBSTR(CAST(col AS TEXT), 1, 10)}，不依赖任何一方的日期函数。
+ *       注意 PostgreSQL 需保持默认的 {@code DateStyle=ISO}，否则时间戳的文本形式会变化
+ *       （{@code DATE(col)} 在两库下同样可用，且不受 DateStyle 影响，此处选前者是为了
+ *       让截断长度可调，便于按月聚合）</li>
+ *   <li>季度无法用一条通用 SQL 表达（SQLite 用 {@code strftime}、PostgreSQL 用
+ *       {@code to_char}），因此这里只按「年-月」聚合，折算到季度放在 Java 侧完成</li>
+ *   <li>字符串拼接用 {@code ||}，条件分支用 {@code CASE WHEN}</li>
+ *   <li>不使用 {@code IDENTITY}、{@code COMMENT ON}、{@code ::} 强转、{@code EXTRACT}、
+ *       {@code CONCAT} 等任一方专有语法</li>
  * </ul>
  */
 @Mapper

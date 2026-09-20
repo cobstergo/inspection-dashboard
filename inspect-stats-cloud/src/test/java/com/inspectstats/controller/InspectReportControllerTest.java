@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -39,7 +40,8 @@ class InspectReportControllerTest {
                 .setControllerAdvice(new com.inspectstats.exception.GlobalExceptionHandler())
                 .build();
 
-        when(reportService.report(anyString(), anyString(), any()))
+        // lenient：批量用例不会走到 report()，严格模式会判定该 stub 多余
+        lenient().when(reportService.report(anyString(), anyString(), any()))
                 .thenReturn(new InspectReportService.ReportResult(
                         "trk-20260609-a1b2c3d4", "2026-06-09T18:30:00", false));
     }
@@ -48,8 +50,7 @@ class InspectReportControllerTest {
     @DisplayName("POST /report — 正常上报")
     void shouldAcceptValidReport() throws Exception {
         String json = objectMapper.writeValueAsString(buildRequest(
-                "zhang.san", "张三", "基础运维组", "平台研发部", "PDU-基础平台",
-                "disk_usage", "web-server-01", "infrastructure",
+                "zhang.san", "disk_usage", "web-server-01", "infrastructure",
                 "http://10.0.1.50:8080", "zhang.san", 85));
 
         mockMvc.perform(post("/api/v1/inspect/report")

@@ -72,7 +72,10 @@ public class QueryService {
         ColumnMapRowMapper rowMapper = new ColumnMapRowMapper();
         List<Map<String, Object>> rows = jdbcTemplate.query(
                 sql,
-                (PreparedStatement ps) -> ps.setInt(1, maxRows),
+                // 原实现为 ps.setInt(1, maxRows)，但 SQL 中并不存在 ? 占位符，
+                // 在 SQLite 下会直接抛 "parameter index out of range"；
+                // setMaxRows 由 JDBC 驱动层生效，不要求 SQL 含占位符。
+                (PreparedStatement ps) -> ps.setMaxRows(maxRows),
                 rowMapper);
         long elapsed = System.currentTimeMillis() - start;
 

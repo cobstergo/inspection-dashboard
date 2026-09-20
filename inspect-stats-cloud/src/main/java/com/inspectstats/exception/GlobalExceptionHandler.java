@@ -89,6 +89,16 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Invalid request parameter (e.g. bad date format, unsupported range or sort key).
+     */
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ApiResponse<Void> handleIllegalArgument(IllegalArgumentException e) {
+        log.warn("Invalid argument: {}", e.getMessage());
+        return ApiResponse.fail(1001, e.getMessage());
+    }
+
+    /**
      * Unknown exception.
      */
     @ExceptionHandler(Exception.class)

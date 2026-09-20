@@ -15,5 +15,10 @@ spring:
   sql:
     init:
       mode: always
+      # 必须显式指定 UTF-8：默认按平台字符集读取，中文会整体乱码
+      encoding: UTF-8
       continue-on-error: true
       schema-locations: classpath:schema-postgres.sql
+      # 巡检项看板演示数据：每次启动重新灌入，日期基于当前时间反推。
+      # 如需关闭，删除下面这行即可（表结构仍会保留）。
+      data-locations: classpath:data-insp-demo-postgres.sql

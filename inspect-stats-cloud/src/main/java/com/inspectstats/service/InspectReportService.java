@@ -1,5 +1,6 @@
 package com.inspectstats.service;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.inspectstats.dto.BatchReportRequest;
 import com.inspectstats.dto.ReportRequest;
 import com.inspectstats.entity.InspectGenerationRecord;
@@ -7,7 +8,7 @@ import com.inspectstats.exception.BusinessException;
 import com.inspectstats.mapper.InspectGenerationRecordMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,15 @@ import java.util.*;
 public class InspectReportService {
 
     private static final Logger log = LoggerFactory.getLogger(InspectReportService.class);
+
+    /**
+     * 组织维度占位值。
+     *
+     * <p>表定义中 {@code department} / {@code pdu} 为 NOT NULL，但当前上报报文
+     * （{@link ReportRequest.ReporterInfo}）只携带 {@code user_id}，若落库 null 会触发
+     * NOT NULL 约束导致整条上报失败。此处写入占位值以保证上报链路可用。</p>
+     */
+    private static final String UNKNOWN_ORG = "未知";
 
     private final InspectGenerationRecordMapper recordMapper;
 
@@ -56,8 +66,13 @@ public class InspectReportService {
             recordMapper.insert(record);
             log.info("Report success: trackId={}, userId={}, type={}, lines={}",
                     trackId, record.getUserId(), record.getInspectType(), record.getCodeLines());
-        } catch (DuplicateKeyException e) {
-            String msg = e.getMessage();
+        } catch (DataAccessException e) {
+            // 注意：这里不能只 catch DuplicateKeyException。SQLite 驱动的约束异常
+            // SQLState 为 null，Spring 无法归类为 DuplicateKeyException，只会抛出
+            // UncategorizedSQLException，导致幂等兜底永远不生效（上报直接 500）。
+            // 因此按「最具体原因」的消息判断是否落在 request_id 唯一约束上。
+            Throwable root = e.getMostSpecificCause();
+            String msg = root != null ? root.getMessage() : e.getMessage();
             if (msg != null && (msg.contains("request_id") || msg.contains("UNIQUE"))) {
                 log.info("Request {} DB idempotency fallback triggered", requestId);
                 InspectGenerationRecord existing = recordMapper.findByRequestId(requestId);
@@ -128,8 +143,8 @@ public class InspectReportService {
                 .userId(reporter.getUserId())
                 .userName(null)
                 .team(null)
-                .department(null)
-                .pdu(null)
+                .department(UNKNOWN_ORG)
+                .pdu(UNKNOWN_ORG)
                 .inspectType(item.getType())
                 .inspectTarget(item.getTarget())
                 .targetFriendlyName(item.getTargetFriendlyName())
@@ -167,14 +182,14 @@ public class InspectReportService {
         boolean first = true;
         for (var entry : map.entrySet()) {
             if (!first) sb.append(",");
-            sb.append(""").append(escapeJson(entry.getKey())).append("":");
+            sb.append("\"").append(escapeJson(entry.getKey())).append("\":");
             Object v = entry.getValue();
             if (v instanceof String) {
-                sb.append(""").append(escapeJson((String) v)).append(""");
+                sb.append("\"").append(escapeJson((String) v)).append("\"");
             } else if (v instanceof Number || v instanceof Boolean) {
                 sb.append(v);
             } else {
-                sb.append(""").append(escapeJson(String.valueOf(v))).append(""");
+                sb.append("\"").append(escapeJson(String.valueOf(v))).append("\"");
             }
             first = false;
         }
@@ -193,5 +208,5 @@ public class InspectReportService {
 
     public record ReportResult(String trackId, String recordedAt, boolean isDuplicate) {}
     public record BatchReportResult(int total, int success, int failed, List<FailureItem> failures) {}
-    public record FailureItem(String inspectId, String reason) {}
+    public record FailureItem(@JsonProperty("inspect_id") String inspectId, String reason) {}
 }

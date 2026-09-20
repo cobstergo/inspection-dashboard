@@ -1,6 +1,6 @@
 package com.inspectstats.service;
 
-import com.inspectstats.cache.*;
+import com.inspectstats.dto.BatchReportRequest;
 import com.inspectstats.dto.ReportRequest;
 import com.inspectstats.entity.InspectGenerationRecord;
 import com.inspectstats.exception.BusinessException;
@@ -10,273 +10,184 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.UncategorizedSQLException;
 
+import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
- * InspectReportService 全场景单元测试。
+ * InspectReportService 单元测试。
+ *
+ * <p>该服务是上报链路（POST /api/v1/inspect/report 与 /report/batch）的实现，
+ * 接口地址与功能保持不变，本测试锁定其现有行为。</p>
  */
 @ExtendWith(MockitoExtension.class)
 class InspectReportServiceTest {
 
-    @Mock private InspectGenerationRecordMapper recordMapper;
-    @Mock private TypeDictCache typeDictCache;
+    @Mock
+    private InspectGenerationRecordMapper recordMapper;
 
-    private RateLimiter rateLimiter;
-    private IdempotencyCache idempotencyCache;
     private InspectReportService service;
 
     @BeforeEach
     void setUp() {
-        rateLimiter = new RateLimiter(60, 100, 1000);
-        idempotencyCache = new IdempotencyCache(86400, 1000);
-        service = new InspectReportService(recordMapper, rateLimiter, idempotencyCache, typeDictCache);
+        service = new InspectReportService(recordMapper);
     }
 
-    // ================================================================
-    // 正常上报
-    // ================================================================
     @Nested
-    @DisplayName("正常上报流程")
-    class NormalReport {
+    @DisplayName("单条上报")
+    class SingleReport {
 
         @Test
-        @DisplayName("disk_usage 上报成功 — 返回 trackId")
+        @DisplayName("正常上报 — 返回 trackId 且 isDuplicate=false")
         void shouldReportSuccessfully() {
-            when(typeDictCache.isValid("disk_usage")).thenReturn(true);
-            when(typeDictCache.getCategory("disk_usage")).thenReturn("infrastructure");
             when(recordMapper.insert(any(InspectGenerationRecord.class))).thenReturn(1);
 
-            ReportRequest req = buildRequest("disk_usage", "infrastructure");
-            var result = service.report("client-bj-01", "req-001", req);
+            var result = service.report("client-bj-01", "req-001",
+                    buildRequest("zhang.san", "disk_usage", "infrastructure"));
 
             assertNotNull(result.trackId());
             assertTrue(result.trackId().startsWith("trk-"));
             assertFalse(result.isDuplicate());
-            verify(recordMapper).insert(any(InspectGenerationRecord.class));
+
+            ArgumentCaptor<InspectGenerationRecord> captor =
+                    ArgumentCaptor.forClass(InspectGenerationRecord.class);
+            verify(recordMapper).insert(captor.capture());
+            InspectGenerationRecord saved = captor.getValue();
+
+            assertEquals("req-001", saved.getRequestId());
+            assertEquals("client-bj-01", saved.getClientId());
+            assertEquals("zhang.san", saved.getUserId());
+            assertEquals("disk_usage", saved.getInspectType());
+            assertEquals("infrastructure", saved.getCategory());
+            assertEquals(85, saved.getCodeLines());
+            assertNotNull(saved.getGeneratedAt());
+            assertNotNull(saved.getRecordedAt());
+            // department / pdu 为 NOT NULL，必须落非空值否则插入失败
+            assertNotNull(saved.getDepartment());
+            assertNotNull(saved.getPdu());
+            assertEquals(saved.getTrackId(), result.trackId());
         }
 
         @Test
-        @DisplayName("category 为空 — 从字典自动获取")
-        void shouldAutoFillCategory() {
-            when(typeDictCache.isValid("cpu_load")).thenReturn(true);
-            when(typeDictCache.getCategory("cpu_load")).thenReturn("infrastructure");
-            when(recordMapper.insert(any(InspectGenerationRecord.class))).thenReturn(1);
+        @DisplayName("request_id 唯一约束冲突 — 走 DB 幂等兜底并返回已存在的 trackId")
+        void shouldFallBackToDbIdempotency() {
+            when(recordMapper.insert(any(InspectGenerationRecord.class)))
+                    .thenThrow(new DuplicateKeyException(
+                            "UNIQUE constraint failed: inspect_generation_records.request_id"));
+            when(recordMapper.findByRequestId("req-dup")).thenReturn(
+                    InspectGenerationRecord.builder()
+                            .trackId("trk-existing")
+                            .requestId("req-dup")
+                            .recordedAt(LocalDateTime.now())
+                            .build());
 
-            ReportRequest req = buildRequest("cpu_load", null);
-            var result = service.report("client-bj-01", "req-002", req);
+            var result = service.report("client-bj-01", "req-dup",
+                    buildRequest("zhang.san", "disk_usage", "infrastructure"));
 
-            assertFalse(result.isDuplicate());
-            verify(recordMapper).insert(any(InspectGenerationRecord.class));
+            assertTrue(result.isDuplicate());
+            assertEquals("trk-existing", result.trackId());
         }
 
         @Test
-        @DisplayName("多用户并行上报 — 各自独立")
-        void shouldHandleConcurrentReports() {
-            when(typeDictCache.isValid(anyString())).thenReturn(true);
-            when(typeDictCache.getCategory(anyString())).thenReturn("infrastructure");
-            when(recordMapper.insert(any(InspectGenerationRecord.class))).thenReturn(1);
+        @DisplayName("SQLite 未分类约束异常 — 仍能识别 request_id 并走幂等兜底")
+        void shouldFallBackOnUncategorizedConstraint() {
+            when(recordMapper.insert(any(InspectGenerationRecord.class)))
+                    .thenThrow(new UncategorizedSQLException("insert",
+                            "INSERT INTO inspect_generation_records ...",
+                            new SQLException("UNIQUE constraint failed: "
+                                    + "inspect_generation_records.request_id")));
+            when(recordMapper.findByRequestId("req-sqlite")).thenReturn(
+                    InspectGenerationRecord.builder()
+                            .trackId("trk-sqlite")
+                            .requestId("req-sqlite")
+                            .recordedAt(LocalDateTime.now())
+                            .build());
 
-            var r1 = service.report("client-bj-01", "req-zhang-001",
-                    buildRequestForUser("zhang.san"));
-            var r2 = service.report("client-sh-01", "req-li-001",
-                    buildRequestForUser("li.si"));
-            var r3 = service.report("client-gz-01", "req-wang-001",
-                    buildRequestForUser("wang.wu"));
+            var result = service.report("client-bj-01", "req-sqlite",
+                    buildRequest("zhang.san", "disk_usage", "infrastructure"));
 
-            assertNotEquals(r1.trackId(), r2.trackId());
-            assertNotEquals(r2.trackId(), r3.trackId());
-            verify(recordMapper, times(3)).insert(any(InspectGenerationRecord.class));
+            assertTrue(result.isDuplicate());
+            assertEquals("trk-sqlite", result.trackId());
+        }
+
+        @Test
+        @DisplayName("唯一约束冲突但非 request_id — 原样抛出")
+        void shouldRethrowUnrelatedDuplicateKey() {
+            when(recordMapper.insert(any(InspectGenerationRecord.class)))
+                    .thenThrow(new DuplicateKeyException(
+                            "duplicate key value violates unique constraint \"some_other_key\""));
+
+            assertThrows(DuplicateKeyException.class, () -> service.report("client-bj-01", "req-x",
+                    buildRequest("zhang.san", "disk_usage", "infrastructure")));
         }
     }
 
-    // ================================================================
-    // 幂等去重
-    // ================================================================
-    @Nested
-    @DisplayName("幂等去重")
-    class Idempotency {
-
-        @Test
-        @DisplayName("相同 requestId — 缓存命中返回重复标记")
-        void shouldDetectDuplicateViaCache() {
-            when(typeDictCache.isValid("disk_usage")).thenReturn(true);
-            when(typeDictCache.getCategory("disk_usage")).thenReturn("infrastructure");
-            when(recordMapper.insert(any(InspectGenerationRecord.class))).thenReturn(1);
-
-            ReportRequest req = buildRequest("disk_usage", "infrastructure");
-
-            // 第一次：正常上报
-            var first = service.report("client-bj-01", "req-dup-001", req);
-            assertFalse(first.isDuplicate());
-
-            // 第二次：缓存命中，返回重复
-            var second = service.report("client-bj-01", "req-dup-001", req);
-            assertTrue(second.isDuplicate());
-            assertEquals(first.trackId(), second.trackId());
-
-            // DB insert 只调用一次
-            verify(recordMapper, times(1)).insert(any(InspectGenerationRecord.class));
-        }
-
-        @Test
-        @DisplayName("不同 requestId — 各自独立")
-        void shouldTreatDifferentRequestIdsAsSeparate() {
-            when(typeDictCache.isValid(anyString())).thenReturn(true);
-            when(typeDictCache.getCategory(anyString())).thenReturn("infrastructure");
-            when(recordMapper.insert(any(InspectGenerationRecord.class))).thenReturn(1);
-
-            ReportRequest req = buildRequest("disk_usage", "infrastructure");
-
-            var r1 = service.report("client-bj-01", "req-a", req);
-            var r2 = service.report("client-bj-01", "req-b", req);
-
-            assertNotEquals(r1.trackId(), r2.trackId());
-            verify(recordMapper, times(2)).insert(any(InspectGenerationRecord.class));
-        }
-    }
-
-    // ================================================================
-    // 类型校验
-    // ================================================================
-    @Nested
-    @DisplayName("巡检类型校验")
-    class TypeValidation {
-
-        @Test
-        @DisplayName("类型不存在 — 抛出异常")
-        void shouldRejectNonexistentType() {
-            when(typeDictCache.isValid("bad_type")).thenReturn(false);
-            when(typeDictCache.getCategory("bad_type")).thenReturn(null);
-
-            ReportRequest req = buildRequest("bad_type", "infrastructure");
-
-            BusinessException ex = assertThrows(BusinessException.class, () ->
-                    service.report("client-bj-01", "req-bad-type", req));
-            assertTrue(ex.getMessage().contains("类型不存在"));
-        }
-
-        @Test
-        @DisplayName("类型已禁用 — 抛出异常")
-        void shouldRejectDisabledType() {
-            when(typeDictCache.isValid("deprecated_type")).thenReturn(false);
-            when(typeDictCache.getCategory("deprecated_type")).thenReturn("infrastructure");
-
-            ReportRequest req = buildRequest("deprecated_type", "infrastructure");
-
-            BusinessException ex = assertThrows(BusinessException.class, () ->
-                    service.report("client-bj-01", "req-disabled", req));
-            assertTrue(ex.getMessage().contains("类型已禁用"));
-        }
-    }
-
-    // ================================================================
-    // 限流
-    // ================================================================
-    @Nested
-    @DisplayName("限流")
-    class RateLimiting {
-
-        @Test
-        @DisplayName("超频 — 抛出 429")
-        void shouldRejectOverLimit() {
-            when(typeDictCache.isValid("disk_usage")).thenReturn(true);
-            when(typeDictCache.getCategory("disk_usage")).thenReturn("infrastructure");
-            when(recordMapper.insert(any(InspectGenerationRecord.class))).thenReturn(1);
-
-            ReportRequest req = buildRequest("disk_usage", "infrastructure");
-            RateLimiter strictLimiter = new RateLimiter(60, 3, 100);
-            InspectReportService strictService = new InspectReportService(
-                    recordMapper, strictLimiter, idempotencyCache, typeDictCache);
-
-            // 前3次通过
-            strictService.report("abuser", "req-1", req);
-            strictService.report("abuser", "req-2", req);
-            strictService.report("abuser", "req-3", req);
-
-            // 第4次超限
-            BusinessException ex = assertThrows(BusinessException.class, () ->
-                    strictService.report("abuser", "req-4", req));
-            assertEquals(429, ex.getCode());
-            assertTrue(ex.getMessage().contains("请求频率超限"));
-        }
-    }
-
-    // ================================================================
-    // 批量上报
-    // ================================================================
     @Nested
     @DisplayName("批量上报")
     class BatchReport {
 
         @Test
-        @DisplayName("全部成功")
-        void shouldBatchAllSuccess() {
-            when(typeDictCache.isValid(anyString())).thenReturn(true);
-            when(typeDictCache.getCategory(anyString())).thenReturn("infrastructure");
+        @DisplayName("全部成功 — total=success，无失败明细")
+        void shouldReportAllSuccessfully() {
             when(recordMapper.insert(any(InspectGenerationRecord.class))).thenReturn(1);
 
-            List<ReportRequest> reports = List.of(
-                    buildRequest("disk_usage", "infrastructure"),
-                    buildRequest("cpu_load", "infrastructure"),
-                    buildRequest("memory_usage", "infrastructure"));
+            var result = service.batchReport("client-bj-01", "batch-ok", batchOf(
+                    buildRequest("zhang.san", "disk_usage", "infrastructure"),
+                    buildRequest("li.si", "cpu_load", "infrastructure")));
 
-            var batchReq = new com.inspectstats.dto.BatchReportRequest();
-            batchReq.setReports(reports);
-
-            var result = service.batchReport("client-bj-01", "batch-001", batchReq);
-
-            assertEquals(3, result.total());
-            assertEquals(3, result.success());
+            assertEquals(2, result.total());
+            assertEquals(2, result.success());
             assertEquals(0, result.failed());
-            verify(recordMapper, times(3)).insert(any(InspectGenerationRecord.class));
+            assertTrue(result.failures().isEmpty());
         }
 
         @Test
-        @DisplayName("包含无效类型 — 部分失败")
+        @DisplayName("部分失败 — 业务异常与未知异常分别计入失败明细")
         void shouldHandleMixedBatch() {
-            when(typeDictCache.isValid("disk_usage")).thenReturn(true);
-            when(typeDictCache.isValid("bad_type")).thenReturn(false);
-            when(typeDictCache.getCategory(anyString())).thenReturn(null);
-            when(recordMapper.insert(any(InspectGenerationRecord.class))).thenReturn(1);
+            when(recordMapper.insert(any(InspectGenerationRecord.class)))
+                    .thenReturn(1)
+                    .thenThrow(BusinessException.invalidType("bad_type"))
+                    .thenThrow(new IllegalStateException("db down"));
 
-            List<ReportRequest> reports = List.of(
-                    buildRequest("disk_usage", "infrastructure"),
-                    buildRequest("bad_type", "infrastructure"),
-                    buildRequest("disk_usage", "infrastructure"));
-
-            var batchReq = new com.inspectstats.dto.BatchReportRequest();
-            batchReq.setReports(reports);
-
-            var result = service.batchReport("client-bj-01", "batch-mixed", batchReq);
+            var result = service.batchReport("client-bj-01", "batch-mixed", batchOf(
+                    buildRequest("zhang.san", "disk_usage", "infrastructure"),
+                    buildRequest("li.si", "bad_type", "infrastructure"),
+                    buildRequest("wang.wu", "cpu_load", "infrastructure")));
 
             assertEquals(3, result.total());
-            assertEquals(2, result.success());
-            assertEquals(1, result.failed());
-            assertEquals(1, result.failures().size());
-            assertTrue(result.failures().get(0).reason().contains("类型不存在"));
+            assertEquals(1, result.success());
+            assertEquals(2, result.failed());
+            assertEquals(2, result.failures().size());
+            assertTrue(result.failures().get(0).reason().contains("Invalid inspection type"));
+            assertTrue(result.failures().get(1).reason().startsWith("5000:"));
         }
     }
 
     // ---- 辅助方法 ----
 
-    private ReportRequest buildRequest(String type, String category) {
-        return buildRequestForUser("zhang.san", "张三", "基础运维组", type, category);
+    private BatchReportRequest batchOf(ReportRequest... reports) {
+        BatchReportRequest batch = new BatchReportRequest();
+        batch.setReports(List.of(reports));
+        return batch;
     }
 
-    private ReportRequest buildRequestForUser(String userId) {
-        return buildRequestForUser(userId, "disk_usage", "infrastructure");
-    }
-
-    private ReportRequest buildRequestForUser(String userId,
-                                               String type, String category) {
+    private ReportRequest buildRequest(String userId, String type, String category) {
         ReportRequest.ReporterInfo reporter = new ReportRequest.ReporterInfo();
         reporter.setUserId(userId);
 
@@ -286,7 +197,7 @@ class InspectReportServiceTest {
         item.setTarget("web-server-01");
         item.setCategory(category);
         item.setOmrpAddress("http://10.0.1.50:8080");
-        item.setResponsibilityArea("zhang.san");
+        item.setResponsibilityArea(userId);
         item.setParameters(Map.of("timeout", 30, "retry", 3));
 
         ReportRequest.GenerationInfo gen = new ReportRequest.GenerationInfo();

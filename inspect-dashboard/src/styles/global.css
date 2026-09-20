@@ -14,6 +14,14 @@ body {
   margin-bottom: 20px;
 }
 
+/* 页签二有 7 张 KPI，4 列排布为 4 + 3，避免末行单张被拉伸 */
+.kpi-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
 .chart-grid {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -28,11 +36,15 @@ body {
   margin-bottom: 20px;
 }
 
+@media (max-width: 1200px) {
+  .kpi-grid-4 { grid-template-columns: repeat(3, 1fr); }
+}
+
 @media (max-width: 992px) {
-  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .kpi-grid, .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
   .chart-grid, .chart-grid-2 { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 576px) {
-  .kpi-grid { grid-template-columns: 1fr; }
+  .kpi-grid, .kpi-grid-4 { grid-template-columns: 1fr; }
 }

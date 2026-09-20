@@ -1,9 +1,11 @@
 package com.inspectstats.service;
 
+import com.inspectstats.dto.QueryResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -132,21 +134,29 @@ class QueryServiceTest {
     }
 
     @Test
-    @DisplayName("LIMIT 追加 — 未含 LIMIT 时自动追加")
-    void shouldApplyLimitWhenMissing() throws Exception {
-        // 用反射调用 private 方法
-        var method = QueryService.class.getDeclaredMethod("applyLimit", String.class, int.class);
-        method.setAccessible(true);
-        String result = (String) method.invoke(service, "SELECT * FROM users", 100);
-        assertTrue(result.toUpperCase().contains("LIMIT 100"));
+    @DisplayName("行数上限 — 超过 maxRows 时结果被截断")
+    void shouldApplyMaxRows() {
+        JdbcTemplate jdbcTemplate = new JdbcTemplate(
+                new DriverManagerDataSource("jdbc:sqlite::memory:"));
+        QueryService queryService = new QueryService(jdbcTemplate);
+
+        QueryResponse response = queryService.execute(
+                "SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3", 2);
+
+        assertEquals(2, response.getRowCount());
+        assertEquals(2, response.getRows().size());
     }
 
     @Test
-    @DisplayName("LIMIT 追加 — 已含 LIMIT 时不重复")
-    void shouldNotDuplicateLimit() throws Exception {
-        var method = QueryService.class.getDeclaredMethod("applyLimit", String.class, int.class);
-        method.setAccessible(true);
-        String result = (String) method.invoke(service, "SELECT * FROM users LIMIT 50", 100);
-        assertEquals("SELECT * FROM users LIMIT 50", result);
+    @DisplayName("行数上限 — 结果不足 maxRows 时全量返回")
+    void shouldReturnAllRowsWhenUnderLimit() {
+        JdbcTemplate jdbcTemplate = new JdbcTemplate(
+                new DriverManagerDataSource("jdbc:sqlite::memory:"));
+        QueryService queryService = new QueryService(jdbcTemplate);
+
+        QueryResponse response = queryService.execute(
+                "SELECT 1 AS n UNION ALL SELECT 2", 100);
+
+        assertEquals(2, response.getRowCount());
     }
 }

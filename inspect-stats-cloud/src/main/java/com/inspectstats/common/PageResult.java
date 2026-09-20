@@ -1,5 +1,6 @@
 package com.inspectstats.common;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -22,7 +23,13 @@ public class PageResult<T> {
     /** Current page number */
     private int page;
 
-    /** Page size */
+    /**
+     * Page size.
+     *
+     * <p>显式声明 {@code @JsonProperty}：运行时 Jackson 使用 SNAKE_CASE，但单元测试的
+     * standalone MockMvc 不加载该配置，缺注解会导致两侧字段名不一致。</p>
+     */
+    @JsonProperty("page_size")
     private int pageSize;
 
     /** Data list */

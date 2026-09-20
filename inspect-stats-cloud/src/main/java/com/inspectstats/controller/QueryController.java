@@ -27,6 +27,11 @@ public class QueryController {
 
     private final QueryService queryService;
 
+    /**
+     * 构造控制器。
+     *
+     * @param queryService SQL 查询服务，负责安全校验与实际执行
+     */
     public QueryController(QueryService queryService) {
         this.queryService = queryService;
     }

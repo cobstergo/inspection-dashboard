@@ -10,11 +10,24 @@ export const COLORS = [
 /* ==================== 环形图 ==================== */
 
 export interface DonutProps {
+  /** 名称 + 数量二元组 */
   data: NameValue[];
+  /** 固定展示顺序（如产品类型），同时决定扇区配色顺序 */
   order?: string[];
+  /** 点击扇区或图例项时回调，通常用于下钻筛选 */
   onDrill?: (name: string) => void;
 }
 
+/**
+ * 产品领域构成环形图（demo 的 .donut-wrap）。
+ *
+ * 每段扇区用 stroke-dasharray / stroke-dashoffset 沿圆周排布，圆心显示总数，
+ * 右侧图例给出数量与占比。
+ *
+ * @param data    名称 + 数量二元组
+ * @param order   固定展示顺序；不传则沿用调用方给出的顺序
+ * @param onDrill 扇区 / 图例点击回调
+ */
 export const Donut: React.FC<DonutProps> = ({ data, order, onDrill }) => {
   const stats = order ? [...data].sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name)) : [...data];
   const total = stats.reduce((s, d) => s + d.value, 0);
@@ -74,11 +87,24 @@ export const Donut: React.FC<DonutProps> = ({ data, order, onDrill }) => {
 /* ==================== 每日更新（本期 + 上期对比） ==================== */
 
 export interface DailyChartProps {
+  /** 本期每日数据 */
   current: DailyPoint[];
+  /** 等长的上期每日数据，以虚线叠加对比 */
   previous: DailyPoint[];
+  /** 本期呈现形态：面积图或柱状图 */
   type: 'area' | 'bar';
 }
 
+/**
+ * 每日巡检项更新数量（demo 的 #dailyChart）。
+ *
+ * 纵轴上限取本期与上期的最大值再上浮 15%；本期按 `type` 渲染为面积或柱状，
+ * 上期固定为虚线折线；面积模式下额外绘制数据点以便悬停提示。
+ *
+ * @param current  本期每日数据
+ * @param previous 等长的上期每日数据
+ * @param type     本期呈现形态
+ */
 export const DailyChart: React.FC<DailyChartProps> = ({ current, previous, type }) => {
   const W = 600;
   const H = 210;
@@ -159,9 +185,17 @@ export const DailyChart: React.FC<DailyChartProps> = ({ current, previous, type 
 /* ==================== 季度统计（柱 + 折线） ==================== */
 
 export interface QuarterChartProps {
+  /** 季度序列，按时间升序 */
   data: QuarterPoint[];
 }
 
+/**
+ * 季度巡检项统计（demo 的 #quarterChart）。
+ *
+ * 柱状为该季度新增数，折线为该季度有更新的巡检项数；数据为空时渲染空态。
+ *
+ * @param data 季度序列，按时间升序
+ */
 export const QuarterChart: React.FC<QuarterChartProps> = ({ data }) => {
   const W = 1080;
   const H = 230;

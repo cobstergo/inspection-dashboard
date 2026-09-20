@@ -51,6 +51,11 @@ public class QueryService {
 
     private final JdbcTemplate jdbcTemplate;
 
+    /**
+     * 构造查询服务。
+     *
+     * @param jdbcTemplate 实际执行 SQL 的模板；单元测试里只验证 {@link #validate} 时可传 {@code null}
+     */
     public QueryService(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }

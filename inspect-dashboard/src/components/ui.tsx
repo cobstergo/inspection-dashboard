@@ -6,14 +6,27 @@ import type { NameValue } from '../api/inspect';
 export interface CardProps {
   /** 12 栅格占位，默认整行 */
   span?: 3 | 4 | 5 | 6 | 7 | 8 | 12;
+  /** 卡片标题；不传则不渲染标题行 */
   title?: string;
+  /** 标题下方的灰色说明文案 */
   hint?: string;
-  /** 标题行右侧附加内容（如「面积/柱状」切换） */
+  /** 标题行右侧附加内容（如「面积/柱状」切换）；传入后标题行改用 .chart-head 布局 */
   headExtra?: React.ReactNode;
+  /** 卡片主体 */
   children?: React.ReactNode;
 }
 
-/** demo 的 .card：标题左侧竖条 + 灰色 hint。 */
+/**
+ * 内容卡片（demo 的 .card）。
+ *
+ * 标题左侧带主题色竖条；传入 headExtra 时标题与附加内容分居两端。
+ *
+ * @param span      12 栅格中占用的列数，默认整行
+ * @param title     卡片标题
+ * @param hint      标题下方的灰色说明
+ * @param headExtra 标题行右侧内容
+ * @param children  卡片主体
+ */
 export const Card: React.FC<CardProps> = ({ span = 12, title, hint, headExtra, children }) => (
   <div className={`card span${span}`}>
     {title && (headExtra
@@ -26,6 +39,14 @@ export const Card: React.FC<CardProps> = ({ span = 12, title, hint, headExtra, c
 
 /* ==================== 迷你走势线 ==================== */
 
+/**
+ * KPI 卡右下角的迷你走势线。
+ *
+ * 点数少于 2 时返回空 SVG 占位，以保持卡片底部高度一致。
+ *
+ * @param vals  走势数值序列，按时间先后排列
+ * @param color 折线颜色，通常取该 KPI 的主题色
+ */
 const Spark: React.FC<{ vals: number[]; color: string }> = ({ vals, color }) => {
   const w = 76;
   const h = 30;
@@ -58,6 +79,20 @@ export interface KpiProps {
   spark?: number[];
 }
 
+/**
+ * KPI 指标卡（demo 的 .kpi）。
+ *
+ * 底部区域三选一：`delta`（带涨跌箭头的环比）优先，其次 `note`（无箭头备注），
+ * 都没有则留空。
+ *
+ * @param label 指标名称
+ * @param num   主数值，调用方需自行完成格式化
+ * @param unit  单位，以 <small> 形式紧跟主数值
+ * @param delta 环比信息，`up` 决定箭头方向与配色
+ * @param note  无箭头的备注文案，与 delta 二选一
+ * @param color 右上角色点颜色
+ * @param spark 走势线数据，不传则不渲染
+ */
 export const Kpi: React.FC<KpiProps> = ({ label, num, unit, delta, note, color, spark }) => (
   <div className="kpi">
     <div className="kpi-top">
@@ -87,10 +122,18 @@ export const Kpi: React.FC<KpiProps> = ({ label, num, unit, delta, note, color, 
 /* ==================== 洞察摘要 ==================== */
 
 export interface InsightsProps {
+  /** 叙事文案，内部可含 <b> 高亮 */
   text: React.ReactNode;
+  /** 右侧关键指标 chips */
   chips: { value: React.ReactNode; label: string }[];
 }
 
+/**
+ * 洞察摘要条（demo 的 .insights）：左侧自动叙事，右侧关键指标。
+ *
+ * @param text  由页面依据统计数据拼装的叙事文案
+ * @param chips 关键指标，按传入顺序渲染
+ */
 export const Insights: React.FC<InsightsProps> = ({ text, chips }) => (
   <div className="insights">
     <div className="insights-main">
@@ -116,11 +159,21 @@ export const Insights: React.FC<InsightsProps> = ({ text, chips }) => (
 const BAR_CLASSES = ['', 'a', 'b', 'c', 'd'];
 
 export interface HBarListProps {
+  /** 名称 + 数量二元组，调用方已按数量降序排好 */
   data: NameValue[];
+  /** 点击某一行时回调，通常用于把该维度作为筛选条件下钻 */
   onDrill?: (name: string) => void;
 }
 
-/** demo 的 .hbar-row 列表；挂载后再设置宽度以触发 CSS 过渡动画。 */
+/**
+ * 横向条形分布（demo 的 .hbar-row）。
+ *
+ * 条宽相对本组最大值归一化，右侧同时给出数量与占本组总数的百分比。
+ * 宽度在挂载后延迟 30ms 再设置，用于触发 CSS 的 width 过渡动画。
+ *
+ * @param data    名称 + 数量二元组
+ * @param onDrill 行点击回调
+ */
 export const HBarList: React.FC<HBarListProps> = ({ data, onDrill }) => {
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -158,12 +211,24 @@ export const HBarList: React.FC<HBarListProps> = ({ data, onDrill }) => {
 /* ==================== 产品领域排行 ==================== */
 
 export interface RankListProps {
+  /** 名称 + 数量二元组 */
   data: NameValue[];
-  /** 产品类型的固定展示顺序 */
+  /** 固定展示顺序（如产品类型）；未出现在该数组中的项排在最后 */
   order?: string[];
+  /** 点击某一行时回调，通常用于下钻筛选 */
   onDrill?: (name: string) => void;
 }
 
+/**
+ * 产品领域排行（demo 的 .rank-item）。
+ *
+ * 前三名序号底色依次为主题蓝、浅蓝、青色；条宽相对最大值归一化，
+ * 末列展示该行占本组总数的百分比。
+ *
+ * @param data    名称 + 数量二元组
+ * @param order   固定展示顺序；不传则沿用调用方给出的顺序
+ * @param onDrill 行点击回调
+ */
 export const RankList: React.FC<RankListProps> = ({ data, order, onDrill }) => {
   if (!data.length) {
     return <div className="empty"><div className="big">▤</div>暂无数据</div>;
@@ -196,13 +261,24 @@ export const RankList: React.FC<RankListProps> = ({ data, order, onDrill }) => {
 /* ==================== 胶囊筛选 ==================== */
 
 export interface ChipsProps {
+  /** 可选值列表，不含「全部」项 */
   options: string[];
+  /** 当前值；空字符串表示「全部」 */
   value: string;
+  /** 选中变化回调；点击「全部」时回传空字符串 */
   onChange: (value: string) => void;
-  /** 空值对应的「全部」文案 */
+  /** 「全部」项的文案 */
   allLabel?: string;
 }
 
+/**
+ * 胶囊单选筛选（demo 的 .chip）。
+ *
+ * @param options  可选值
+ * @param value    当前值，空字符串代表「全部」
+ * @param onChange 值变化回调
+ * @param allLabel 「全部」项文案
+ */
 export const Chips: React.FC<ChipsProps> = ({ options, value, onChange, allLabel = '全部' }) => (
   <div className="chips">
     <button className={`chip ${value === '' ? 'active' : ''}`} onClick={() => onChange('')}>{allLabel}</button>

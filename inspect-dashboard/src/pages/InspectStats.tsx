@@ -12,6 +12,7 @@ export interface InspectStatsProps {
   onDrill: (productType: string) => void;
 }
 
+/** 5 张 KPI 卡的主题色，与 demo 的配色顺序一致 */
 const KPI_COLORS = ['#2f6bff', '#12b76a', '#f79009', '#7c3aed', '#f04438'];
 
 /** 页签一「巡检项统计」：KPI + 洞察摘要 + 7 张图表（对应 demo 的 stats 视图） */

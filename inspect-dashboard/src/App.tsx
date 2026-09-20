@@ -4,10 +4,12 @@ import OpsCompare from './pages/OpsCompare';
 import ItemInfo from './pages/ItemInfo';
 import RecentUpdates from './pages/RecentUpdates';
 import { TooltipHost, useToast } from './components/feedback';
+import { PRODUCT_TYPES } from './api/inspect';
 
 /** 4 个页签，对应设计文档第 3 章与 demo 的 nav */
 type ViewKey = 'stats' | 'ops' | 'items' | 'recent';
 
+/** 左侧导航项；ico 为 demo 使用的字符图标 */
 const NAV: { key: ViewKey; ico: string; label: string }[] = [
   { key: 'stats', ico: '▦', label: '巡检项统计' },
   { key: 'ops', ico: '◎', label: '运营对比分析' },
@@ -15,10 +17,16 @@ const NAV: { key: ViewKey; ico: string; label: string }[] = [
   { key: 'recent', ico: '↻', label: '最新更新的巡检项' },
 ];
 
+/** 时间范围文案，键与后端 range 参数取值一致 */
 const RANGES: Record<number, string> = { 7: '近7天', 14: '近14天', 30: '近30天', 90: '本季度' };
+
+/** 时间范围可选项，顺序即工具栏中的展示顺序 */
 const RANGE_KEYS = [7, 14, 30, 90];
-const PRODUCT_TYPES = ['分布式', '闪存', '超融合', '数据保护'];
+
+/** 主题偏好的 localStorage 键 */
 const THEME_KEY = 'inspect-dashboard-theme';
+
+/** 合法页签集合，用于校验 hash 深链接 */
 const VIEW_KEYS: ViewKey[] = ['stats', 'ops', 'items', 'recent'];
 
 /** 支持 #stats / #ops / #items / #recent 深链接，刷新后停留在当前页签 */
@@ -27,13 +35,22 @@ const initialView = (): ViewKey => {
   return (VIEW_KEYS as string[]).includes(hash) ? (hash as ViewKey) : 'stats';
 };
 
+/** 数字补零到两位 */
 const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
 
+/** 当前本地时间，格式 yyyy-MM-dd HH:mm，用于侧栏「数据更新时间」 */
 const nowText = () => {
   const d = new Date();
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
+/**
+ * 应用外壳：左侧导航 + 吸顶工具栏 + 筛选栏 + 当前视图。
+ *
+ * 全局状态集中在此：当前页签、深浅主题、时间范围、产品类型、两个列表视图各自的
+ * 搜索词、刷新计数与数据更新时间。各页面的业务数据由页面自己按需拉取，
+ * 通过 props 接收这些全局筛选条件。
+ */
 const App: React.FC = () => {
   const [view, setView] = useState<ViewKey>(initialView);
   const [theme, setTheme] = useState<'light' | 'dark'>(
@@ -59,12 +76,14 @@ const App: React.FC = () => {
     }
   }, [view]);
 
+  /** 手动刷新：递增 refreshKey 触发当前视图重新拉取，同时更新时间戳并给出提示 */
   const refresh = useCallback(() => {
     setRefreshKey((k) => k + 1);
     setLastUpdated(nowText());
     toast('已刷新数据');
   }, [toast]);
 
+  /** 清空全部筛选条件（产品类型 + 两个视图各自的搜索关键字） */
   const clearAll = useCallback(() => {
     setProductType('');
     setItemKeyword('');
@@ -72,6 +91,7 @@ const App: React.FC = () => {
     toast('已清除筛选');
   }, [toast]);
 
+  /** 切换浏览器全屏；当前环境不支持时给出错误提示 */
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => undefined);

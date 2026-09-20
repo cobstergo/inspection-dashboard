@@ -42,6 +42,11 @@ public class InspectReportService {
 
     private final InspectGenerationRecordMapper recordMapper;
 
+    /**
+     * 构造上报服务。
+     *
+     * @param recordMapper 生成记录 Mapper，本服务的唯一依赖
+     */
     public InspectReportService(InspectGenerationRecordMapper recordMapper) {
         this.recordMapper = recordMapper;
     }
@@ -126,6 +131,20 @@ public class InspectReportService {
         return new BatchReportResult(total, success, failures.size(), failures);
     }
 
+    /**
+     * 把上报报文装配成待落库的实体。
+     *
+     * <p>字段来源：跟踪号与请求号由服务端生成/透传，巡检项与生成信息取自报文；
+     * 组织维度中的 {@code userName}、{@code team} 报文未提供，保持 {@code null}；
+     * {@code department}、{@code pdu} 因表中为 NOT NULL，统一写 {@link #UNKNOWN_ORG} 占位；
+     * 报文的 {@code parameters} 会先序列化为 JSON 字符串再落库（为空则不落库）。</p>
+     *
+     * @param clientId  客户端标识，取自请求头 {@code X-Client-ID} 或调用方 IP
+     * @param requestId 请求 ID，用于幂等去重
+     * @param trackId   本次上报的跟踪号
+     * @param req       上报报文
+     * @return 装配完成的记录实体；{@code recordedAt} 尚未设置，由调用方补齐
+     */
     private InspectGenerationRecord buildRecord(String clientId, String requestId,
                                                  String trackId, ReportRequest req) {
         ReportRequest.ReporterInfo reporter = req.getReporter();
@@ -163,6 +182,16 @@ public class InspectReportService {
                 .build();
     }
 
+    /**
+     * 解析报文中的 {@code generated_at} 时间串。
+     *
+     * <p>优先按带时区偏移的 ISO-8601（如 {@code 2026-06-09T18:30:00+08:00}）解析，再转换为本地时间；
+     * 解析失败则退化为不带时区的本地时间格式。入参为 null 或空白时直接取当前时间兜底。
+     * 两种格式都解析不了时仍会抛出 {@code DateTimeParseException}。</p>
+     *
+     * @param isoStr ISO-8601 时间串，可为 null 或空白
+     * @return 对应的本地时间
+     */
     private LocalDateTime parseIso8601(String isoStr) {
         if (isoStr == null || isoStr.isBlank()) {
             return LocalDateTime.now();
@@ -175,6 +204,16 @@ public class InspectReportService {
         }
     }
 
+    /**
+     * 手工把报文中的 {@code parameters} 序列化成 JSON 对象字符串。
+     *
+     * <p>不引入 Jackson 是为可选字段省去额外的序列化配置。取值规则：字符串按字符串转义后加引号，
+     * 数字与布尔原样输出，其它类型统一转成字符串。转义仅处理反斜杠与双引号，
+     * 不处理换行等控制字符，因此只适合内部结构简单的参数表。</p>
+     *
+     * @param map 参数键值对，可为 null
+     * @return JSON 对象字符串；入参为 null 或空 Map 时返回 {@code null}（不落库空串）
+     */
     @SuppressWarnings("unchecked")
     private String mapToJson(Map<String, Object> map) {
         if (map == null || map.isEmpty()) return null;
@@ -197,16 +236,56 @@ public class InspectReportService {
         return sb.toString();
     }
 
+    /**
+     * 转义 JSON 字符串值中的特殊字符。
+     *
+     * <p>只处理反斜杠与双引号（反斜杠先转义，避免二次转义）。换行、制表符等控制字符不处理，
+     * 仅供 {@link #mapToJson} 拼装内部参数表使用。</p>
+     *
+     * @param s 原始字符串，不可为 null
+     * @return 可安全置于 JSON 双引号内的字符串
+     */
     private String escapeJson(String s) {
         return s.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
+    /**
+     * 生成跟踪号，格式为 {@code trk-yyyyMMdd-<8 位十六进制>}。
+     *
+     * <p>日期段取服务端本地日期，随机段截取 UUID 的前 8 位。该方法本身不保证全局唯一，
+     * 唯一性最终由数据库 {@code track_id} 唯一约束兜底。</p>
+     *
+     * @return 新的跟踪号
+     */
     private String generateTrackId() {
         return "trk-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"))
                 + "-" + UUID.randomUUID().toString().substring(0, 8);
     }
 
+    /**
+     * 单条上报的处理结果。
+     *
+     * @param trackId     跟踪号；命中幂等时返回首次上报的跟踪号
+     * @param recordedAt  落库时间的字符串形式；命中幂等时为首次落库时间
+     * @param isDuplicate 是否为幂等命中，{@code true} 表示本次未新增记录
+     */
     public record ReportResult(String trackId, String recordedAt, boolean isDuplicate) {}
+    /**
+     * 批量上报的处理结果。
+     *
+     * <p>批量条目逐条独立处理，单条失败不影响其余条目，因此结果可能是部分成功。</p>
+     *
+     * @param total    提交的条目总数
+     * @param success  成功写入的条目数
+     * @param failed   失败的条目数，等于 {@code failures.size()}
+     * @param failures 失败明细，按提交顺序排列
+     */
     public record BatchReportResult(int total, int success, int failed, List<FailureItem> failures) {}
+    /**
+     * 批量上报中单条失败的原因。
+     *
+     * @param inspectId 失败条目对应的巡检项 ID，便于地端定位具体是哪一条
+     * @param reason    失败原因，格式为 {@code 错误码: 描述}；非业务异常统一以 {@code 5000:} 开头
+     */
     public record FailureItem(@JsonProperty("inspect_id") String inspectId, String reason) {}
 }

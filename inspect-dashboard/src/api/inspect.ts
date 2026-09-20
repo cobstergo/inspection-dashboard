@@ -110,38 +110,49 @@ export interface ItemQuery {
 
 /* ==================== 常量 ==================== */
 
-/** 产品类型固定口径 */
+/** 产品类型固定口径（前端筛选与后端分组口径一致） */
 export const PRODUCT_TYPES = ['分布式', '闪存', '超融合', '数据保护'];
-
-/** 时间范围快捷选项（与后端 range 参数一致） */
-export const RANGE_OPTIONS = [
-  { label: '近7天', value: 7 },
-  { label: '近14天', value: 14 },
-  { label: '近30天', value: 30 },
-  { label: '本季度', value: 90 },
-];
 
 /* ==================== 接口方法 ==================== */
 
-/** 页签一：巡检项统计聚合数据 */
+/**
+ * 页签一「巡检项统计」：KPI 卡片与各图表数据集。
+ *
+ * @param range 时间范围（天），仅支持 7 / 14 / 30 / 90，越界时后端返回 1001
+ * @returns 聚合结果，含 KPI、领域/部门/模块/版本分布、每日与季度序列
+ */
 export async function fetchOverview(range = 14): Promise<InspectOverview> {
   const { data } = await api.get('/stats/overview', { params: { range } });
   return data.data as InspectOverview;
 }
 
-/** 页签二：运营指标期间环比 */
+/**
+ * 页签二「运营对比分析」：取最近两个统计期间的指标环比。
+ *
+ * @returns 本期、上期与 7 项运营指标的对比明细
+ */
 export async function fetchOpsComparison(): Promise<OpsComparison> {
   const { data } = await api.get('/stats/ops-comparison');
   return data.data as OpsComparison;
 }
 
-/** 页签三：巡检项基本信息 */
+/**
+ * 页签三「巡检项基本信息」：全字段分页明细。
+ *
+ * @param params 筛选、搜索、排序与分页参数
+ * @returns 分页结果，records 为巡检项明细
+ */
 export async function fetchItems(params: ItemQuery): Promise<PageResult<InspectItem>> {
   const { data } = await api.get('/items', { params });
   return data.data as PageResult<InspectItem>;
 }
 
-/** 页签四：最新更新的巡检项 */
+/**
+ * 页签四「最新更新的巡检项」：按提交时间倒序的分页明细。
+ *
+ * @param params 同上，另支持 start_date / end_date 限定提交时间范围
+ * @returns 分页结果，records 含最新提交时间
+ */
 export async function fetchRecentItems(params: ItemQuery): Promise<PageResult<InspectItem>> {
   const { data } = await api.get('/items/recent', { params });
   return data.data as PageResult<InspectItem>;

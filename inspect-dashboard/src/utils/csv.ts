@@ -1,4 +1,13 @@
-/** 导出 CSV（与 demo 一致：带 BOM 以便 Excel 正确识别 UTF-8） */
+/**
+ * 导出 CSV 文件并触发浏览器下载。
+ *
+ * 与 demo 一致：内容前加 UTF-8 BOM，保证 Excel 打开时不出现中文乱码；
+ * 含逗号、引号或换行的字段按 RFC 4180 用双引号包裹并转义。
+ *
+ * @param filename 下载文件名（含 .csv 后缀）
+ * @param header   表头
+ * @param rows     数据行，按表头顺序排列
+ */
 export function downloadCsv(
   filename: string,
   header: string[],

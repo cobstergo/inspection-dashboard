@@ -1,9 +1,11 @@
 import React from 'react';
 
 export interface Column<T> {
-  /** 服务端排序字段名；不传则该列不可排序 */
+  /** 服务端排序字段名（对应后端 sort_by 白名单）；不传则该列不可排序 */
   sortKey?: string;
+  /** 表头文案 */
   title: string;
+  /** 单元格渲染函数 */
   render: (row: T) => React.ReactNode;
 }
 

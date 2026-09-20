@@ -15,9 +15,10 @@ export interface ItemInfoProps {
   refreshKey: number;
 }
 
+/** 每页条数，与 demo 的 state.pageSize 保持一致 */
 const PAGE_SIZE = 8;
 
-/** 列定义对应设计文档 6.2「表格字段」 */
+/** 列定义对应 docs/巡检统计运营看板设计文档.md 6.2「表格字段」 */
 const columns: Column<InspectItem>[] = [
   { sortKey: 'item_id', title: '检查项ID', render: (r) => <span className="mono">{r.item_id}</span> },
   { sortKey: 'module_name', title: '所属模块', render: (r) => r.module_name || '-' },
@@ -77,10 +78,17 @@ const columns: Column<InspectItem>[] = [
   },
 ];
 
+/** 导出 CSV 的表头，顺序与 columns 一致 */
 const CSV_HEADER = ['检查项ID', '所属模块', '检查项名称(中文)', '检查项名称(英文)', '检查分类',
   '检查项分类', '版本范围', '产品型号', '产品类型', 'OMRP链接', '推送/非推送', '现网耗时(秒)',
   '代码行数', '最新提交人', '提交人工号', '提交人部门'];
 
+/**
+ * 把一行巡检项映射为 CSV 字段数组。
+ *
+ * @param r 巡检项明细
+ * @returns 与 CSV_HEADER 一一对应的值数组
+ */
 const toCsvRow = (r: InspectItem) => [
   r.item_id, r.module_name, r.item_name_cn, r.item_name_en, r.check_category, r.item_category,
   r.version_range, r.product_model, r.product_type, r.omrp_link,
@@ -88,6 +96,11 @@ const toCsvRow = (r: InspectItem) => [
   r.emp_name, r.emp_no, r.dept_path,
 ];
 
+/**
+ * 生成 yyyyMMdd 形式的文件名时间戳。
+ *
+ * @returns 形如 20260920 的字符串
+ */
 const stamp = () => {
   const d = new Date();
   const p = (n: number) => (n < 10 ? `0${n}` : `${n}`);

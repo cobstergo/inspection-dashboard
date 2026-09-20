@@ -13,6 +13,10 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
+/**
+ * 响应拦截器：把后端信封里的业务错误码（code !== 0）转成 rejected Promise，
+ * 使各页面能用统一的 catch 处理错误态；网络层错误原样透传。
+ */
 api.interceptors.response.use(
   (res) => {
     const body = res.data;

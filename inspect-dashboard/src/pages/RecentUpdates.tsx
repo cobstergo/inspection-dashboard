@@ -15,9 +15,10 @@ export interface RecentUpdatesProps {
   refreshKey: number;
 }
 
-/** demo 中该表一次展示全部命中项 */
+/** 一次展示全部命中项（demo 的该视图不分页） */
 const PAGE_SIZE = 200;
 
+/** 列定义对应 demo 的 RECENT_COLS：基本信息 + 提交时间 */
 const columns: Column<InspectItem>[] = [
   { title: '检查项ID', render: (r) => <span className="mono">{r.item_id}</span> },
   { title: '所属模块', render: (r) => r.module_name || '-' },
@@ -58,20 +59,40 @@ const columns: Column<InspectItem>[] = [
   },
 ];
 
+/** 导出 CSV 的表头，顺序与 columns 一致 */
 const CSV_HEADER = ['检查项ID', '所属模块', '检查项名称(中文)', '版本范围', '产品型号',
   '产品类型', '代码行数', '最新提交人', '提交人工号', '提交时间'];
 
+/**
+ * 把一行巡检项映射为 CSV 字段数组。
+ *
+ * @param r 巡检项明细
+ * @returns 与 CSV_HEADER 一一对应的值数组
+ */
 const toCsvRow = (r: InspectItem) => [
   r.item_id, r.module_name, r.item_name_cn, r.version_range, r.product_model,
   r.product_type, r.code_lines, r.emp_name, r.emp_no, r.submit_time,
 ];
 
+/**
+ * 生成 yyyyMMdd 形式的文件名时间戳。
+ *
+ * @returns 形如 20260920 的字符串
+ */
 const stamp = () => {
   const d = new Date();
   const p = (n: number) => (n < 10 ? `0${n}` : `${n}`);
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`;
 };
 
+/**
+ * 以今天为基准偏移若干天，返回 yyyy-MM-dd。
+ *
+ * 用于把顶部选择的时间范围（近 N 天）换算成接口所需的起止日期。
+ *
+ * @param offsetDays 相对今天的天数偏移，负数表示过去
+ * @returns 形如 2026-09-20 的日期字符串
+ */
 const dayString = (offsetDays: number) => {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);

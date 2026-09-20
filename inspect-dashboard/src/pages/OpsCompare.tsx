@@ -1,129 +1,102 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Card, Table, Tag, Typography } from 'antd';
-import type { ColumnsType } from 'antd/es/table';
-import KPICard from '../components/KPICard';
+import { Card, Chips, Kpi } from '../components/ui';
+import { COLORS } from '../components/charts';
+import { SkeletonOverlay, useToast } from '../components/feedback';
 import { fetchOpsComparison } from '../api/inspect';
 import type { OpsComparison, OpsMetric } from '../api/inspect';
 
-const PALETTE = ['#3b82f6', '#12b76a', '#f79009', '#7c3aed', '#0ea5e9', '#f04438', '#34d399'];
+export interface OpsCompareProps {
+  refreshKey: number;
+}
 
-/** 按单位格式化数值 */
-const formatValue = (value: number, unit: string) => {
-  if (unit === '%') return `${value.toFixed(1)}%`;
-  if (unit === '次/人/周') return `${value.toFixed(1)} 次/人/周`;
-  return value.toLocaleString();
+/** 按单位格式化运营指标值 */
+const formatValue = (v: number, unit: string) => {
+  if (unit === '%') return `${v.toFixed(1)}%`;
+  if (unit === '次/人/周') return `${v.toFixed(1)} 次/人/周`;
+  return v.toLocaleString();
 };
 
 /** 变化量：比率类用 pt（百分点），计数类用千分位 */
-const formatChange = (value: number, unit: string) => {
-  const sign = value > 0 ? '+' : '';
-  if (unit === '%') return `${sign}${value.toFixed(1)}pt`;
-  return `${sign}${value.toLocaleString()}`;
+const formatChange = (v: number, unit: string) => {
+  const sign = v > 0 ? '+' : '';
+  return unit === '%' ? `${sign}${v.toFixed(1)}pt` : `${sign}${v.toLocaleString()}`;
 };
 
-const columns: ColumnsType<OpsMetric> = [
-  { title: '指标', dataIndex: 'name', width: 130 },
-  {
-    title: '本期',
-    dataIndex: 'current',
-    align: 'right',
-    width: 150,
-    render: (v: number, row) => <strong>{formatValue(v, row.unit)}</strong>,
-  },
-  {
-    title: '上期',
-    dataIndex: 'previous',
-    align: 'right',
-    width: 150,
-    render: (v: number, row) => <span style={{ color: '#8c8c8c' }}>{formatValue(v, row.unit)}</span>,
-  },
-  {
-    title: '变化',
-    dataIndex: 'change',
-    align: 'right',
-    width: 120,
-    render: (v: number, row) => formatChange(v, row.unit),
-  },
-  {
-    title: '环比',
-    dataIndex: 'change_pct',
-    align: 'right',
-    width: 110,
-    render: (v: number, row) => (
-      <Tag color={row.is_up ? 'green' : 'red'}>
-        {row.is_up ? '▲' : '▼'} {Math.abs(v)}%
-      </Tag>
-    ),
-  },
-  {
-    title: '说明',
-    dataIndex: 'note',
-    render: (v: string) => <span style={{ color: '#8c8c8c' }}>{v}</span>,
-  },
-];
-
-/**
- * 页签二「运营对比分析」：运营参数 KPI + 期间环比表。
- * 对应 docs/巡检统计运营看板设计文档.md 第 5 章，数据源为 op_report 表最近两个期间。
- */
-const OpsCompare: React.FC = () => {
+/** 页签二「运营对比分析」：运营参数 KPI + 期间环比表（对应 demo 的 ops 视图） */
+const OpsCompare: React.FC<OpsCompareProps> = ({ refreshKey }) => {
   const [data, setData] = useState<OpsComparison | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    setError(null);
     fetchOpsComparison()
       .then((res) => { if (!cancelled) setData(res); })
-      .catch((e: Error) => { if (!cancelled) setError(e.message); })
+      .catch((e: Error) => { if (!cancelled) toast(`加载失败：${e.message}`, false); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [refreshKey, toast]);
 
-  const metrics = data?.metrics ?? [];
+  const metrics: OpsMetric[] = data?.metrics ?? [];
 
   return (
-    <div>
-      <div style={{ marginBottom: 16 }}>
-        <Typography.Text type="secondary">
-          {data?.current_period
-            ? `本期 ${data.current_period}${data.previous_period ? ` · 对比上期 ${data.previous_period}` : ''}`
-            : '运营效果期间对比'}
-        </Typography.Text>
-      </div>
+    <>
+      <SkeletonOverlay show={loading && !data} />
 
-      {error && <Alert type="error" showIcon message="数据加载失败" description={error} style={{ marginBottom: 16 }} />}
-      {!error && !loading && metrics.length === 0 && (
-        <Alert type="info" showIcon message="暂无运营对比数据" description="op_report 表中还没有统计数据。" style={{ marginBottom: 16 }} />
-      )}
-
-      <div className="kpi-grid-4">
+      <div className="kpis">
         {metrics.map((m, i) => (
-          <KPICard
+          <Kpi
             key={m.key}
-            title={m.name}
-            value={m.unit === '%' || m.unit === '次/人/周' ? m.current.toFixed(1) : m.current.toLocaleString()}
-            suffix={m.unit || undefined}
-            change={{ value: m.change_pct, isUp: m.is_up }}
-            color={PALETTE[i % PALETTE.length]}
-            loading={loading}
+            label={m.name}
+            num={m.unit === '%' || m.unit === '次/人/周' ? m.current.toFixed(1) : m.current.toLocaleString()}
+            unit={m.unit || undefined}
+            delta={{ text: `${Math.abs(m.change_pct)}%`, up: m.is_up, mut: '环比' }}
+            color={COLORS[i % COLORS.length]}
           />
         ))}
       </div>
 
-      <Card size="small" title="期间环比明细" style={{ borderRadius: 8 }}>
-        <Table
-          columns={columns}
-          dataSource={metrics}
-          rowKey="key"
-          loading={loading}
-          size="small"
-          pagination={false}
-        />
-      </Card>
-    </div>
+      <div className="grid">
+        <Card
+          span={12}
+          title="运营对比分析 · 期间环比"
+          hint={data?.current_period
+            ? `本期（${data.current_period}）对比上期（${data.previous_period ?? '-'}）`
+            : '运营效果期间对比'}
+        >
+          <div className="tbl-wrap" style={{ maxHeight: 'none' }}>
+            <table className="cmp">
+              <thead>
+                <tr>
+                  <th>指标</th><th>本期</th><th>上期</th><th>变化</th><th>环比</th><th>说明</th>
+                </tr>
+              </thead>
+              <tbody>
+                {metrics.length === 0 ? (
+                  <tr>
+                    <td colSpan={6}>
+                      <div className="empty"><div className="big">▤</div>暂无运营对比数据</div>
+                    </td>
+                  </tr>
+                ) : metrics.map((m) => (
+                  <tr key={m.key}>
+                    <td>{m.name}</td>
+                    <td className="num">{formatValue(m.current, m.unit)}</td>
+                    <td className="num" style={{ color: 'var(--muted)' }}>{formatValue(m.previous, m.unit)}</td>
+                    <td className="num">{formatChange(m.change, m.unit)}</td>
+                    <td className="num" style={{ color: m.is_up ? 'var(--ok)' : 'var(--danger)' }}>
+                      {m.is_up ? '▲' : '▼'} {Math.abs(m.change_pct)}%
+                    </td>
+                    <td style={{ color: 'var(--muted)' }}>{m.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </div>
+    </>
   );
 };
 

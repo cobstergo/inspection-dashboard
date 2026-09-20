@@ -1,64 +1,223 @@
-import React, { useState } from 'react';
-import { Layout, Menu, Typography } from 'antd';
-import {
-  BarChartOutlined, LineChartOutlined, TableOutlined, ClockCircleOutlined,
-} from '@ant-design/icons';
+import React, { useCallback, useEffect, useState } from 'react';
 import InspectStats from './pages/InspectStats';
 import OpsCompare from './pages/OpsCompare';
 import ItemInfo from './pages/ItemInfo';
 import RecentUpdates from './pages/RecentUpdates';
+import { TooltipHost, useToast } from './components/feedback';
 
-const { Header, Content } = Layout;
+/** 4 个页签，对应设计文档第 3 章与 demo 的 nav */
+type ViewKey = 'stats' | 'ops' | 'items' | 'recent';
 
-/** 4 个页签，对应 docs/巡检统计运营看板设计文档.md 第 3 章 */
-type TabKey = 'stats' | 'ops' | 'items' | 'recent';
-
-const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
-  { key: 'stats', label: '巡检项统计', icon: <BarChartOutlined /> },
-  { key: 'ops', label: '运营对比分析', icon: <LineChartOutlined /> },
-  { key: 'items', label: '巡检项基本信息', icon: <TableOutlined /> },
-  { key: 'recent', label: '最新更新的巡检项', icon: <ClockCircleOutlined /> },
+const NAV: { key: ViewKey; ico: string; label: string }[] = [
+  { key: 'stats', ico: '▦', label: '巡检项统计' },
+  { key: 'ops', ico: '◎', label: '运营对比分析' },
+  { key: 'items', ico: '☰', label: '巡检项基本信息' },
+  { key: 'recent', ico: '↻', label: '最新更新的巡检项' },
 ];
 
-const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<TabKey>('stats');
+const RANGES: Record<number, string> = { 7: '近7天', 14: '近14天', 30: '近30天', 90: '本季度' };
+const RANGE_KEYS = [7, 14, 30, 90];
+const PRODUCT_TYPES = ['分布式', '闪存', '超融合', '数据保护'];
+const THEME_KEY = 'inspect-dashboard-theme';
+const VIEW_KEYS: ViewKey[] = ['stats', 'ops', 'items', 'recent'];
 
-  const renderActiveTab = () => {
-    switch (activeTab) {
+/** 支持 #stats / #ops / #items / #recent 深链接，刷新后停留在当前页签 */
+const initialView = (): ViewKey => {
+  const hash = window.location.hash.replace('#', '');
+  return (VIEW_KEYS as string[]).includes(hash) ? (hash as ViewKey) : 'stats';
+};
+
+const pad = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+
+const nowText = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const App: React.FC = () => {
+  const [view, setView] = useState<ViewKey>(initialView);
+  const [theme, setTheme] = useState<'light' | 'dark'>(
+    () => (localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'),
+  );
+  const [range, setRange] = useState(14);
+  const [productType, setProductType] = useState('');
+  const [itemKeyword, setItemKeyword] = useState('');
+  const [recentKeyword, setRecentKeyword] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [lastUpdated, setLastUpdated] = useState(nowText);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const toast = useToast();
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem(THEME_KEY, theme);
+  }, [theme]);
+
+  useEffect(() => {
+    if (window.location.hash.replace('#', '') !== view) {
+      window.location.hash = view;
+    }
+  }, [view]);
+
+  const refresh = useCallback(() => {
+    setRefreshKey((k) => k + 1);
+    setLastUpdated(nowText());
+    toast('已刷新数据');
+  }, [toast]);
+
+  const clearAll = useCallback(() => {
+    setProductType('');
+    setItemKeyword('');
+    setRecentKeyword('');
+    toast('已清除筛选');
+  }, [toast]);
+
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => undefined);
+    } else {
+      document.documentElement.requestFullscreen().catch(() => toast('当前环境不支持全屏', false));
+    }
+  }, [toast]);
+
+  const activeKeyword = view === 'items' ? itemKeyword : view === 'recent' ? recentKeyword : '';
+
+  /** 仅挂载当前视图，行为与 demo 的 .view.active 一致（切换带淡入动画） */
+  const renderView = () => {
+    switch (view) {
       case 'ops':
-        return <OpsCompare />;
+        return <OpsCompare refreshKey={refreshKey} />;
       case 'items':
-        return <ItemInfo />;
+        return (
+          <ItemInfo
+            productType={productType}
+            onProductTypeChange={setProductType}
+            keyword={itemKeyword}
+            onKeywordChange={setItemKeyword}
+            refreshKey={refreshKey}
+          />
+        );
       case 'recent':
-        return <RecentUpdates />;
+        return (
+          <RecentUpdates
+            range={range}
+            keyword={recentKeyword}
+            onKeywordChange={setRecentKeyword}
+            refreshKey={refreshKey}
+          />
+        );
       case 'stats':
       default:
-        return <InspectStats />;
+        return <InspectStats range={range} refreshKey={refreshKey} onDrill={setProductType} />;
     }
   };
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#f0f2f5' }}>
-      <Header style={{
-        background: '#001529', display: 'flex', alignItems: 'center',
-        padding: '0 24px', position: 'sticky', top: 0, zIndex: 100,
-      }}>
-        <Typography.Title level={4} style={{ color: '#fff', margin: '0 24px 0 0', whiteSpace: 'nowrap' }}>
-          巡检项统计运营平台
-        </Typography.Title>
-        <Menu
-          theme="dark"
-          mode="horizontal"
-          selectedKeys={[activeTab]}
-          onClick={({ key }) => setActiveTab(key as TabKey)}
-          items={TABS}
-          style={{ flex: 1, minWidth: 0 }}
-        />
-      </Header>
-      <Content style={{ padding: 24, maxWidth: 1400, margin: '0 auto', width: '100%' }}>
-        {renderActiveTab()}
-      </Content>
-    </Layout>
+    <>
+      <div className={`app ${sidebarOpen ? 'sidebar-open' : ''}`}>
+        <aside className="sidebar">
+          <div className="brand">
+            <div className="logo">巡</div>
+            <div className="brand-txt">
+              <b>巡检运营看板</b>
+              <span>Inspection Ops Console</span>
+            </div>
+          </div>
+          <nav className="nav">
+            {NAV.map((n) => (
+              <button
+                key={n.key}
+                className={`nav-item ${view === n.key ? 'active' : ''}`}
+                onClick={() => { setView(n.key); setSidebarOpen(false); }}
+              >
+                <span className="ico">{n.ico}</span>
+                {n.label}
+              </button>
+            ))}
+          </nav>
+          <div className="side-foot">
+            <div className="side-card">
+              <div className="side-card-title">数据更新时间</div>
+              <div>{lastUpdated}</div>
+            </div>
+          </div>
+        </aside>
+
+        <div className="main">
+          <header className="topbar">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <button
+                className="icon-btn only-mobile"
+                onClick={() => setSidebarOpen((o) => !o)}
+                aria-label="打开菜单"
+              >
+                ☰
+              </button>
+              <div className="crumb">
+                运营看板 <span>/</span> <b>{NAV.find((n) => n.key === view)?.label}</b>
+              </div>
+            </div>
+            <div className="tb-right">
+              <div className="seg" role="group" aria-label="时间范围">
+                {RANGE_KEYS.map((r) => (
+                  <button key={r} className={range === r ? 'active' : ''} onClick={() => setRange(r)}>
+                    {RANGES[r]}
+                  </button>
+                ))}
+              </div>
+              <select
+                className="sel"
+                value={productType}
+                onChange={(e) => setProductType(e.target.value)}
+                aria-label="产品类型筛选"
+              >
+                <option value="">全部产品类型</option>
+                {PRODUCT_TYPES.map((p) => <option key={p} value={p}>{p}</option>)}
+              </select>
+              <button className="btn" onClick={refresh}>刷新</button>
+              <button className="icon-btn" onClick={toggleFullscreen} aria-label="全屏">⛶</button>
+              <button
+                className="icon-btn"
+                onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                aria-label="切换深浅主题"
+              >
+                {theme === 'dark' ? '☀' : '☾'}
+              </button>
+            </div>
+          </header>
+
+          <main className="content">
+            <div className="filterbar">
+              <span className="fchip mut">时间范围 · {RANGES[range]}</span>
+              {productType && (
+                <span className="fchip">
+                  产品类型 · {productType}
+                  <button onClick={() => setProductType('')} aria-label="清除产品类型">×</button>
+                </span>
+              )}
+              {activeKeyword && (
+                <span className="fchip">
+                  搜索 · {activeKeyword}
+                  <button
+                    onClick={() => (view === 'items' ? setItemKeyword('') : setRecentKeyword(''))}
+                    aria-label="清除搜索"
+                  >
+                    ×
+                  </button>
+                </span>
+              )}
+              <button className="clear-all" onClick={clearAll}>清除筛选</button>
+            </div>
+
+            <section className="view active">
+              {renderView()}
+            </section>
+          </main>
+        </div>
+      </div>
+
+      <TooltipHost />
+    </>
   );
 };
 

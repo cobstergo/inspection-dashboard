@@ -27,6 +27,9 @@ DROP TABLE IF EXISTS clients;
 DROP TABLE IF EXISTS inspect_types;
 DROP TABLE IF EXISTS stats_daily;
 
+-- 回收空间：SQLite 删表后文件不会自动缩小，VACUUM 可回收（实测约 6.4 MB → 数百 KB）
+VACUUM;
+
 -- 迁移后应只剩 7 张表：
 --   insp_module, department, employee, insp_item,
 --   insp_item_version, insp_submit_record, op_report

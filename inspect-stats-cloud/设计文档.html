@@ -1939,6 +1939,13 @@ Authorization: Basic &lt;base64(user_id:password)&gt;</code></pre>
 
 <h2 id="7-数据模型设计">7. 数据模型设计</h2>
 
+<div style="border-left:4px solid #f59e0b;background:#fffbeb;padding:12px 16px;border-radius:6px;margin:12px 0;font-size:.88rem;line-height:1.8">
+<strong>⚠️ 本节描述的是 V1「巡检生成记录」模型，已被取代。</strong><br>
+运营看板（4 个页签）的数据模型见 <code>docs/巡检统计数据库设计.md</code>；对应的实际建表脚本为 <code>inspect-stats-cloud/src/main/resources/schema.sql</code>（SQLite）与 <code>schema-postgres.sql</code>（PostgreSQL）。<br>
+本节中的 <code>users</code>、<code>clients</code>、<code>inspect_types</code>、<code>stats_daily</code> 四张表<strong>已从 schema 中删除</strong>；<code>inspect_generation_records</code> 仍保留，但仅服务于回退路径（<code>inspect.report.legacy-controller-enabled=true</code>）。<br>
+本节内容作为 V1 设计存档保留，6.2 的 ER 图与 <code>diagrams/</code> 下的视图同理。
+</div>
+
 <h3>6.1 数据库表设计</h3>
 
 <h4>6.1.1 主表：巡检生成记录 `inspect_generation_records`</h4>
@@ -2844,7 +2851,7 @@ npm run build        # 生产构建 → dist/</code></pre>
 
 <h2 id="14-变更记录">14. 变更记录</h2>
 
-<div class="table-wrap"><table><tr><th>版本</th><th>日期</th><th>变更内容</th></tr><tr><td>v1.0</td><td>2026-06-07</td><td>初版：系统概述、架构设计、API 接口、数据模型</td></tr><tr><td>v1.1</td><td>2026-06-08</td><td>新增 KPI 卡片、运营看板 Demo</td></tr><tr><td>v1.2</td><td>2026-06-08</td><td>新增部门(department)、PDU、责任田字段和组织分析 Tab</td></tr><tr><td>v1.3</td><td>2026-06-08</td><td>新增无中间件缓存机制（§10）</td></tr><tr><td>v2.0</td><td>2026-06-09</td><td>全面升级：MySQL→SQLite；实现 Java Spring Boot 后端（44 文件）；实现 Python CLI 客户端（9 文件 + 6 模板）；实现 React 前端看板（13 文件）；新增前端架构章节、项目结构章节、变更记录</td></tr><tr><td>v2.1</td><td>2026-06-09</td><td>新增 4+1 架构视图（场景/逻辑/进程/开发/物理），章节重编号 3→14</td></tr></table></div>
+<div class="table-wrap"><table><tr><th>版本</th><th>日期</th><th>变更内容</th></tr><tr><td>v1.0</td><td>2026-06-07</td><td>初版：系统概述、架构设计、API 接口、数据模型</td></tr><tr><td>v1.1</td><td>2026-06-08</td><td>新增 KPI 卡片、运营看板 Demo</td></tr><tr><td>v1.2</td><td>2026-06-08</td><td>新增部门(department)、PDU、责任田字段和组织分析 Tab</td></tr><tr><td>v1.3</td><td>2026-06-08</td><td>新增无中间件缓存机制（§10）</td></tr><tr><td>v2.0</td><td>2026-06-09</td><td>全面升级：MySQL→SQLite；实现 Java Spring Boot 后端（44 文件）；实现 Python CLI 客户端（9 文件 + 6 模板）；实现 React 前端看板（13 文件）；新增前端架构章节、项目结构章节、变更记录</td></tr><tr><td>v2.1</td><td>2026-06-09</td><td>新增 4+1 架构视图（场景/逻辑/进程/开发/物理），章节重编号 3→14</td></tr><tr><td>v2.4</td><td>2026-09-22</td><td>§7 数据模型设计标注为<strong>已取代</strong>：V1 模型的 <code>users</code>/<code>clients</code>/<code>inspect_types</code>/<code>stats_daily</code> 四张表已从 schema 删除；看板的巡检项模型改见 <code>docs/巡检统计数据库设计.md</code></td></tr></table></div>
 
 <hr>
 

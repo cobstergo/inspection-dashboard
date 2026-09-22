@@ -84,6 +84,11 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
+                    <!-- 显式固定 fork 出的 JVM 工作目录为模块目录。
+                         插件默认值本就是 ${project.basedir}，这里写出来是因为
+                         application.yml 里的 SQLite 路径是相对路径 ——
+                         工作目录一变，用的就是另一个 .db 文件了。 -->
+                    <workingDirectory>${project.basedir}</workingDirectory>
                     <excludes>
                         <exclude>
                             <groupId>org.projectlombok</groupId>

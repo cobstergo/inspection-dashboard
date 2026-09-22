@@ -20,6 +20,13 @@ spring:
     activate:
       on-profile: default
   datasource:
+    # SQLite 文件路径。**相对路径按 JVM 的工作目录解析**，因此工作目录决定了用哪个 .db。
+    # 本工程把工作目录统一锚定到模块目录 inspect-stats-cloud/，两条启动路径都如此：
+    #   - mvn spring-boot:run → spring-boot-maven-plugin 的 workingDirectory（见 pom.xml 显式声明）
+    #   - IntelliJ Run        → 运行配置的 Working directory 已设为 inspect-stats-cloud/
+    # 所以下面这个相对路径始终指向 inspect-stats-cloud/inspect_stats.db。
+    # 若要改用别的位置，直接覆盖为绝对路径即可：
+    #   --spring.datasource.url=jdbc:sqlite:/abs/path/inspect_stats.db
     url: jdbc:sqlite:inspect_stats.db
     driver-class-name: org.sqlite.JDBC
   sql:

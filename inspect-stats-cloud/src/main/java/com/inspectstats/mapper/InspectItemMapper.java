@@ -32,115 +32,166 @@ public interface InspectItemMapper {
     // ---- KPI 汇总 ----
 
     /**
-     * Total / active item counts and total code lines.
+     * KPI 汇总：巡检项总数、活跃数、代码总行数。
      *
-     * @return single row with total_items, active_items, total_code_lines
+     * @param productType 产品类型筛选；为 null 表示统计全部类型
+     * @return 单行结果，别名 total_items / active_items / total_code_lines
      */
-    @Select("SELECT COUNT(*) AS total_items, " +
+    @Select("<script>" +
+            "SELECT COUNT(*) AS total_items, " +
             "COALESCE(SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END), 0) AS active_items, " +
             "COALESCE(SUM(code_lines), 0) AS total_code_lines " +
-            "FROM insp_item")
-    Map<String, Object> kpiTotals();
+            "FROM insp_item " +
+            "<where><if test='productType != null'>product_type = #{productType}</if></where>" +
+            "</script>")
+    Map<String, Object> kpiTotals(@Param("productType") String productType);
 
     /**
-     * Distinct product type count.
+     * 涉及的产品类型数量。
      *
-     * @return single row with cnt
+     * <p>筛选了某个产品类型时结果自然为 1，与看板「筛选后只看该类型」的口径一致。</p>
+     *
+     * @param productType 产品类型筛选；为 null 表示全部
+     * @return 单行结果，别名 cnt
      */
-    @Select("SELECT COUNT(DISTINCT product_type) AS cnt FROM insp_item " +
-            "WHERE product_type IS NOT NULL AND product_type <> ''")
-    Map<String, Object> countProductTypes();
+    @Select("<script>" +
+            "SELECT COUNT(DISTINCT product_type) AS cnt FROM insp_item " +
+            "WHERE product_type IS NOT NULL AND product_type &lt;&gt; '' " +
+            "<if test='productType != null'>AND product_type = #{productType}</if>" +
+            "</script>")
+    Map<String, Object> countProductTypes(@Param("productType") String productType);
 
     /**
-     * Distinct departments covered by item submitters.
+     * 涉及的部门数量（按提交人所属部门去重）。
      *
-     * @return single row with cnt
+     * <p>提交记录本身不带产品类型，筛选时才 JOIN 巡检项主表。</p>
+     *
+     * @param productType 产品类型筛选；为 null 表示全部
+     * @return 单行结果，别名 cnt
      */
-    @Select("SELECT COUNT(DISTINCT e.dept_id) AS cnt " +
+    @Select("<script>" +
+            "SELECT COUNT(DISTINCT e.dept_id) AS cnt " +
             "FROM insp_submit_record r " +
             "JOIN employee e ON e.emp_no = r.emp_no " +
-            "WHERE e.dept_id IS NOT NULL AND e.dept_id <> ''")
-    Map<String, Object> countDepartments();
+            "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>" +
+            "WHERE e.dept_id IS NOT NULL AND e.dept_id &lt;&gt; '' " +
+            "<if test='productType != null'>AND i.product_type = #{productType}</if>" +
+            "</script>")
+    Map<String, Object> countDepartments(@Param("productType") String productType);
 
     // ---- 图表数据 ----
 
     /**
-     * Item count grouped by product type.
+     * 按产品类型分组的巡检项数量。
      *
-     * @return rows of name / cnt
+     * @param productType 产品类型筛选；为 null 表示全部（筛选后只剩一个分组）
+     * @return 每行 name / cnt
      */
-    @Select("SELECT COALESCE(product_type, '未分类') AS name, COUNT(*) AS cnt " +
+    @Select("<script>" +
+            "SELECT COALESCE(product_type, '未分类') AS name, COUNT(*) AS cnt " +
             "FROM insp_item " +
+            "<where><if test='productType != null'>product_type = #{productType}</if></where>" +
             "GROUP BY COALESCE(product_type, '未分类') " +
-            "ORDER BY cnt DESC")
-    List<Map<String, Object>> statsByProductType();
+            "ORDER BY cnt DESC" +
+            "</script>")
+    List<Map<String, Object>> statsByProductType(@Param("productType") String productType);
 
     /**
-     * Item count grouped by the latest submitter's department.
+     * 按最近提交人所属部门分组的巡检项数量。
      *
-     * @return rows of name / cnt
+     * @param productType 产品类型筛选；为 null 表示全部
+     * @return 每行 name / cnt
      */
-    @Select("SELECT d.dept_name AS name, COUNT(DISTINCT r.item_id) AS cnt " +
+    @Select("<script>" +
+            "SELECT d.dept_name AS name, COUNT(DISTINCT r.item_id) AS cnt " +
             "FROM insp_submit_record r " +
             "JOIN employee e ON e.emp_no = r.emp_no " +
             "JOIN department d ON d.dept_id = e.dept_id " +
+            "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>" +
+            "<where><if test='productType != null'>i.product_type = #{productType}</if></where>" +
             "GROUP BY d.dept_name " +
-            "ORDER BY cnt DESC")
-    List<Map<String, Object>> statsByDepartment();
+            "ORDER BY cnt DESC" +
+            "</script>")
+    List<Map<String, Object>> statsByDepartment(@Param("productType") String productType);
 
     /**
-     * Item count grouped by module.
+     * 按所属模块分组的巡检项数量。
      *
-     * @return rows of name / cnt
+     * @param productType 产品类型筛选；为 null 表示全部
+     * @return 每行 name / cnt
      */
-    @Select("SELECT COALESCE(m.module_name, '未分类') AS name, COUNT(*) AS cnt " +
+    @Select("<script>" +
+            "SELECT COALESCE(m.module_name, '未分类') AS name, COUNT(*) AS cnt " +
             "FROM insp_item i " +
             "LEFT JOIN insp_module m ON m.module_code = i.module_code " +
+            "<where><if test='productType != null'>i.product_type = #{productType}</if></where>" +
             "GROUP BY COALESCE(m.module_name, '未分类') " +
-            "ORDER BY cnt DESC")
-    List<Map<String, Object>> statsByModule();
+            "ORDER BY cnt DESC" +
+            "</script>")
+    List<Map<String, Object>> statsByModule(@Param("productType") String productType);
 
     /**
-     * Item count grouped by version code.
+     * 按版本号分组的巡检项数量。
      *
-     * @return rows of name / cnt
+     * <p>版本表本身不带产品类型，筛选时才 JOIN 巡检项主表。</p>
+     *
+     * @param productType 产品类型筛选；为 null 表示全部
+     * @return 每行 name / cnt
      */
-    @Select("SELECT version_code AS name, COUNT(*) AS cnt " +
-            "FROM insp_item_version " +
-            "GROUP BY version_code " +
-            "ORDER BY cnt DESC")
-    List<Map<String, Object>> statsByVersion();
+    @Select("<script>" +
+            "SELECT v.version_code AS name, COUNT(*) AS cnt " +
+            "FROM insp_item_version v " +
+            "<if test='productType != null'>JOIN insp_item i ON i.item_id = v.item_id </if>" +
+            "<where><if test='productType != null'>i.product_type = #{productType}</if></where>" +
+            "GROUP BY v.version_code " +
+            "ORDER BY cnt DESC" +
+            "</script>")
+    List<Map<String, Object>> statsByVersion(@Param("productType") String productType);
 
     /**
-     * Daily submit counts inside a range.
+     * 区间内每日提交次数。
      *
-     * @param start inclusive lower bound (yyyy-MM-dd HH:mm:ss)
-     * @param end   exclusive upper bound (yyyy-MM-dd HH:mm:ss)
-     * @return rows of d (yyyy-MM-dd) / cnt
+     * @param start       区间下界（yyyy-MM-dd HH:mm:ss，闭区间）
+     * @param end         区间上界（yyyy-MM-dd HH:mm:ss，开区间）
+     * @param productType 产品类型筛选；为 null 表示全部
+     * @return 每行 d（yyyy-MM-dd）/ cnt
      */
-    @Select("SELECT SUBSTR(CAST(submit_time AS TEXT), 1, 10) AS d, COUNT(*) AS cnt " +
-            "FROM insp_submit_record " +
-            "WHERE submit_time >= #{start} AND submit_time < #{end} " +
-            "GROUP BY SUBSTR(CAST(submit_time AS TEXT), 1, 10) " +
-            "ORDER BY d")
-    List<Map<String, Object>> dailyUpdates(@Param("start") String start, @Param("end") String end);
+    @Select("<script>" +
+            "SELECT SUBSTR(CAST(r.submit_time AS TEXT), 1, 10) AS d, COUNT(*) AS cnt " +
+            "FROM insp_submit_record r " +
+            "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>" +
+            "WHERE r.submit_time &gt;= #{start} AND r.submit_time &lt; #{end} " +
+            "<if test='productType != null'>AND i.product_type = #{productType} </if>" +
+            "GROUP BY SUBSTR(CAST(r.submit_time AS TEXT), 1, 10) " +
+            "ORDER BY d" +
+            "</script>")
+    List<Map<String, Object>> dailyUpdates(@Param("start") String start,
+                                           @Param("end") String end,
+                                           @Param("productType") String productType);
 
     /**
-     * Monthly submit counts inside a range; the service folds months into quarters
-     * because quarter extraction differs between SQLite and PostgreSQL.
+     * 区间内每月提交次数；季度折算在 Service 侧完成，
+     * 因为季度提取在 SQLite / PostgreSQL 之间不可移植。
      *
-     * @param start inclusive lower bound (yyyy-MM-dd HH:mm:ss)
-     * @param end   exclusive upper bound (yyyy-MM-dd HH:mm:ss)
-     * @return rows of ym (yyyy-MM) / added (新增条数) / active_cnt (去重巡检项数)
+     * @param start       区间下界（yyyy-MM-dd HH:mm:ss，闭区间）
+     * @param end         区间上界（yyyy-MM-dd HH:mm:ss，开区间）
+     * @param productType 产品类型筛选；为 null 表示全部
+     * @return 每行 ym（yyyy-MM）/ added（新增条数）/ active_cnt（去重巡检项数）
      */
-    @Select("SELECT SUBSTR(CAST(submit_time AS TEXT), 1, 7) AS ym, " +
-            "SUM(CASE WHEN submit_type = '新增' THEN 1 ELSE 0 END) AS added, " +
-            "COUNT(DISTINCT item_id) AS active_cnt " +
-            "FROM insp_submit_record " +
-            "WHERE submit_time >= #{start} AND submit_time < #{end} " +
-            "GROUP BY SUBSTR(CAST(submit_time AS TEXT), 1, 7) " +
-            "ORDER BY ym")
-    List<Map<String, Object>> monthlyUpdates(@Param("start") String start, @Param("end") String end);
+    @Select("<script>" +
+            "SELECT SUBSTR(CAST(r.submit_time AS TEXT), 1, 7) AS ym, " +
+            "SUM(CASE WHEN r.submit_type = '新增' THEN 1 ELSE 0 END) AS added, " +
+            "COUNT(DISTINCT r.item_id) AS active_cnt " +
+            "FROM insp_submit_record r " +
+            "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>" +
+            "WHERE r.submit_time &gt;= #{start} AND r.submit_time &lt; #{end} " +
+            "<if test='productType != null'>AND i.product_type = #{productType} </if>" +
+            "GROUP BY SUBSTR(CAST(r.submit_time AS TEXT), 1, 7) " +
+            "ORDER BY ym" +
+            "</script>")
+    List<Map<String, Object>> monthlyUpdates(@Param("start") String start,
+                                             @Param("end") String end,
+                                             @Param("productType") String productType);
 
     // ---- 明细查询 ----
 
@@ -196,6 +247,41 @@ public interface InspectItemMapper {
                                          @Param("endTime") String endTime,
                                          @Param("orderBy") String orderBy,
                                          @Param("orderDir") String orderDir);
+
+    /**
+     * 统计区间内各提交人的提交次数（对应 demo 的「提交人排行」卡片）。
+     *
+     * <p>周期区间由 Service 在 Java 侧算好后传入，SQL 只负责区间内分组统计，
+     * 避免使用任一数据库特有的日期函数。</p>
+     *
+     * <p>员工或部门缺失时用 {@code LEFT JOIN} 兜底：姓名回退为工号，部门留空，
+     * 保证有过提交记录的工号不会因为资料缺失而从排行里消失。</p>
+     *
+     * <p>按产品类型筛选时才 JOIN {@code insp_item} —— 提交记录本身不带产品类型，
+     * 不加筛选时不做这个 JOIN，避免巡检项被删除后其提交记录一并被过滤掉。</p>
+     *
+     * @param start       区间下界（yyyy-MM-dd HH:mm:ss，闭区间）
+     * @param end         区间上界（yyyy-MM-dd HH:mm:ss，开区间）
+     * @param productType 产品类型筛选；为 null 表示不筛选
+     * @return 每个提交人一行，含 emp_no / emp_name / dept_name / cnt，按 cnt 降序
+     */
+    @Select("<script>" +
+            "SELECT r.emp_no AS emp_no, " +
+            "COALESCE(e.emp_name, r.emp_no) AS emp_name, " +
+            "d.dept_name AS dept_name, " +
+            "COUNT(*) AS cnt " +
+            "FROM insp_submit_record r " +
+            "LEFT JOIN employee e ON e.emp_no = r.emp_no " +
+            "LEFT JOIN department d ON d.dept_id = e.dept_id " +
+            "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>" +
+            "WHERE r.submit_time &gt;= #{start} AND r.submit_time &lt; #{end} " +
+            "<if test='productType != null'>AND i.product_type = #{productType} </if>" +
+            "GROUP BY r.emp_no, COALESCE(e.emp_name, r.emp_no), d.dept_name " +
+            "ORDER BY cnt DESC, r.emp_no ASC" +
+            "</script>")
+    List<Map<String, Object>> topSubmitters(@Param("start") String start,
+                                            @Param("end") String end,
+                                            @Param("productType") String productType);
 
     /**
      * All departments (flat), used by the service to rebuild the 1..6 level path in Java

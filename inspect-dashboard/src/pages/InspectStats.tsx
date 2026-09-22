@@ -2,35 +2,47 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Card, HBarList, Insights, Kpi, RankList } from '../components/ui';
 import { DailyChart, Donut, QuarterChart } from '../components/charts';
 import { SkeletonOverlay, useToast } from '../components/feedback';
-import { fetchOverview, PRODUCT_TYPES } from '../api/inspect';
-import type { InspectOverview } from '../api/inspect';
+import { fetchOverview, fetchTopSubmitters, PRODUCT_TYPES, SUBMITTER_DIMS, SUBMITTER_DIM_LABELS } from '../api/inspect';
+import type { InspectOverview, TopSubmitters } from '../api/inspect';
 
 export interface InspectStatsProps {
   range: number;
+  /** 全局产品类型筛选，空字符串表示全部 */
+  productType: string;
   refreshKey: number;
   /** 点击排行/环形图下钻：切换全局产品类型筛选 */
   onDrill: (productType: string) => void;
 }
 
-/** 5 张 KPI 卡的主题色，与 demo 的配色顺序一致 */
 const KPI_COLORS = ['#2f6bff', '#12b76a', '#f79009', '#7c3aed', '#f04438'];
 
-/** 页签一「巡检项统计」：KPI + 洞察摘要 + 7 张图表（对应 demo 的 stats 视图） */
-const InspectStats: React.FC<InspectStatsProps> = ({ range, refreshKey, onDrill }) => {
+/** 页签一「巡检项统计」：KPI + 洞察摘要 + 8 张图表（对应 demo 的 stats 视图） */
+const InspectStats: React.FC<InspectStatsProps> = ({ range, productType, refreshKey, onDrill }) => {
   const [data, setData] = useState<InspectOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [dailyType, setDailyType] = useState<'area' | 'bar'>('area');
+  const [subDim, setSubDim] = useState<'week' | 'month' | 'quarter'>('week');
+  const [submitters, setSubmitters] = useState<TopSubmitters | null>(null);
   const toast = useToast();
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    fetchOverview(range)
+    fetchOverview(range, productType || undefined)
       .then((res) => { if (!cancelled) setData(res); })
       .catch((e: Error) => { if (!cancelled) toast(`加载失败：${e.message}`, false); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [range, refreshKey, toast]);
+  }, [range, productType, refreshKey, toast]);
+
+  // 提交人排行独立取数：受「产品类型」筛选与「周/月/季」维度共同影响
+  useEffect(() => {
+    let cancelled = false;
+    fetchTopSubmitters(subDim, productType || undefined)
+      .then((res) => { if (!cancelled) setSubmitters(res); })
+      .catch((e: Error) => { if (!cancelled) toast(`提交人排行加载失败：${e.message}`, false); });
+    return () => { cancelled = true; };
+  }, [subDim, productType, refreshKey, toast]);
 
   /** 由每日序列派生：本期累计、环比、最活跃日、TOP 领域与模块 */
   const derived = useMemo(() => {
@@ -133,12 +145,41 @@ const InspectStats: React.FC<InspectStatsProps> = ({ range, refreshKey, onDrill 
           <HBarList data={data?.modules ?? []} />
         </Card>
 
-        <Card span={6} title="各部门巡检项数量" hint="按最近提交人所属部门统计">
+        <Card span={4} title="各部门巡检项数量" hint="按最近提交人所属部门统计">
           <HBarList data={data?.departments ?? []} />
         </Card>
 
-        <Card span={6} title="对应巡检项版本" hint="按版本区间分布">
+        <Card span={4} title="对应巡检项版本" hint="按版本区间分布">
           <HBarList data={data?.versions ?? []} />
+        </Card>
+
+        <Card
+          span={4}
+          title="提交人排行"
+          hint={submitters
+            ? `${SUBMITTER_DIM_LABELS[subDim]} ${submitters.start_date} ~ ${submitters.end_date} · ${productType || '全部产品类型'}`
+            : undefined}
+          headExtra={(
+            <div className="mini-toggle">
+              {SUBMITTER_DIMS.map((d) => (
+                <button
+                  key={d.value}
+                  className={subDim === d.value ? 'active' : ''}
+                  onClick={() => setSubDim(d.value)}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          )}
+        >
+          <RankList
+            data={(submitters?.submitters ?? []).map((s) => ({
+              name: s.emp_name || s.emp_no,
+              value: s.count,
+              tip: `${s.emp_name || s.emp_no}（${s.emp_no}）· ${s.dept_name || '-'} · 提交 ${s.count} 次`,
+            }))}
+          />
         </Card>
 
         <Card span={12} title="季度巡检项统计" hint="季度新增 / 活跃趋势（近两年）">

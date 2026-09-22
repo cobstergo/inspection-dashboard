@@ -97,6 +97,48 @@ export interface PageResult<T> {
   records: T[];
 }
 
+/** 提交人排行中的单个提交人 */
+export interface TopSubmitter {
+  /** 工号 */
+  emp_no: string;
+  /** 姓名；员工表无记录时后端回退为工号 */
+  emp_name: string;
+  /** 所属部门名称，未维护时为 null */
+  dept_name: string | null;
+  /** 周期内提交次数 */
+  count: number;
+  /** 占周期内提交总量的比例（%） */
+  share: number;
+}
+
+/** 「提交人排行」响应 */
+export interface TopSubmitters {
+  /** 统计维度 */
+  dimension: 'week' | 'month' | 'quarter';
+  /** 周期起始日期 yyyy-MM-dd */
+  start_date: string;
+  /** 周期结束日期 yyyy-MM-dd（即今天） */
+  end_date: string;
+  /** 周期内提交总次数 */
+  total_count: number;
+  /** 按提交量降序的提交人列表 */
+  submitters: TopSubmitter[];
+}
+
+/** 提交人排行的时间维度 */
+export const SUBMITTER_DIMS = [
+  { label: '周', value: 'week' },
+  { label: '月', value: 'month' },
+  { label: '季', value: 'quarter' },
+] as const;
+
+/** 时间维度对应的中文口径名 */
+export const SUBMITTER_DIM_LABELS: Record<string, string> = {
+  week: '本周',
+  month: '本月',
+  quarter: '本季度',
+};
+
 export interface ItemQuery {
   product_type?: string;
   keyword?: string;
@@ -118,11 +160,14 @@ export const PRODUCT_TYPES = ['分布式', '闪存', '超融合', '数据保护'
 /**
  * 页签一「巡检项统计」：KPI 卡片与各图表数据集。
  *
- * @param range 时间范围（天），仅支持 7 / 14 / 30 / 90，越界时后端返回 1001
+ * @param range       时间范围（天），仅支持 7 / 14 / 30 / 90，越界时后端返回 1001
+ * @param productType 产品类型筛选，空表示全部；传入后 KPI 与全部图表均只统计该类型
  * @returns 聚合结果，含 KPI、领域/部门/模块/版本分布、每日与季度序列
  */
-export async function fetchOverview(range = 14): Promise<InspectOverview> {
-  const { data } = await api.get('/stats/overview', { params: { range } });
+export async function fetchOverview(range = 14, productType?: string): Promise<InspectOverview> {
+  const { data } = await api.get('/stats/overview', {
+    params: { range, product_type: productType || undefined },
+  });
   return data.data as InspectOverview;
 }
 
@@ -134,6 +179,25 @@ export async function fetchOverview(range = 14): Promise<InspectOverview> {
 export async function fetchOpsComparison(): Promise<OpsComparison> {
   const { data } = await api.get('/stats/ops-comparison');
   return data.data as OpsComparison;
+}
+
+/**
+ * 「提交人排行」：当前周期内提交量最高的提交人。
+ *
+ * @param dim         统计维度，week / month / quarter
+ * @param productType 产品类型筛选，空表示全部
+ * @param limit       最多返回条数，默认 10
+ * @returns 周期起止、提交总量与按提交量降序的提交人列表
+ */
+export async function fetchTopSubmitters(
+  dim: string,
+  productType?: string,
+  limit = 10,
+): Promise<TopSubmitters> {
+  const { data } = await api.get('/stats/top-submitters', {
+    params: { dim, product_type: productType || undefined, limit },
+  });
+  return data.data as TopSubmitters;
 }
 
 /**

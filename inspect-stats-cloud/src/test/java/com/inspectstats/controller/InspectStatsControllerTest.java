@@ -2,6 +2,7 @@ package com.inspectstats.controller;
 
 import com.inspectstats.dto.InspectStatsOverviewResponse;
 import com.inspectstats.dto.OpsComparisonResponse;
+import com.inspectstats.dto.TopSubmittersResponse;
 import com.inspectstats.exception.GlobalExceptionHandler;
 import com.inspectstats.service.InspectStatsService;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +16,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -44,7 +47,7 @@ class InspectStatsControllerTest {
     @Test
     @DisplayName("GET /overview — 返回 KPI 与各图表数据集")
     void shouldReturnOverview() throws Exception {
-        when(statsService.overview(14)).thenReturn(InspectStatsOverviewResponse.builder()
+        when(statsService.overview(14, null)).thenReturn(InspectStatsOverviewResponse.builder()
                 .kpi(InspectStatsOverviewResponse.Kpi.builder()
                         .totalItems(20)
                         .activeItems(16)
@@ -86,10 +89,51 @@ class InspectStatsControllerTest {
     @Test
     @DisplayName("GET /overview — range 非法时返回 1001")
     void shouldRejectInvalidRange() throws Exception {
-        when(statsService.overview(999))
+        when(statsService.overview(999, null))
                 .thenThrow(new IllegalArgumentException("Invalid range: 999. Allowed: 7, 14, 30, 90"));
 
         mockMvc.perform(get("/api/v1/stats/overview").param("range", "999"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(1001));
+    }
+
+    @Test
+    @DisplayName("GET /top-submitters — 返回周期信息与提交人排行")
+    void shouldReturnTopSubmitters() throws Exception {
+        when(statsService.topSubmitters(eq("month"), any(), any()))
+                .thenReturn(TopSubmittersResponse.builder()
+                        .dimension("month")
+                        .startDate("2026-09-01")
+                        .endDate("2026-09-21")
+                        .totalCount(680)
+                        .submitters(List.of(TopSubmittersResponse.Submitter.builder()
+                                .empNo("A10256").empName("张伟").deptName("无线产品部")
+                                .count(184).share(27.1)
+                                .build()))
+                        .build());
+
+        mockMvc.perform(get("/api/v1/stats/top-submitters").param("dim", "month"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.dimension").value("month"))
+                .andExpect(jsonPath("$.data.start_date").value("2026-09-01"))
+                .andExpect(jsonPath("$.data.end_date").value("2026-09-21"))
+                .andExpect(jsonPath("$.data.total_count").value(680))
+                .andExpect(jsonPath("$.data.submitters[0].emp_no").value("A10256"))
+                .andExpect(jsonPath("$.data.submitters[0].emp_name").value("张伟"))
+                .andExpect(jsonPath("$.data.submitters[0].dept_name").value("无线产品部"))
+                .andExpect(jsonPath("$.data.submitters[0].count").value(184))
+                .andExpect(jsonPath("$.data.submitters[0].share").value(27.1));
+    }
+
+    @Test
+    @DisplayName("GET /top-submitters — dim 非法时返回 1001")
+    void shouldRejectInvalidDim() throws Exception {
+        when(statsService.topSubmitters(eq("year"), any(), any()))
+                .thenThrow(new IllegalArgumentException(
+                        "Invalid dim: year. Allowed: week, month, quarter"));
+
+        mockMvc.perform(get("/api/v1/stats/top-submitters").param("dim", "year"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(1001));
     }

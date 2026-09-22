@@ -337,15 +337,27 @@
             <div class="hint">依据巡检项基本信息·所属模块（点击下钻）</div>
             <div id="moduleBars"></div>
           </div>
-          <div class="card span6">
+          <div class="card span4">
             <h3><i class="mk"></i>各部门巡检项数量</h3>
             <div class="hint">按提交人二层部门统计（点击下钻）</div>
             <div id="deptBars"></div>
           </div>
-          <div class="card span6">
+          <div class="card span4">
             <h3><i class="mk"></i>对应巡检项版本</h3>
             <div class="hint">按版本区间分布（点击下钻）</div>
             <div id="versionBars"></div>
+          </div>
+          <div class="card span4">
+            <div class="chart-head">
+              <h3><i class="mk"></i>提交人排行</h3>
+              <div class="mini-toggle" id="subToggle">
+                <button data-dim="week" class="active">周</button>
+                <button data-dim="month">月</button>
+                <button data-dim="quarter">季</button>
+              </div>
+            </div>
+            <div class="hint" id="subHint"></div>
+            <div id="subRank"></div>
           </div>
           <div class="card span12">
             <h3><i class="mk"></i>季度巡检项统计</h3>
@@ -455,23 +467,49 @@ var ITEMS = [
 ];
 ITEMS.forEach(function(it){ it.omrp = "https://omrp.example.com/insp/" + it.id; });
 
-/* 每日更新（近 200 天，确定性生成，用于时间范围 + 上期对比） */
+/* 每日更新（近 200 天，确定性生成，用于时间范围 + 上期对比）
+   同时按产品类型拆分（by），使「每日更新数量」与「洞察摘要」能跟随顶部产品类型筛选；
+   n 仍等于各类型之和，保证不筛选时数值与拆分前一致。 */
 function pad2(n){ return (n<10?"0":"")+n; }
 var DAILY_MASTER = (function(){
   var arr=[]; var end=new Date(2024,11,31);
+  var pts=["分布式","闪存","超融合","数据保护"];
   for(var i=199;i>=0;i--){
     var d=new Date(end.getTime()-i*86400000);
     var key=d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
     var base=22 + 11*Math.sin((i+3)/7) + 5*Math.sin((i+1)/23);
     var noise=((i*37)%5)-2;
-    arr.push({d:key, label:pad2(d.getMonth()+1)+"-"+pad2(d.getDate()), n:Math.max(4,Math.round(base+noise))});
+    var total=Math.max(4,Math.round(base+noise));
+    var weights=pts.map(function(p,pi){ return 1 + 0.45*Math.sin((i+pi*6)/13); });
+    var wsum=weights.reduce(function(a,b){ return a+b; },0) || 1;
+    var by={}, n=0;
+    pts.forEach(function(p,pi){ var v=Math.round(total*weights[pi]/wsum); by[p]=v; n+=v; });
+    arr.push({d:key, label:pad2(d.getMonth()+1)+"-"+pad2(d.getDate()), n:n, by:by});
   }
   return arr;
 })();
-var QUARTERS = [
-  {q:"23Q1",add:96,active:640},{q:"23Q2",add:118,active:704},{q:"23Q3",add:132,active:788},{q:"23Q4",add:150,active:862},
-  {q:"24Q1",add:164,active:922},{q:"24Q2",add:181,active:988},{q:"24Q3",add:205,active:1044},{q:"24Q4",add:240,active:1042}
-];
+/* 季度统计：在原有 add / active 基础上按产品类型拆分，使季度图也能跟随筛选 */
+var QUARTERS = (function(){
+  var base=[
+    {q:"23Q1",add:96,active:640},{q:"23Q2",add:118,active:704},{q:"23Q3",add:132,active:788},{q:"23Q4",add:150,active:862},
+    {q:"24Q1",add:164,active:922},{q:"24Q2",add:181,active:988},{q:"24Q3",add:205,active:1044},{q:"24Q4",add:240,active:1042}
+  ];
+  var pts=["分布式","闪存","超融合","数据保护"];
+  var share={"分布式":0.34,"闪存":0.21,"超融合":0.24,"数据保护":0.21};
+  return base.map(function(d,qi){
+    var byAdd={}, byActive={};
+    pts.forEach(function(p,pi){
+      var w=share[p]*(1+0.18*Math.sin((qi+1)*(pi+2)/4));
+      byAdd[p]=Math.max(1,Math.round(d.add*w));
+      byActive[p]=Math.max(1,Math.round(d.active*w));
+    });
+    return {q:d.q, add:d.add, active:d.active, byAdd:byAdd, byActive:byActive};
+  });
+})();
+/* 取某一天 / 某个季度在「当前产品类型筛选」下的值 */
+function dayValue(day){ return state.pt ? (day.by[state.pt]||0) : day.n; }
+function quarterAdd(d){ return state.pt ? (d.byAdd[state.pt]||0) : d.add; }
+function quarterActive(d){ return state.pt ? (d.byActive[state.pt]||0) : d.active; }
 var OPS = [
   {name:"目标人数",now:"2,400",prev:"2,300",change:"+100",pct:"4.3%",up:1,note:"本期新增 100 名目标对象"},
   {name:"覆盖人数",now:"1,968",prev:"1,854",change:"+114",pct:"6.2%",up:1,note:"覆盖人数持续增长"},
@@ -482,12 +520,42 @@ var OPS = [
   {name:"闭环率",now:"91.3%",prev:"89.2%",change:"+2.1pt",pct:"2.4%",up:1,note:"反馈闭环处理比例"}
 ];
 var PREV_PT = {分布式:5, 闪存:4, 超融合:3, 数据保护:7};
+
+/* 提交人提交量（近 200 天，按产品类型拆分，确定性生成）
+   用途：「提交人排行」要按周 / 月 / 季分桶对比，而 ITEMS 每条只带一个提交时间、
+   且集中在 12 月，三种周期桶里的构成几乎一样，体现不出维度切换，故单独造一份序列。
+   保留产品类型维度，使顶部「产品类型」筛选对该卡片同样生效。 */
+var SUBMITTER_KEYS = Object.keys(SUBMITTERS);
+var PT_LIST = ["分布式","闪存","超融合","数据保护"];
+var SUBMIT_DAILY = (function(){
+  var arr=[], end=new Date(2024,11,31);
+  for(var i=199;i>=0;i--){
+    var d=new Date(end.getTime()-i*86400000);
+    var key=d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+    var by={};
+    SUBMITTER_KEYS.forEach(function(e, ei){
+      /* 每人每天的总提交量：稳定曲线 + 确定性噪声，各人基准不同以保证排名有区分度 */
+      var total=Math.max(0, Math.round(4 + 2.4*Math.sin((i+ei*7)/9) + (((i*(ei+3))%4)-1)));
+      var weights=PT_LIST.map(function(p,pi){ return 1 + 0.55*Math.sin((i+ei*3+pi*5)/8); });
+      var wsum=weights.reduce(function(a,b){ return a+b; },0) || 1;
+      var m={};
+      PT_LIST.forEach(function(p,pi){
+        var v=Math.round(total*weights[pi]/wsum);
+        if(v>0) m[p]=v;
+      });
+      by[e]=m;
+    });
+    arr.push({ d:key, by:by });
+  }
+  return arr;
+})();
+var SUB_DIMS = { week:"本周", month:"本月", quarter:"本季度" };
 var COLORS = ["#2f6bff","#12b76a","#f79009","#7c3aed","#0ea5e9","#f04438","#34d399","#a78bfa","#38bdf8","#fb7185"];
 var RANGES = {7:"近7天", 14:"近14天", 30:"近30天", 90:"本季度"};
 var VIEW_NAMES = {stats:"巡检项统计", ops:"运营对比分析", items:"巡检项基本信息", recent:"最新更新的巡检项"};
 
 /* ================= 状态 ================= */
-var state = { view:"stats", pt:"", year:"2024", range:14, dailyType:"area",
+var state = { view:"stats", pt:"", year:"2024", range:14, dailyType:"area", subDim:"week",
   itemQ:"", recentQ:"", sortKey:"t", sortDir:"desc", page:1, pageSize:8 };
 
 /* ================= 工具 ================= */
@@ -578,8 +646,8 @@ function renderKPIs(){
 /* ================= 洞察摘要 ================= */
 function renderInsights(){
   var s=dailySeries();
-  var curSum=s.cur.reduce(function(a,d){ return a+d.n; },0);
-  var prevSum=s.prev.reduce(function(a,d){ return a+d.n; },0)||1;
+  var curSum=s.cur.reduce(function(a,d){ return a+dayValue(d); },0);
+  var prevSum=s.prev.reduce(function(a,d){ return a+dayValue(d); },0)||1;
   var growth=Math.round((curSum-prevSum)/prevSum*100);
   var list=filteredItems();
   var total=list.length;
@@ -589,7 +657,7 @@ function renderInsights(){
   var topType=ptStats[0]||{name:"-",value:0};
   var modStats=groupCount(list, function(i){ return i.mod; });
   var topMod=modStats[0]||{name:"-",value:0};
-  var busy=s.cur.reduce(function(a,d){ return d.n>a.n?d:a; }, s.cur[0]);
+  var busy=s.cur.reduce(function(a,d){ return dayValue(d)>dayValue(a)?d:a; }, s.cur[0]);
   var growthTxt = growth>=0 ? "增长 "+growth+"%" : "下降 "+Math.abs(growth)+"%";
   el("insightsBox").innerHTML =
     "<div class='insights-main'><span class='insights-ico'>✦</span><div>"+
@@ -622,6 +690,56 @@ function renderRanking(){
   }).join("");
 }
 el("rankList").addEventListener("click", function(e){ var r=e.target.closest(".rank-item"); if(r) drillPt(r.getAttribute("data-pt")); });
+
+/* ================= 提交人排行（周 / 月 / 季） ================= */
+/* 取「当前周期」的起止日期：周以周一为起点，月与季取自然月 / 自然季 */
+function periodRange(dim){
+  var last=SUBMIT_DAILY[SUBMIT_DAILY.length-1].d;
+  var end=new Date(last+"T00:00:00");
+  var start;
+  if(dim==="week"){
+    var dow=(end.getDay()+6)%7;                                  /* getDay(): 周日=0 -> 换算成周一=0 */
+    start=new Date(end.getTime()-dow*86400000);
+  } else if(dim==="month"){
+    start=new Date(end.getFullYear(), end.getMonth(), 1);
+  } else {
+    start=new Date(end.getFullYear(), Math.floor(end.getMonth()/3)*3, 1);
+  }
+  var p=pad2;
+  var fmt=function(d){ return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); };
+  return { start:fmt(start), end:last };
+}
+/* 汇总当前周期内各提交人的提交量，返回按提交量降序的数组 */
+function topSubmitters(dim){
+  var r=periodRange(dim), map={};
+  SUBMIT_DAILY.forEach(function(day){
+    if(day.d<r.start || day.d>r.end) return;
+    Object.keys(day.by).forEach(function(e){
+      var per=day.by[e], sum=0;
+      Object.keys(per).forEach(function(pt){ if(!state.pt || pt===state.pt) sum+=per[pt]; });
+      if(sum) map[e]=(map[e]||0)+sum;
+    });
+  });
+  return Object.keys(map).map(function(e){ return { emp:e, value:map[e] }; })
+    .sort(function(a,b){ return b.value-a.value; });
+}
+function renderSubmitters(){
+  var dim=state.subDim, r=periodRange(dim), list=topSubmitters(dim);
+  var total=list.reduce(function(s,x){ return s+x.value; },0) || 1;
+  var max=list.length ? list[0].value : 1;
+  el("subHint").textContent = SUB_DIMS[dim]+" "+r.start+" ~ "+r.end+" · "+(state.pt || "全部产品类型");
+  el("subRank").innerHTML = list.length ? list.map(function(x,i){
+    var s=SUBMITTERS[x.emp]||{};
+    var tip=(s.name||x.emp)+"（"+x.emp+"）· "+(s.d2||"-")+" · 提交 "+x.value+" 次";
+    return "<div class='rank-item' data-tip='"+esc(tip)+"'>"+
+      "<span class='rank-idx'>"+(i+1)+"</span>"+
+      "<span class='rank-name'>"+esc(s.name||x.emp)+"</span>"+
+      "<div class='rank-track'><div class='rank-fill' style='width:"+(x.value/max*100).toFixed(1)+"%'></div></div>"+
+      "<span class='rank-val'>"+x.value+"</span>"+
+      "<span class='rank-delta' style='color:var(--muted)'>"+(x.value/total*100).toFixed(1)+"%</span>"+
+      "</div>";
+  }).join("") : "<div class='empty'><div class='big'>▤</div>该周期暂无提交数据</div>";
+}
 
 /* ================= 环形图 ================= */
 function renderDonut(){
@@ -667,7 +785,7 @@ bindDrill("moduleBars"); bindDrill("deptBars"); bindDrill("versionBars");
 function renderDaily(){
   var s=dailySeries(), cur=s.cur, prev=s.prev;
   var all=cur.concat(prev);
-  var maxV=Math.max.apply(null,all.map(function(d){ return d.n; }))*1.15||1;
+  var maxV=Math.max.apply(null,all.map(dayValue))*1.15||1;
   var W=600,H=210,L=34,R=14,T=16,B=26;
   var pw=(W-L-R)/(cur.length-1);
   var x=function(i){ return L+i*pw; };
@@ -675,21 +793,21 @@ function renderDaily(){
   var grid="";
   for(var g=0; g<=3; g++){ var v=maxV*g/3, yy=y(v);
     grid+="<line class='gridline' x1='"+L+"' y1='"+yy+"' x2='"+(W-R)+"' y2='"+yy+"'/><text class='axis-t' x='"+(L-6)+"' y='"+(yy+4)+"' text-anchor='end'>"+Math.round(v)+"</text>"; }
-  var prevPts=prev.map(function(d,i){ return x(i)+","+y(d.n); }).join(" ");
+  var prevPts=prev.map(function(d,i){ return x(i)+","+y(dayValue(d)); }).join(" ");
   var prevLine="<polyline class='line prev' points='"+prevPts+"'/>";
   var curMain="";
   if(state.dailyType==="bar"){
     var bw=Math.max(3, Math.min(20, pw*0.55));
-    cur.forEach(function(d,i){ curMain+="<rect class='bar' x='"+(x(i)-bw/2)+"' y='"+y(d.n)+"' width='"+bw+"' height='"+(H-T-B-y(d.n)+T)+"' rx='2' data-tip='"+d.label+" 更新 "+d.n+" 项'/>"; });
+    cur.forEach(function(d,i){ curMain+="<rect class='bar' x='"+(x(i)-bw/2)+"' y='"+y(dayValue(d))+"' width='"+bw+"' height='"+(H-T-B-y(dayValue(d))+T)+"' rx='2' data-tip='"+d.label+" 更新 "+dayValue(d)+" 项'/>"; });
   } else {
-    var pts=cur.map(function(d,i){ return x(i)+","+y(d.n); }).join(" ");
+    var pts=cur.map(function(d,i){ return x(i)+","+y(dayValue(d)); }).join(" ");
     var area="<polygon class='area' points='"+pts+" "+(W-R)+","+(H-B)+" "+L+","+(H-B)+"'/>";
     var line="<polyline class='line' points='"+pts+"'/>";
     curMain=area+line;
   }
   var dots="";
   if(state.dailyType!=="bar"){
-    cur.forEach(function(d,i){ dots+="<circle class='dot' cx='"+x(i)+"' cy='"+y(d.n)+"' r='3' data-tip='"+d.label+" 更新 "+d.n+" 项'/>"; });
+    cur.forEach(function(d,i){ dots+="<circle class='dot' cx='"+x(i)+"' cy='"+y(dayValue(d))+"' r='3' data-tip='"+d.label+" 更新 "+dayValue(d)+" 项'/>"; });
   }
   var step=Math.max(1,Math.floor(cur.length/7));
   var xlab="";
@@ -701,18 +819,18 @@ function renderDaily(){
 /* ================= 季度 ================= */
 function renderQuarter(){
   var data=QUARTERS, W=1080,H=230,L=40,R=16,T=16,B=28;
-  var maxV=Math.max.apply(null,data.map(function(d){ return Math.max(d.add,d.active); }))*1.15;
+  var maxV=Math.max.apply(null,data.map(function(d){ return Math.max(quarterAdd(d),quarterActive(d)); }))*1.15;
   var pw=(W-L-R)/data.length, bw=Math.min(26,pw*0.5);
   var x=function(i){ return L+i*pw+pw/2; }, y=function(v){ return T+(H-T-B)*(1-v/maxV); };
   var grid="";
   for(var g=0; g<=3; g++){ var v=maxV*g/3, yy=y(v);
     grid+="<line class='gridline' x1='"+L+"' y1='"+yy+"' x2='"+(W-R)+"' y2='"+yy+"'/><text class='axis-t' x='"+(L-6)+"' y='"+(yy+4)+"' text-anchor='end'>"+Math.round(v)+"</text>"; }
   var bars="";
-  data.forEach(function(d,i){ var by=y(d.add);
-    bars+="<rect class='bar' x='"+(x(i)-bw/2)+"' y='"+by+"' width='"+bw+"' height='"+(H-T-B-by+T)+"' rx='4' data-tip='"+d.q+" 新增 "+d.add+" 项'/>"; });
-  var pts=data.map(function(d,i){ return x(i)+","+y(d.active); }).join(" ");
+  data.forEach(function(d,i){ var by=y(quarterAdd(d));
+    bars+="<rect class='bar' x='"+(x(i)-bw/2)+"' y='"+by+"' width='"+bw+"' height='"+(H-T-B-by+T)+"' rx='4' data-tip='"+d.q+" 新增 "+quarterAdd(d)+" 项'/>"; });
+  var pts=data.map(function(d,i){ return x(i)+","+y(quarterActive(d)); }).join(" ");
   var line="<polyline class='line' points='"+pts+"'/>";
-  var dots=""; data.forEach(function(d,i){ dots+="<circle class='dot' cx='"+x(i)+"' cy='"+y(d.active)+"' r='3.5' data-tip='"+d.q+" 活跃 "+d.active+" 项'/>"; });
+  var dots=""; data.forEach(function(d,i){ dots+="<circle class='dot' cx='"+x(i)+"' cy='"+y(quarterActive(d))+"' r='3.5' data-tip='"+d.q+" 活跃 "+quarterActive(d)+" 项'/>"; });
   var xlab=""; data.forEach(function(d,i){ xlab+="<text class='axis-t' x='"+x(i)+"' y='"+(H-8)+"' text-anchor='middle'>"+d.q+"</text>"; });
   el("quarterChart").innerHTML=grid+bars+line+dots+xlab;
 }
@@ -842,6 +960,7 @@ function renderStats(){
   renderBars("moduleBars", groupCount(filteredItems(), function(i){ return i.mod; }));
   renderBars("deptBars", groupCount(filteredItems(), function(i){ return (SUBMITTERS[i.sub]||{}).d2; }));
   renderBars("versionBars", groupCount(filteredItems(), function(i){ return versionFamily(i.ver); }));
+  renderSubmitters();
   renderDaily(); renderQuarter();
 }
 function renderAll(){ renderStats(); renderItems(); renderRecent(); renderOps(); renderFilterbar(); }
@@ -883,6 +1002,13 @@ el("dailyToggle").addEventListener("click", function(e){ var b=e.target.closest(
   state.dailyType=b.getAttribute("data-type");
   Array.prototype.forEach.call(this.querySelectorAll("button"), function(x){ x.classList.toggle("active", x===b); });
   renderDaily();
+});
+el("subToggle").addEventListener("click", function(e){ var b=e.target.closest("button"); if(!b) return;
+  if(state.subDim===b.getAttribute("data-dim")) return;
+  state.subDim=b.getAttribute("data-dim");
+  Array.prototype.forEach.call(this.querySelectorAll("button"), function(x){ x.classList.toggle("active", x===b); });
+  renderSubmitters();
+  toast("提交人排行已切换为「"+SUB_DIMS[state.subDim]+"」口径");
 });
 el("yearSeg").addEventListener("click", function(e){ var b=e.target.closest("button"); if(!b) return;
   Array.prototype.forEach.call(this.querySelectorAll("button"), function(x){ x.classList.remove("active"); });

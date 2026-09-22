@@ -3,6 +3,7 @@ package com.inspectstats.controller;
 import com.inspectstats.common.ApiResponse;
 import com.inspectstats.dto.InspectStatsOverviewResponse;
 import com.inspectstats.dto.OpsComparisonResponse;
+import com.inspectstats.dto.TopSubmittersResponse;
 import com.inspectstats.service.InspectStatsService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,13 +33,15 @@ public class InspectStatsController {
     /**
      * 页签一「巡检项统计」聚合数据。
      *
-     * @param range 时间范围（天），支持 7 / 14 / 30 / 90，默认 14
+     * @param range        时间范围（天），支持 7 / 14 / 30 / 90，默认 14
+     * @param product_type 产品类型筛选，可选；传入后 KPI 与全部图表均只统计该类型
      * @return KPI 与各图表数据集
      */
     @GetMapping("/overview")
     public ApiResponse<InspectStatsOverviewResponse> overview(
-            @RequestParam(required = false) Integer range) {
-        return ApiResponse.ok(statsService.overview(range));
+            @RequestParam(required = false) Integer range,
+            @RequestParam(required = false) String product_type) {
+        return ApiResponse.ok(statsService.overview(range, product_type));
     }
 
     /**
@@ -49,5 +52,21 @@ public class InspectStatsController {
     @GetMapping("/ops-comparison")
     public ApiResponse<OpsComparisonResponse> opsComparison() {
         return ApiResponse.ok(statsService.opsComparison());
+    }
+
+    /**
+     * 「提交人排行」：当前周期内提交量最高的提交人（对应 demo 统计页签的排行卡片）。
+     *
+     * @param dim          统计维度，支持 week / month / quarter，默认 week
+     * @param product_type 产品类型筛选，可选
+     * @param limit        最多返回条数，默认 10
+     * @return 周期起止、提交总量与按提交量降序的提交人列表
+     */
+    @GetMapping("/top-submitters")
+    public ApiResponse<TopSubmittersResponse> topSubmitters(
+            @RequestParam(required = false) String dim,
+            @RequestParam(required = false) String product_type,
+            @RequestParam(required = false) Integer limit) {
+        return ApiResponse.ok(statsService.topSubmitters(dim, product_type, limit));
     }
 }

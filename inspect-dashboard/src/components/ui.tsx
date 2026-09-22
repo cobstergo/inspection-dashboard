@@ -210,9 +210,15 @@ export const HBarList: React.FC<HBarListProps> = ({ data, onDrill }) => {
 
 /* ==================== 产品领域排行 ==================== */
 
+/** 排行项：在「名称 + 数量」基础上可携带悬停提示 */
+export interface RankItem extends NameValue {
+  /** 悬停提示文本，配合全局 TooltipHost 的 data-tip 属性生效 */
+  tip?: string;
+}
+
 export interface RankListProps {
-  /** 名称 + 数量二元组 */
-  data: NameValue[];
+  /** 排行数据 */
+  data: RankItem[];
   /** 固定展示顺序（如产品类型）；未出现在该数组中的项排在最后 */
   order?: string[];
   /** 点击某一行时回调，通常用于下钻筛选 */
@@ -242,7 +248,7 @@ export const RankList: React.FC<RankListProps> = ({ data, order, onDrill }) => {
   return (
     <>
       {sorted.map((d, i) => (
-        <div className="rank-item" key={d.name} onClick={() => onDrill?.(d.name)}>
+        <div className="rank-item" key={d.name} data-tip={d.tip} onClick={() => onDrill?.(d.name)}>
           <span className="rank-idx">{i + 1}</span>
           <span className="rank-name">{d.name}</span>
           <div className="rank-track">

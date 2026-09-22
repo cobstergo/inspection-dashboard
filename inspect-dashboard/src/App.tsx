@@ -128,7 +128,14 @@ const App: React.FC = () => {
         );
       case 'stats':
       default:
-        return <InspectStats range={range} refreshKey={refreshKey} onDrill={setProductType} />;
+        return (
+          <InspectStats
+            range={range}
+            productType={productType}
+            refreshKey={refreshKey}
+            onDrill={setProductType}
+          />
+        );
     }
   };
 

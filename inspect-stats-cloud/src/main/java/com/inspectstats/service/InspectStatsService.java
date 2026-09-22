@@ -2,10 +2,12 @@ package com.inspectstats.service;
 
 import com.inspectstats.dto.InspectStatsOverviewResponse;
 import com.inspectstats.dto.OpsComparisonResponse;
+import com.inspectstats.dto.TopSubmittersResponse;
 import com.inspectstats.mapper.InspectItemMapper;
 import com.inspectstats.mapper.OpReportMapper;
 import org.springframework.stereotype.Service;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -37,6 +39,12 @@ public class InspectStatsService {
     /** 横向条形图最多展示的部门数 */
     private static final int TOP_DEPARTMENTS = 8;
 
+    /** 提交人排行支持的时间维度 */
+    private static final Set<String> ALLOWED_DIMS = Set.of("week", "month", "quarter");
+
+    /** 提交人排行默认返回条数 */
+    private static final int DEFAULT_SUBMITTER_LIMIT = 10;
+
     private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final DateTimeFormatter ISO_DATE = DateTimeFormatter.ISO_LOCAL_DATE;
 
@@ -49,23 +57,26 @@ public class InspectStatsService {
     }
 
     /**
-     * 页签一「巡检项统计」：KPI + 7 张图表数据集。
+     * 页签一「巡检项统计」：KPI + 各图表数据集。
      *
-     * @param rangeDays 时间范围（天），仅支持 7 / 14 / 30 / 90，为空时取 14
+     * @param rangeDays   时间范围（天），仅支持 7 / 14 / 30 / 90，为空时取 14
+     * @param productType 产品类型筛选，为空表示全部类型；筛选后 KPI 与所有图表
+     *                    均只统计该类型，与顶部筛选保持一致
      * @return 聚合结果
      */
-    public InspectStatsOverviewResponse overview(Integer rangeDays) {
+    public InspectStatsOverviewResponse overview(Integer rangeDays, String productType) {
         int range = (rangeDays == null) ? DEFAULT_RANGE_DAYS : rangeDays;
         if (!ALLOWED_RANGES.contains(range)) {
             throw new IllegalArgumentException("Invalid range: " + range + ". Allowed: 7, 14, 30, 90");
         }
+        String scope = (productType == null || productType.isBlank()) ? null : productType.trim();
 
-        Map<String, Object> totals = itemMapper.kpiTotals();
+        Map<String, Object> totals = itemMapper.kpiTotals(scope);
         long total = mapLong(totals, "total_items");
         long active = mapLong(totals, "active_items");
         long totalCodeLines = mapLong(totals, "total_code_lines");
-        long productTypeCount = mapLong(itemMapper.countProductTypes(), "cnt");
-        long departmentCount = mapLong(itemMapper.countDepartments(), "cnt");
+        long productTypeCount = mapLong(itemMapper.countProductTypes(scope), "cnt");
+        long departmentCount = mapLong(itemMapper.countDepartments(scope), "cnt");
 
         InspectStatsOverviewResponse.Kpi kpi = InspectStatsOverviewResponse.Kpi.builder()
                 .totalItems(total)
@@ -79,12 +90,12 @@ public class InspectStatsService {
 
         return InspectStatsOverviewResponse.builder()
                 .kpi(kpi)
-                .productTypes(toNameValues(itemMapper.statsByProductType()))
-                .departments(limit(toNameValues(itemMapper.statsByDepartment()), TOP_DEPARTMENTS))
-                .modules(toNameValues(itemMapper.statsByModule()))
-                .versions(toNameValues(itemMapper.statsByVersion()))
-                .daily(buildDailySeries(range))
-                .quarters(buildQuarters(total))
+                .productTypes(toNameValues(itemMapper.statsByProductType(scope)))
+                .departments(limit(toNameValues(itemMapper.statsByDepartment(scope)), TOP_DEPARTMENTS))
+                .modules(toNameValues(itemMapper.statsByModule(scope)))
+                .versions(toNameValues(itemMapper.statsByVersion(scope)))
+                .daily(buildDailySeries(range, scope))
+                .quarters(buildQuarters(total, scope))
                 .build();
     }
 
@@ -120,19 +131,97 @@ public class InspectStatsService {
     // ---- 内部实现 ----
 
     /**
-     * 构造每日更新序列：本期 N 天 + 等长的上期 N 天，缺失日期补 0 保证曲线连续。
+     * 提交人排行：当前周期内提交量最高的提交人。
+     *
+     * <p>周期口径：周 = 自然周（周一起）、月 = 自然月、季 = 自然季；
+     * 区间统一为「周期起点 ~ 今天」。起止日期在 Java 侧算好后交给 SQL，
+     * 因此不需要任何一方数据库的日期函数。</p>
+     *
+     * @param dim         统计维度，支持 week / month / quarter，为空时取 week
+     * @param productType 产品类型筛选，为空表示全部
+     * @param limit       最多返回的提交人数，为空时取 {@value #DEFAULT_SUBMITTER_LIMIT}
+     * @return 周期信息与按提交量降序的提交人列表
      */
-    private InspectStatsOverviewResponse.DailySeries buildDailySeries(int rangeDays) {
+    public TopSubmittersResponse topSubmitters(String dim, String productType, Integer limit) {
+        String dimension = (dim == null || dim.isBlank()) ? "week" : dim.trim().toLowerCase();
+        if (!ALLOWED_DIMS.contains(dimension)) {
+            throw new IllegalArgumentException(
+                    "Invalid dim: " + dim + ". Allowed: week, month, quarter");
+        }
+
+        LocalDate today = LocalDate.now();
+        LocalDate start;
+        switch (dimension) {
+            case "month":
+                start = today.withDayOfMonth(1);
+                break;
+            case "quarter":
+                // 季度首月：1 / 4 / 7 / 10
+                start = LocalDate.of(today.getYear(), ((today.getMonthValue() - 1) / 3) * 3 + 1, 1);
+                break;
+            case "week":
+            default:
+                // LocalDate.with(DayOfWeek) 按 ISO 周调整，周一为一周起点
+                start = today.with(DayOfWeek.MONDAY);
+                break;
+        }
+
+        String scope = (productType == null || productType.isBlank()) ? null : productType.trim();
+        List<Map<String, Object>> rows = itemMapper.topSubmitters(
+                start.atStartOfDay().format(TS_FMT),
+                today.plusDays(1).atStartOfDay().format(TS_FMT),
+                scope);
+
+        long totalCount = 0L;
+        for (Map<String, Object> row : rows) {
+            totalCount += mapLong(row, "cnt");
+        }
+
+        List<TopSubmittersResponse.Submitter> all = new ArrayList<>(rows.size());
+        for (Map<String, Object> row : rows) {
+            long count = mapLong(row, "cnt");
+            all.add(TopSubmittersResponse.Submitter.builder()
+                    .empNo(mapStr(row, "emp_no"))
+                    .empName(mapStr(row, "emp_name"))
+                    .deptName(mapStr(row, "dept_name"))
+                    .count(count)
+                    .share(totalCount > 0 ? round1(count * 100.0 / totalCount) : 0.0)
+                    .build());
+        }
+
+        int max = (limit == null || limit <= 0) ? DEFAULT_SUBMITTER_LIMIT : limit;
+        List<TopSubmittersResponse.Submitter> top = all.size() <= max
+                ? all
+                : new ArrayList<>(all.subList(0, max));
+
+        return TopSubmittersResponse.builder()
+                .dimension(dimension)
+                .startDate(start.format(ISO_DATE))
+                .endDate(today.format(ISO_DATE))
+                .totalCount(totalCount)
+                .submitters(top)
+                .build();
+    }
+
+    /**
+     * 构造每日更新序列：本期 N 天 + 等长的上期 N 天，缺失日期补 0 保证曲线连续。
+     *
+     * @param rangeDays   本期天数
+     * @param productType 产品类型筛选；为 null 表示全部
+     */
+    private InspectStatsOverviewResponse.DailySeries buildDailySeries(int rangeDays, String productType) {
         LocalDate today = LocalDate.now();
         LocalDate curStart = today.minusDays(rangeDays - 1L);
         LocalDate prevStart = curStart.minusDays(rangeDays);
 
         Map<String, Long> curMap = toDateCountMap(itemMapper.dailyUpdates(
                 curStart.atStartOfDay().format(TS_FMT),
-                today.plusDays(1).atStartOfDay().format(TS_FMT)));
+                today.plusDays(1).atStartOfDay().format(TS_FMT),
+                productType));
         Map<String, Long> prevMap = toDateCountMap(itemMapper.dailyUpdates(
                 prevStart.atStartOfDay().format(TS_FMT),
-                curStart.atStartOfDay().format(TS_FMT)));
+                curStart.atStartOfDay().format(TS_FMT),
+                productType));
 
         List<InspectStatsOverviewResponse.DailyPoint> current = new ArrayList<>(rangeDays);
         List<InspectStatsOverviewResponse.DailyPoint> previous = new ArrayList<>(rangeDays);
@@ -175,11 +264,12 @@ public class InspectStatsService {
      * <p>「活跃巡检项数」按月去重数累加后再以巡检项总数封顶 —— 月度去重数之和是季度
      * 去重数的上界，封顶后即得该季度有更新的巡检项数。</p>
      */
-    private List<InspectStatsOverviewResponse.QuarterPoint> buildQuarters(long totalItems) {
+    private List<InspectStatsOverviewResponse.QuarterPoint> buildQuarters(long totalItems, String productType) {
         LocalDate today = LocalDate.now();
         List<Map<String, Object>> rows = itemMapper.monthlyUpdates(
                 today.minusDays(QUARTER_LOOKBACK_DAYS - 1L).atStartOfDay().format(TS_FMT),
-                today.plusDays(1).atStartOfDay().format(TS_FMT));
+                today.plusDays(1).atStartOfDay().format(TS_FMT),
+                productType);
 
         Map<String, long[]> folded = new LinkedHashMap<>();
         for (Map<String, Object> row : rows) {

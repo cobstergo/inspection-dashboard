@@ -2,7 +2,9 @@ package com.inspectstats.common;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.regex.Pattern;
 
 /**
@@ -81,5 +83,43 @@ public final class DateRanges {
      */
     public static String format(LocalDate date) {
         return date.format(DateTimeFormatter.ISO_LOCAL_DATE);
+    }
+
+    /**
+     * 把时间格式化为 {@code yyyy-MM-dd HH:mm:ss}。
+     *
+     * <p>该格式同时适配两种存储：SQLite 直接存为 TEXT（字符串比较即时间比较），
+     * PostgreSQL 由驱动隐式转换为 TIMESTAMP。</p>
+     *
+     * @param dateTime 待格式化的时间
+     * @return 形如 2026-09-20 18:30:00 的字符串
+     */
+    public static String formatTimestamp(LocalDateTime dateTime) {
+        return dateTime.format(TS_FMT);
+    }
+
+    /**
+     * 解析上报报文中的 ISO-8601 时间字符串。
+     *
+     * <p>依次尝试「带时区偏移」与「本地日期时间」两种形式（端上两种都可能上报），
+     * 都解析失败或入参为空时退化为当前时间 —— 调用方据此可以无条件拿到一个可用值。</p>
+     *
+     * @param isoStr ISO-8601 时间字符串，可为 null
+     * @return 解析结果；无法解析时为当前时间
+     */
+    public static LocalDateTime parseIso8601(String isoStr) {
+        if (isoStr == null || isoStr.isBlank()) {
+            return LocalDateTime.now();
+        }
+        try {
+            return OffsetDateTime.parse(isoStr, DateTimeFormatter.ISO_OFFSET_DATE_TIME).toLocalDateTime();
+        } catch (DateTimeParseException ignored) {
+            // 没有偏移量，按本地时间再试一次
+        }
+        try {
+            return LocalDateTime.parse(isoStr, DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+        } catch (DateTimeParseException ignored) {
+            return LocalDateTime.now();
+        }
     }
 }

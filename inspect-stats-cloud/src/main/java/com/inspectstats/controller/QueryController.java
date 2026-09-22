@@ -42,7 +42,7 @@ public class QueryController {
      * <pre>
      * POST /api/v1/query/execute
      * {
-     *   "sql": "SELECT user_id, COUNT(*) AS cnt FROM inspect_generation_records GROUP BY user_id ORDER BY cnt DESC",
+     *   "sql": "SELECT emp_no, COUNT(*) AS cnt FROM insp_submit_record GROUP BY emp_no ORDER BY cnt DESC",
      *   "max_rows": 20
      * }
      * </pre>

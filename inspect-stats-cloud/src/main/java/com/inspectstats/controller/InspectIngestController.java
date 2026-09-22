@@ -8,7 +8,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,28 +18,21 @@ import java.util.Map;
 /**
  * 巡检结果上报入库接口。
  *
- * <p>REST 路径与入参对象与 {@code InspectReportController} 完全一致，端上上报程序无需改造：</p>
+ * <p>REST 路径与入参对象保持稳定，端上上报程序无需改造：</p>
  * <ul>
  *   <li>{@code POST /api/v1/inspect/report} —— 单条上报</li>
  *   <li>{@code POST /api/v1/inspect/report/batch} —— 批量上报</li>
  * </ul>
  *
- * <p>区别在于入库目标：本实现把数据写入运营看板的业务模型
+ * <p>入库目标是运营看板的业务模型
  * （{@code employee} / {@code insp_item} / {@code insp_item_version} / {@code insp_submit_record}），
- * 而不是 V1 的流水表 {@code inspect_generation_records}，使看板能直接展示真实上报数据。
- * 原 {@code InspectReportController} 已停用但保留文件，便于回退。</p>
+ * 使看板能直接展示真实上报数据。</p>
  *
- * <p>响应结构同样保持兼容：单条返回 {@code track_id / recorded_at / is_duplicate}，
+ * <p>响应结构：单条返回 {@code track_id / recorded_at / is_duplicate}，
  * 批量返回 {@code total / success / failed / failures}。</p>
- *
- * <p>与 {@code InspectReportController} 共用同一组路径，两者由配置开关
- * {@code inspect.report.legacy-controller-enabled} 二选一：默认走本类；
- * 置为 {@code true} 则回退到 V1 实现。</p>
  */
 @RestController
 @RequestMapping("/api/v1/inspect")
-@ConditionalOnProperty(name = "inspect.report.legacy-controller-enabled",
-        havingValue = "false", matchIfMissing = true)
 public class InspectIngestController {
 
     private static final Logger log = LoggerFactory.getLogger(InspectIngestController.class);

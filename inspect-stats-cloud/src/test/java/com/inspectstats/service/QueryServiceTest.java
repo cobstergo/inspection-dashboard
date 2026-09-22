@@ -26,7 +26,7 @@ class QueryServiceTest {
     @DisplayName("合法 SELECT — 通过")
     void shouldAcceptValidSelect() {
         assertDoesNotThrow(() ->
-                service.validate("SELECT * FROM inspect_generation_records"));
+                service.validate("SELECT * FROM insp_submit_record"));
     }
 
     @Test
@@ -40,28 +40,28 @@ class QueryServiceTest {
     @DisplayName("合法 SELECT 含 WHERE/JOIN/GROUP BY")
     void shouldAcceptComplexSelect() {
         assertDoesNotThrow(() ->
-                service.validate("SELECT user_id, COUNT(*) AS cnt FROM inspect_generation_records WHERE generated_at > '2026-01-01' GROUP BY user_id ORDER BY cnt DESC"));
+                service.validate("SELECT emp_no, COUNT(*) AS cnt FROM insp_submit_record WHERE submit_time > '2026-01-01' GROUP BY emp_no ORDER BY cnt DESC"));
     }
 
     @Test
     @DisplayName("合法 SELECT 含字符串字面量")
     void shouldAcceptStringLiterals() {
         assertDoesNotThrow(() ->
-                service.validate("SELECT * FROM users WHERE user_name = '张三' AND team = 'DBA团队'"));
+                service.validate("SELECT * FROM employee WHERE emp_name = '张三' AND status = '在职'"));
     }
 
     @Test
     @DisplayName("拒绝 INSERT")
     void shouldRejectInsert() {
         assertThrows(IllegalArgumentException.class, () ->
-                service.validate("INSERT INTO users VALUES (1, 'test')"));
+                service.validate("INSERT INTO employee VALUES (1, 'test')"));
     }
 
     @Test
     @DisplayName("拒绝 UPDATE")
     void shouldRejectUpdate() {
         assertThrows(IllegalArgumentException.class, () ->
-                service.validate("UPDATE users SET user_name = 'hack' WHERE id = 1"));
+                service.validate("UPDATE employee SET emp_name = 'hack' WHERE emp_no = '1'"));
     }
 
     @Test

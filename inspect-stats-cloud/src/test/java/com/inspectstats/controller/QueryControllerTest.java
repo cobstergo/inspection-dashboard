@@ -50,7 +50,7 @@ class QueryControllerTest {
                         .rows(rows).rowCount(2).executionTimeMs(15L).build());
 
         QueryRequest req = new QueryRequest();
-        req.setSql("SELECT user_id, COUNT(*) AS cnt FROM inspect_generation_records GROUP BY user_id ORDER BY cnt DESC");
+        req.setSql("SELECT emp_no, COUNT(*) AS cnt FROM insp_submit_record GROUP BY emp_no ORDER BY cnt DESC");
         req.setMaxRows(20);
 
         mockMvc.perform(post("/api/v1/query/execute")

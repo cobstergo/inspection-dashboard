@@ -123,12 +123,13 @@ CREATE INDEX idx_item_version_code ON insp_item (version_code);
 
 
 -- ============================================================================
--- 4. insp_submit_record —— 提交记录
+-- 4. insp_submit_record —— 提交记录（上报接口的唯一入库目标）
 -- ============================================================================
 CREATE TABLE insp_submit_record (
     submit_id    BIGINT GENERATED ALWAYS AS IDENTITY,
     item_id      VARCHAR(32) NOT NULL,
     emp_no       VARCHAR(32) NOT NULL,
+    omrp_link    VARCHAR(512),
     version_code VARCHAR(64),
     submit_type  VARCHAR(16),
     submit_time  TIMESTAMP   NOT NULL,
@@ -140,10 +141,11 @@ COMMENT ON TABLE  insp_submit_record IS '巡检项提交记录表';
 COMMENT ON COLUMN insp_submit_record.submit_id IS '自增主键';
 COMMENT ON COLUMN insp_submit_record.item_id IS '巡检项ID，关联 insp_item.item_id';
 COMMENT ON COLUMN insp_submit_record.emp_no IS '提交人工号，关联 employee.emp_no';
+COMMENT ON COLUMN insp_submit_record.omrp_link IS 'OMRP 链接，上报报文携带';
 COMMENT ON COLUMN insp_submit_record.version_code IS '提交时对应版本';
-COMMENT ON COLUMN insp_submit_record.submit_type IS '提交类型：新增 / 更新';
+COMMENT ON COLUMN insp_submit_record.submit_type IS '提交类型：该巡检项的首次提交记「新增」，之后记「更新」';
 COMMENT ON COLUMN insp_submit_record.submit_time IS '提交时间；「每日更新」「季度统计」「最新更新的巡检项」均按本列聚合';
-COMMENT ON COLUMN insp_submit_record.remark IS '备注';
+COMMENT ON COLUMN insp_submit_record.remark IS '备注，写入 X-Request-ID 用于幂等判重';
 
 -- (item_id, submit_time) 复合索引用于「取每个巡检项的最新一条提交」这一高频查询
 CREATE INDEX idx_submit_item_time ON insp_submit_record (item_id, submit_time);
@@ -157,7 +159,7 @@ CREATE INDEX idx_submit_time      ON insp_submit_record (submit_time);
 CREATE TABLE op_report (
     report_id           BIGINT GENERATED ALWAYS AS IDENTITY,
     stat_period         VARCHAR(16) NOT NULL,
-    target_user_count   INTEGER     NOT NULL,
+    target_user_count   INTEGER,
     covered_user_count  INTEGER     NOT NULL,
     coverage_rate       NUMERIC(6,2),
     week_active_count   INTEGER,
@@ -172,7 +174,7 @@ CREATE TABLE op_report (
 COMMENT ON TABLE  op_report IS '运营对比分析报告表（每期一行）';
 COMMENT ON COLUMN op_report.report_id IS '自增主键';
 COMMENT ON COLUMN op_report.stat_period IS '统计期间，形如 2026-Q3；唯一，用于取本期与上期做环比';
-COMMENT ON COLUMN op_report.target_user_count IS '目标人数';
+COMMENT ON COLUMN op_report.target_user_count IS '目标人数；无法从提交记录推出，自动统计时写 NULL';
 COMMENT ON COLUMN op_report.covered_user_count IS '覆盖人数';
 COMMENT ON COLUMN op_report.coverage_rate IS '覆盖率（%）= 覆盖人数 / 目标人数';
 COMMENT ON COLUMN op_report.week_active_count IS '周活跃（人）：最近 7 天去重活跃人数';

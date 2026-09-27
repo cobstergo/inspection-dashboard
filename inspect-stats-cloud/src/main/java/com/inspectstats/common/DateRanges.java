@@ -99,6 +99,40 @@ public final class DateRanges {
     }
 
     /**
+     * 把日期折算成季度标签，形如 {@code 2026-Q3}。
+     *
+     * <p>与看板「季度巡检项统计」的口径一致；季度无法用一条通用 SQL 表达
+     * （SQLite 用 strftime、PostgreSQL 用 to_char），因此统一在 Java 侧完成。</p>
+     *
+     * @param date 日期
+     * @return 形如 2026-Q3 的标签
+     */
+    public static String quarterLabel(LocalDate date) {
+        return date.getYear() + "-Q" + ((date.getMonthValue() - 1) / 3 + 1);
+    }
+
+    /**
+     * 某个季度的起始日（含）。
+     *
+     * @param date 该季度内的任意日期
+     * @return 季度首日
+     */
+    public static LocalDate quarterStart(LocalDate date) {
+        int firstMonth = ((date.getMonthValue() - 1) / 3) * 3 + 1;
+        return LocalDate.of(date.getYear(), firstMonth, 1);
+    }
+
+    /**
+     * 某个季度的结束边界（不含），即下一季度首日。
+     *
+     * @param date 该季度内的任意日期
+     * @return 季度末日的次日
+     */
+    public static LocalDate quarterEndExclusive(LocalDate date) {
+        return quarterStart(date).plusMonths(3);
+    }
+
+    /**
      * 解析上报报文中的 ISO-8601 时间字符串。
      *
      * <p>依次尝试「带时区偏移」与「本地日期时间」两种形式（端上两种都可能上报），

@@ -119,15 +119,20 @@ public interface InspectItemMapper {
      * <p>「模块」就是 {@code department} 树的**叶子节点**，因此这里直接 JOIN 部门表取名称
      * —— 不再有独立的模块表。{@code insp_item.module_code} 存的是叶子部门的 {@code dept_id}。</p>
      *
+     * <p><b>名称回退</b>：部门表尚未同步（{@code EmployeeInfoService} 未接入）时
+     * {@code dept_name} 取不到，此时回退显示 {@code module_code} 原值 ——
+     * 比把全部巡检项堆进「未分类」更有信息量，也能一眼看出「模块已指派、但部门表是空的」。
+     * 只有 {@code module_code} 本身为空才归入「未分类」。</p>
+     *
      * @param productType 产品类型筛选；为 null 表示全部
      * @return 每行 name / cnt
      */
     @Select("<script>" +
-            "SELECT COALESCE(d.dept_name, '未分类') AS name, COUNT(*) AS cnt " +
+            "SELECT COALESCE(d.dept_name, i.module_code, '未分类') AS name, COUNT(*) AS cnt " +
             "FROM insp_item i " +
             "LEFT JOIN department d ON d.dept_id = i.module_code " +
             "<where><if test='productType != null'>i.product_type = #{productType}</if></where>" +
-            "GROUP BY COALESCE(d.dept_name, '未分类') " +
+            "GROUP BY COALESCE(d.dept_name, i.module_code, '未分类') " +
             "ORDER BY cnt DESC" +
             "</script>")
     List<Map<String, Object>> statsByModule(@Param("productType") String productType);
@@ -212,7 +217,8 @@ public interface InspectItemMapper {
      * @return detail rows keyed by column alias
      */
     @Select("<script>" +
-            "SELECT i.item_id, i.module_code, md.dept_name AS module_name, i.item_name_cn, i.item_name_en, " +
+            "SELECT i.item_id, i.module_code, COALESCE(md.dept_name, i.module_code) AS module_name, " +
+            "i.item_name_cn, i.item_name_en, " +
             "i.check_category, i.item_category, " +
             "COALESCE(i.version_range, i.version_code) AS version_range, " +
             "i.product_model, i.product_type, " +
@@ -238,6 +244,7 @@ public interface InspectItemMapper {
             "OR LOWER(COALESCE(i.check_category, '')) LIKE #{keyword} " +
             "OR LOWER(COALESCE(i.item_category, '')) LIKE #{keyword} " +
             "OR LOWER(COALESCE(md.dept_name, '')) LIKE #{keyword} " +
+            "OR LOWER(COALESCE(i.module_code, '')) LIKE #{keyword} " +
             "OR LOWER(COALESCE(e.emp_name, '')) LIKE #{keyword} " +
             "OR LOWER(COALESCE(e.emp_no, '')) LIKE #{keyword} " +
             ")</if>" +

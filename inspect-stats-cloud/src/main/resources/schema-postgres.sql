@@ -74,11 +74,14 @@ CREATE INDEX IF NOT EXISTS idx_item_version_code ON insp_item (version_code);
 
 -- ============================================================
 -- 6.2.4 提交记录表
+-- 上报接口的**唯一**入库目标；员工资料与巡检项资料分别由
+-- EmployeeSyncService（按工号补全）与巡检项主数据刷新任务维护
 -- ============================================================
 CREATE TABLE IF NOT EXISTS insp_submit_record (
     submit_id    BIGSERIAL PRIMARY KEY,
     item_id      VARCHAR(32) NOT NULL,
     emp_no       VARCHAR(32) NOT NULL,
+    omrp_link    VARCHAR(512),
     version_code VARCHAR(64),
     submit_type  VARCHAR(16),
     submit_time  TIMESTAMP   NOT NULL,
@@ -91,11 +94,13 @@ CREATE INDEX IF NOT EXISTS idx_submit_time      ON insp_submit_record (submit_ti
 
 -- ============================================================
 -- 6.2.5 运营对比分析报告表
+-- 由 OpsReportService 按提交记录自动统计写入；
+-- target_user_count / cumulative_feedback / closure_rate 无法从提交记录推出，留空
 -- ============================================================
 CREATE TABLE IF NOT EXISTS op_report (
     report_id           BIGSERIAL PRIMARY KEY,
     stat_period         VARCHAR(16) NOT NULL UNIQUE,
-    target_user_count   INTEGER     NOT NULL,
+    target_user_count   INTEGER,
     covered_user_count  INTEGER     NOT NULL,
     coverage_rate       NUMERIC(6,2),
     week_active_count   INTEGER,

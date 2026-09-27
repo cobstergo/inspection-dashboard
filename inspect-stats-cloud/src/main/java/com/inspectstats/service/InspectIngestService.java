@@ -18,17 +18,18 @@ import java.util.Map;
 /**
  * 上报数据入库服务。
  *
- * <p>把端上上报的巡检结果按 {@code docs/巡检统计数据库设计.md} 的模型落库，
- * 使运营看板能展示真实上报数据：</p>
+ * <p>把端上上报的巡检结果按 {@code docs/巡检统计数据库设计.md} 的模型落库：</p>
  * <ol>
- *   <li>{@code employee} —— 确保提交人存在（报文只有 user_id，故以 user_id 占位姓名）</li>
- *   <li>{@code insp_item} —— UPSERT 巡检项主记录；首次出现记为「新增」，否则「更新」，
- *       并把本次模板版本写入 {@code version_code}</li>
- *   <li>{@code insp_submit_record} —— 追加一条提交记录，供「最新更新」「每日更新」「季度统计」聚合</li>
+ *   <li><b>{@code insp_submit_record}</b> —— 追加一条提交记录，供「最新更新」「每日更新」
+ *       「季度统计」「提交人排行」「运营对比分析」聚合。这是本服务**唯一**写入的表。</li>
+ *   <li><b>员工资料</b> —— 交给 {@link EmployeeSyncService#syncByEmpNo(String)} 按工号补全
+ *       （预留的数据源未接入时是空操作）</li>
+ *   <li><b>巡检项资料</b> —— 不在本服务职责内：由内置主数据 {@code inspect-item-master.sql}
+ *       与 {@link InspectItemMasterService} 的每日刷新任务维护</li>
  * </ol>
  *
- * <p>报文未携带的字段（模块、产品类型、产品型号、现网耗时、是否推送）留空，
- * 看板侧会归入「未分类」。</p>
+ * <p>因此上报只需「工号 + 巡检项ID + OMRP 链接」这几项关键信息即可完成入库；
+ * 报文里其余字段（目标、分类、代码行数等）当前不落库，需要时从巡检项主数据取。</p>
  */
 @Service
 public class InspectIngestService {
@@ -45,13 +46,20 @@ public class InspectIngestService {
     private static final int TRACK_MAX_LEN = 64;
 
     private final InspectIngestMapper ingestMapper;
+    private final EmployeeSyncService employeeSyncService;
 
-    public InspectIngestService(InspectIngestMapper ingestMapper) {
+    public InspectIngestService(InspectIngestMapper ingestMapper,
+                                EmployeeSyncService employeeSyncService) {
         this.ingestMapper = ingestMapper;
+        this.employeeSyncService = employeeSyncService;
     }
 
     /**
      * 受理单条上报并入库。
+     *
+     * <p><b>只写 {@code insp_submit_record} 一张表。</b> 员工资料由
+     * {@link EmployeeSyncService} 按工号补全，巡检项资料由内置主数据 + 每日刷新任务维护 ——
+     * 上报不负责建员工、也不负责建巡检项。</p>
      *
      * <p>幂等：同一 {@code requestId} 重复上报时不再写入，直接返回首次的标识并置
      * {@code isDuplicate=true}。判重依据是 {@code insp_submit_record.remark}。</p>
@@ -74,24 +82,27 @@ public class InspectIngestService {
 
         String itemId = item.getInspectId();
         String empNo = reporter.getUserId();
+        String omrpLink = item.getOmrpAddress();
         String now = DateRanges.formatTimestamp(LocalDateTime.now());
         String submitTime = DateRanges.formatTimestamp(DateRanges.parseIso8601(generation.getGeneratedAt()));
         String versionCode = firstNonBlank(generation.getTemplateVersion(), UNKNOWN_VERSION);
-        String itemNameCn = firstNonBlank(item.getTargetFriendlyName(), item.getTarget());
-        int codeLines = generation.getCodeLines() == null ? 0 : generation.getCodeLines();
 
-        // 必须在 UPSERT 之前判断，UPSERT 之后无法区分本次是否为首次出现
-        boolean existed = ingestMapper.countItem(itemId) > 0;
-        String submitType = existed ? "更新" : "新增";
+        // 口径：该巡检项的「首次提交」记为新增。巡检项主数据是内置的，
+        // 因此不能再按「巡检项是否存在」判断。
+        String submitType = ingestMapper.countSubmitByItem(itemId) > 0 ? "更新" : "新增";
 
-        ingestMapper.upsertEmployee(empNo, empNo, now);
-        ingestMapper.upsertItem(itemId, itemNameCn, item.getCategory(),
-                versionCode, item.getOmrpAddress(), codeLines, now);
-        ingestMapper.insertSubmitRecord(itemId, empNo, versionCode,
+        ingestMapper.insertSubmitRecord(itemId, empNo, omrpLink, versionCode,
                 submitType, submitTime, requestId);
 
-        log.info("Report ingested: client={}, requestId={}, itemId={}, empNo={}, type={}, lines={}",
-                clientId, requestId, itemId, empNo, submitType, codeLines);
+        // 按工号补全员工资料：数据源未接入时是空操作，且任何异常都不应让上报失败
+        try {
+            employeeSyncService.syncByEmpNo(empNo);
+        } catch (Exception e) {
+            log.warn("补全员工资料失败，上报仍视为成功：empNo={}", empNo, e);
+        }
+
+        log.info("Report ingested: client={}, requestId={}, itemId={}, empNo={}, omrp={}, type={}",
+                clientId, requestId, itemId, empNo, omrpLink, submitType);
 
         return new IngestResult(trackIdOf(requestId), now, false);
     }

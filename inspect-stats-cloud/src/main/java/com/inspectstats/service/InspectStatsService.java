@@ -296,21 +296,33 @@ public class InspectStatsService {
         return quarters;
     }
 
+    /**
+     * 组装一项期间对比指标。
+     *
+     * <p><b>NULL 会一路传下去，不会被折算成 0</b>：{@code op_report} 里那几个从提交记录
+     * 推不出来的指标（目标人数、覆盖率、累计反馈、闭环率）库里就是 NULL —— 0 表示「确实是 0」，
+     * null 表示「未知」，两者不能混为一谈。因此任一期为 null 时，变化量与环比也一并置 null。</p>
+     */
     private OpsComparisonResponse.Metric metric(String key, String name,
                                                 Map<String, Object> cur, Map<String, Object> prev,
                                                 String unit, String note) {
-        double current = mapDouble(cur, key);
-        double previous = prev == null ? 0.0 : mapDouble(prev, key);
-        double change = current - previous;
-        double changePct = previous != 0.0 ? round1(change / previous * 100.0) : 0.0;
+        Double current = mapNullableDouble(cur, key);
+        Double previous = mapNullableDouble(prev, key);
+
+        Double change = (current != null && previous != null) ? round1(current - previous) : null;
+        Double changePct = (change != null && previous != 0.0)
+                ? round1(change / previous * 100.0)
+                : null;
+        Boolean isUp = change == null ? null : change >= 0;
+
         return OpsComparisonResponse.Metric.builder()
                 .key(key)
                 .name(name)
-                .current(round1(current))
-                .previous(round1(previous))
-                .change(round1(change))
+                .current(current == null ? null : round1(current))
+                .previous(previous == null ? null : round1(previous))
+                .change(change)
                 .changePct(changePct)
-                .isUp(change >= 0)
+                .isUp(isUp)
                 .unit(unit)
                 .note(note)
                 .build();
@@ -347,6 +359,18 @@ public class InspectStatsService {
         }
         Object v = row.get(key);
         return v instanceof Number number ? number.doubleValue() : 0.0;
+    }
+
+    /**
+     * 与 {@link #mapDouble} 的区别：列值为 NULL 时返回 null 而不是 0，
+     * 用于「未知」与「真的是 0」需要区分的场景（见 {@code opsComparison}）。
+     */
+    static Double mapNullableDouble(Map<String, Object> row, String key) {
+        if (row == null) {
+            return null;
+        }
+        Object v = row.get(key);
+        return v instanceof Number number ? number.doubleValue() : null;
     }
 
     static String mapStr(Map<String, Object> row, String key) {

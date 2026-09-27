@@ -49,11 +49,16 @@ export interface InspectOverview {
 export interface OpsMetric {
   key: string;
   name: string;
-  current: number;
-  previous: number;
-  change: number;
-  change_pct: number;
-  is_up: boolean;
+  /** 本期值；未知为 null（如目标人数、闭环率 —— 无法从提交记录推出，库里就是 NULL） */
+  current: number | null;
+  /** 上期值；无上期或未知为 null */
+  previous: number | null;
+  /** 变化量；任一期未知为 null */
+  change: number | null;
+  /** 环比（%）；上期未知或为 0 时为 null */
+  change_pct: number | null;
+  /** 是否上升；变化量未知时为 null */
+  is_up: boolean | null;
   unit: string;
   note: string;
 }

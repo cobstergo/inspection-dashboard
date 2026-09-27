@@ -1,7 +1,6 @@
 package com.inspectstats.service;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Optional;
 
 import org.slf4j.Logger;
@@ -88,7 +87,7 @@ public class OpsReportService {
      */
     @Transactional
     public OpsReportResult computeCurrentPeriod() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = DateRanges.todayUtc();
         String statPeriod = DateRanges.quarterLabel(today);
 
         // 当期：本季度 [季度首日, 下季度首日)
@@ -121,7 +120,7 @@ public class OpsReportService {
                 weekActive,
                 usageFreq.orElse(null),
                 coverageRate.orElse(null),
-                DateRanges.formatTimestamp(LocalDateTime.now()));
+                DateRanges.nowTimestamp());
 
         log.info(
                 "Ops report computed: period={}, coveredUsers={}, weekActive={}, usageFreq={}, "

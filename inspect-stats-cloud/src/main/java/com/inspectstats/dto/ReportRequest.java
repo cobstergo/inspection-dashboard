@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -70,6 +71,7 @@ public class ReportRequest {
          * <p>目前是上报人的唯一标识；姓名、团队、部门未纳入报文，落库时相应列为 null 或占位值。</p>
          */
         @NotBlank(message = "user_id must not be blank")
+        @Size(max = 32, message = "user_id must not exceed 32 characters")
         @JsonProperty("user_id")
         private String userId;
     }
@@ -85,18 +87,22 @@ public class ReportRequest {
     public static class InspectItemInfo {
         /** 巡检项 ID，必填；同一巡检项多次上报会产生多条记录 */
         @NotBlank(message = "inspect_id must not be blank")
+        @Size(max = 32, message = "inspect_id must not exceed 32 characters")
         @JsonProperty("inspect_id")
         private String inspectId;
 
         /** 巡检类型编码，必填；取值应对应 inspect_types 字典表中的 type_code */
         @NotBlank(message = "type must not be blank")
+        @Size(max = 64, message = "type must not exceed 64 characters")
         private String type;
 
         /** 巡检目标，必填；通常是主机名或 IP */
         @NotBlank(message = "target must not be blank")
+        @Size(max = 255, message = "target must not exceed 255 characters")
         private String target;
 
         /** 巡检目标的可读名称，可选，仅用于展示 */
+        @Size(max = 255, message = "target_friendly_name must not exceed 255 characters")
         @JsonProperty("target_friendly_name")
         private String targetFriendlyName;
 
@@ -106,11 +112,13 @@ public class ReportRequest {
 
         /** OMRP 实例地址，必填；按原值存储、不做归一化，实例维度统计以其分组 */
         @NotBlank(message = "omrp_address must not be blank")
+        @Size(max = 512, message = "omrp_address must not exceed 512 characters")
         @JsonProperty("omrp_address")
         private String omrpAddress;
 
         /** 责任田 / 责任人标识，必填 */
         @NotBlank(message = "responsibility_area must not be blank")
+        @Size(max = 128, message = "responsibility_area must not exceed 128 characters")
         @JsonProperty("responsibility_area")
         private String responsibilityArea;
 
@@ -128,10 +136,12 @@ public class ReportRequest {
     @Data
     public static class GenerationInfo {
         /** 使用的巡检模板名称，可选 */
+        @Size(max = 128, message = "template_name must not exceed 128 characters")
         @JsonProperty("template_name")
         private String templateName;
 
         /** 模板版本号，可选 */
+        @Size(max = 64, message = "template_version must not exceed 64 characters")
         @JsonProperty("template_version")
         private String templateVersion;
 
@@ -152,10 +162,12 @@ public class ReportRequest {
         private String generatedAt;
 
         /** 采集源 IP，可选 */
+        @Size(max = 64, message = "source_ip must not exceed 64 characters")
         @JsonProperty("source_ip")
         private String sourceIp;
 
         /** 采集主机名，可选 */
+        @Size(max = 255, message = "hostname must not exceed 255 characters")
         private String hostname;
 
         /**

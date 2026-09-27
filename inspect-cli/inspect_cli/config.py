@@ -24,13 +24,18 @@ class Config:
 
     # 上报配置
     report_enabled: bool = True
-    report_timeout: int = 10  # 上报超时（秒）
+    report_timeout: int = 10  # 上报读超时（秒）
     report_retry: int = 3  # 失败重试次数
+    connect_timeout: int = 5  # 建连超时（秒）；与读超时分开，避免弱网下长时间占住进程
+    retry_backoff_factor: float = 0.5  # 退避基数：0.5 → 0.5s / 1s / 2s …
+    retry_backoff_jitter: float = 0.3  # 退避抖动（0~1）：避免同批设备同时重连造成惊群
 
     # 离线模式
     offline_enabled: bool = True
     offline_queue_dir: str = str(PENDING_DIR)
     offline_batch_size: int = 50  # 批量补传每批条数
+    offline_max_entries: int = 500  # 队列条数上限；超出按最旧优先淘汰
+    offline_max_bytes: int = 32 * 1024 * 1024  # 队列占用上限（32 MB），防止写满现场磁盘
 
     # 用户信息（从操作系统获取或手动配置）
     user_id: str = ""

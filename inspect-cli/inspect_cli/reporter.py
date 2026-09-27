@@ -30,19 +30,45 @@ class Reporter:
     """
 
     def __init__(self, config: Config):
+        """初始化上报客户端。
+
+        Args:
+            config: 地端配置，提供上报地址、超时、重试与离线队列参数。
+        """
         self.config = config
         self.offline_queue = OfflineQueue(config) if config.offline_enabled else None
 
-        # 创建带重试的 session
+        # 创建带重试的 session。
+        # 三点是刻意配的：
+        #   1. allowed_methods 必须显式包含 POST —— urllib3 默认只重试幂等方法，
+        #      不配的话「上报失败自动重试」其实一次都不会发生；
+        #      服务端按 X-Request-ID 幂等，重试是安全的。
+        #   2. backoff_jitter 打散重试时刻：现场往往是几十上百台设备同时断网恢复，
+        #      没有抖动会在同一秒一起敲服务端。
+        #   3. respect_retry_after_header 让服务端（429/503）说了算。
         self.session = requests.Session()
         retry = Retry(
             total=config.report_retry,
-            backoff_factor=0.5,
+            backoff_factor=config.retry_backoff_factor,
+            backoff_jitter=config.retry_backoff_jitter,
             status_forcelist=[429, 500, 502, 503, 504],
+            allowed_methods=frozenset({"POST"}),
+            respect_retry_after_header=True,
         )
         adapter = HTTPAdapter(max_retries=retry)
         self.session.mount("http://", adapter)
         self.session.mount("https://", adapter)
+
+    def _timeout(self) -> tuple[int, int]:
+        """请求超时（建连, 读取）。
+
+        分开配置的意义：弱网下建连可能很慢，但一旦连上返回很快；
+        用单一超时要么误杀慢建连、要么让进程卡在坏链路上。
+
+        Returns:
+            ``(connect_timeout, read_timeout)`` 秒数元组。
+        """
+        return (self.config.connect_timeout, self.config.report_timeout)
 
     def report(self, payload: ReportPayload) -> ReportResponse:
         """上报单条巡检生成记录。"""
@@ -62,7 +88,7 @@ class Reporter:
                 self.config.report_url,
                 json=body,
                 headers=headers,
-                timeout=self.config.report_timeout,
+                timeout=self._timeout(),
             )
             if resp.status_code == 200:
                 result = ReportResponse(**resp.json())
@@ -149,7 +175,7 @@ class Reporter:
                 self.config.batch_report_url,
                 json=batch_req.model_dump(by_alias=True),
                 headers=headers,
-                timeout=self.config.report_timeout * 2,
+                timeout=(self.config.connect_timeout, self.config.report_timeout * 2),
             )
             if resp.status_code == 200:
                 result = BatchReportResponse(**resp.json())

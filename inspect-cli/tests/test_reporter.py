@@ -92,6 +92,52 @@ class TestOfflineQueue:
         assert queue.count_pending() == 0
 
 
+class TestOfflineQueueLimits:
+    """队列上限：现场长期离线时不能让缓存把设备磁盘写满。"""
+
+    @staticmethod
+    def _payload(inspect_id: str) -> ReportPayload:
+        return ReportPayload(
+            reporter=ReporterInfo(user_id="test.user", department="平台研发部", pdu="PDU-基础平台"),
+            inspectItem=InspectItemInfo(
+                inspect_id=inspect_id,
+                type="disk_usage",
+                target="web-server-01",
+                category="infrastructure",
+                omrp_address="http://10.0.1.50:8080",
+                responsibility_area="test.user",
+            ),
+            generation=GenerationInfo(cli_version="2.0.1", code_lines=1),
+        )
+
+    def test_drops_oldest_when_entry_limit_exceeded(self, config, tmp_path):
+        config.offline_queue_dir = str(tmp_path / "pending")
+        config.offline_max_entries = 3
+        queue = OfflineQueue(config)
+
+        saved = [queue.save(self._payload(f"insp-20260927-{i:03d}")) for i in range(5)]
+
+        pending = queue.list_pending()
+        assert len(pending) == 3
+        assert saved[0].name not in [p.name for p in pending], "最旧的记录应被淘汰"
+        assert saved[4].name in [p.name for p in pending], "最新的记录必须保留"
+
+    def test_drops_oldest_when_byte_limit_exceeded(self, config, tmp_path):
+        config.offline_queue_dir = str(tmp_path / "pending")
+        # 单条记录约 500+ 字节，把上限压到 1.5 KB，必然触发按占用淘汰
+        config.offline_max_entries = 1000
+        config.offline_max_bytes = 1536
+        queue = OfflineQueue(config)
+
+        for i in range(6):
+            queue.save(self._payload(f"insp-20260927-{i:03d}"))
+
+        pending = queue.list_pending()
+        assert 0 < len(pending) < 6, "超占用上限时必须淘汰"
+        total = sum(p.stat().st_size for p in pending)
+        assert total <= config.offline_max_bytes
+
+
 class TestReporter:
     @patch("inspect_cli.reporter.requests.Session.post")
     def test_report_success(self, mock_post, config, sample_payload):

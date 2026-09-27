@@ -3,6 +3,7 @@ package com.inspectstats.common;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
@@ -11,22 +12,64 @@ import java.util.regex.Pattern;
 /**
  * Date range helpers for the inspection-item dashboard.
  *
- * <p>Query bounds are produced as {@code yyyy-MM-dd HH:mm:ss} strings on purpose:
- * SQLite stores timestamps as TEXT (lexicographic comparison works) while
- * PostgreSQL implicitly casts the literal to TIMESTAMP — so one parameter format
- * serves both databases.</p>
+ * <h3>时间契约：库里存的一律是 UTC</h3>
+ * <p>地端巡检脚本可能跑在任何时区的机器上（现场设备、海外机房），如果各写各的本地时间，
+ * 「最近 7 天活跃」「季度统计」这类按时间过滤的口径就会静默错位若干小时。因此：</p>
+ * <ul>
+ *   <li><b>落库值统一是 UTC</b>，格式 {@code yyyy-MM-dd HH:mm:ss}（无时区后缀，按约定解释为 UTC）；</li>
+ *   <li>服务端自己产生的时间一律走 {@link #nowUtc()} / {@link #nowTimestamp()}，
+ *       <b>不要用</b> {@code LocalDateTime.now()}（那是机器本地时间）；</li>
+ *   <li>服务端自己的「今天」一律走 {@link #todayUtc()}，不要用 {@code LocalDate.now()}；</li>
+ *   <li>上报报文里的 ISO-8601 时间<b>带偏移量</b>，{@link #parseIso8601(String)}
+ *       会换算到 UTC 再落库，所以 {@code +08:00} 的 18:00 存进去是 10:00。</li>
+ * </ul>
+ * <p>前端展示时再把 UTC 换算成本地时间（见 {@code inspect-dashboard/src/utils/datetime.ts}）。</p>
  *
- * <p>Ranges are right-open: {@code [start, end)}.</p>
+ * <h3>为什么用字符串</h3>
+ * <p>查询边界刻意用 {@code yyyy-MM-dd HH:mm:ss} 字符串：SQLite 把时间存成 TEXT
+ * （字典序比较即时间序），PostgreSQL 会把字面量隐式转成 TIMESTAMP —— 一套参数格式同时服务两种库。</p>
+ *
+ * <p>区间一律右开：{@code [start, end)}。</p>
  *
  * <p>所有入参日期都可能缺省，因此一律用 {@link Optional} 表达「没传」：
  * 缺省就走默认区间，而不是在方法里散写 {@code == null || isBlank()} 判断。</p>
  */
 public final class DateRanges {
 
+    /** 全局时区约定：UTC。改这里等于改数据契约，必须同步迁移历史数据与前端展示。 */
+    private static final ZoneOffset ZONE = ZoneOffset.UTC;
+
     private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final Pattern DATE_PATTERN = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
 
     private DateRanges() {}
+
+    /**
+     * 当前 UTC 时间。
+     *
+     * @return 不含时区后缀的 UTC 墙上时间；用 {@link #formatTimestamp(LocalDateTime)} 落库
+     */
+    public static LocalDateTime nowUtc() {
+        return LocalDateTime.now(ZONE);
+    }
+
+    /**
+     * 当前 UTC 时间戳，可直接落库。
+     *
+     * @return 形如 {@code 2026-09-27 10:05:00} 的 UTC 字符串
+     */
+    public static String nowTimestamp() {
+        return formatTimestamp(nowUtc());
+    }
+
+    /**
+     * 当前的 UTC 日期（服务端「今天」）。
+     *
+     * @return UTC 时区下的今天
+     */
+    public static LocalDate todayUtc() {
+        return LocalDate.now(ZONE);
+    }
 
     /**
      * Validates a {@code yyyy-MM-dd} date string.
@@ -60,7 +103,7 @@ public final class DateRanges {
      *         caller receives a 400 instead of a 500
      */
     public static String startBound(String dateStr, int defaultDaysBack) {
-        LocalDate from = Texts.trimmed(dateStr).map(LocalDate::parse).orElseGet(() -> LocalDate.now()
+        LocalDate from = Texts.trimmed(dateStr).map(LocalDate::parse).orElseGet(() -> todayUtc()
                 .minusDays(defaultDaysBack));
         return from.atStartOfDay().format(TS_FMT);
     }
@@ -77,7 +120,7 @@ public final class DateRanges {
     public static String endBound(String dateStr) {
         LocalDate to = Texts.trimmed(dateStr)
                 .map(text -> LocalDate.parse(text).plusDays(1))
-                .orElseGet(() -> LocalDate.now().plusDays(1));
+                .orElseGet(() -> todayUtc().plusDays(1));
         return to.atStartOfDay().format(TS_FMT);
     }
 
@@ -173,31 +216,39 @@ public final class DateRanges {
     }
 
     /**
-     * 解析上报报文中的 ISO-8601 时间字符串。
+     * 解析上报报文中的 ISO-8601 时间字符串，并**换算到 UTC**。
      *
      * <p>依次尝试「带时区偏移」与「本地日期时间」两种形式（端上两种都可能上报），
-     * 都解析失败或入参为空时退化为当前时间 —— 调用方据此可以无条件拿到一个可用值。</p>
+     * 都解析失败或入参为空时退化为当前 UTC 时间 —— 调用方据此可以无条件拿到一个可用值。</p>
+     *
+     * <p><b>带偏移量的一定会换算</b>：{@code 2026-09-27T18:00:00+08:00} 解析出的是
+     * 当天的 10:00（UTC），而不是 18:00。此前这里直接 {@code toLocalDateTime()} 丢掉了偏移量，
+     * 现场上报（UTC）与服务端自己写的时间（本地）会混在同一个列里差 8 小时。</p>
+     *
+     * <p>不带偏移量的按 UTC 解释：报文里没有时区信息时，假定它已经是 UTC，
+     * 而不是假定它是服务端所在时区 —— 后者会让同一份报文在不同部署环境下解析出不同的时刻。</p>
      *
      * @param isoStr ISO-8601 时间字符串，可为 null / 空白
-     * @return 解析结果；无法解析时为当前时间
+     * @return UTC 墙上时间；无法解析时为当前 UTC 时间
      */
     public static LocalDateTime parseIso8601(String isoStr) {
         Optional<String> text = Texts.trimmed(isoStr);
         return text.flatMap(DateRanges::parseOffsetDateTime)
-                // 没有偏移量时，按本地时间再试一次
+                // 没有偏移量（本地日期时间）时按 UTC 解释
                 .or(() -> text.flatMap(DateRanges::parseLocalDateTime))
-                .orElseGet(LocalDateTime::now);
+                .orElseGet(DateRanges::nowUtc);
     }
 
     /**
-     * 按「带时区偏移」解析，失败就是没有值。
+     * 按「带时区偏移」解析并换算到 UTC，失败就是没有值。
      *
      * @param value 非空时间字符串
-     * @return 解析结果；格式不匹配时返回 {@link Optional#empty()}
+     * @return UTC 墙上时间；格式不匹配时返回 {@link Optional#empty()}
      */
     private static Optional<LocalDateTime> parseOffsetDateTime(String value) {
         try {
             return Optional.of(OffsetDateTime.parse(value, DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+                    .withOffsetSameInstant(ZONE)
                     .toLocalDateTime());
         } catch (DateTimeParseException ignored) {
             return Optional.empty();

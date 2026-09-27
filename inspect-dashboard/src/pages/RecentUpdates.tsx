@@ -6,6 +6,7 @@ import { useToast } from '../components/toast';
 import { fetchRecentItems } from '../api/inspect';
 import type { InspectItem } from '../api/inspect';
 import { downloadCsv } from '../utils/csv';
+import { formatLocalDateTime, splitLocalDateTime } from '../utils/datetime';
 
 export interface RecentUpdatesProps {
   /** 全局时间范围（天），与 demo 一致：最新更新列表跟随顶部时间范围 */
@@ -54,7 +55,8 @@ const columns: Column<InspectItem>[] = [
     title: '提交时间',
     render: (r) => {
       if (!r.submit_time) return '-';
-      const [date, time] = r.submit_time.split(' ');
+      // 后端存的是 UTC，直接展示会比本机时间少 8 小时，这里换算成本地时间
+      const { date, time } = splitLocalDateTime(r.submit_time);
       return (
         <span className="mono">
           {date} <span style={{ color: 'var(--muted)' }}>{time}</span>
@@ -94,7 +96,8 @@ const toCsvRow = (r: InspectItem) => [
   r.code_lines,
   r.emp_name,
   r.emp_no,
-  r.submit_time,
+  // 导出同样换算成本地时间，方便与现场记录逐条对时
+  formatLocalDateTime(r.submit_time),
 ];
 
 /**

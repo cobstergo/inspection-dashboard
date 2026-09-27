@@ -1,6 +1,5 @@
 package com.inspectstats.service;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.inspectstats.common.DateRanges;
 import com.inspectstats.common.InspectVocabulary;
+import com.inspectstats.common.Logs;
 import com.inspectstats.common.Texts;
 import com.inspectstats.dto.BatchReportRequest;
 import com.inspectstats.dto.ReportRequest;
@@ -89,7 +89,7 @@ public class InspectIngestService {
     public IngestResult ingest(String clientId, String requestId, ReportRequest request) {
         if (ingestMapper.countSubmitByRequestId(requestId) > 0) {
             log.info("Duplicate report ignored: client={}, requestId={}", clientId, requestId);
-            return new IngestResult(trackIdOf(requestId), DateRanges.formatTimestamp(LocalDateTime.now()), true);
+            return new IngestResult(trackIdOf(requestId), DateRanges.nowTimestamp(), true);
         }
 
         // 报文三段都是必填（DTO 上已有 @NotNull + @Valid）；这里再兜一次，
@@ -104,7 +104,7 @@ public class InspectIngestService {
         String itemId = item.getInspectId();
         String empNo = reporter.getUserId();
         String omrpLink = item.getOmrpAddress();
-        String now = DateRanges.formatTimestamp(LocalDateTime.now());
+        String now = DateRanges.nowTimestamp();
         String submitTime = DateRanges.formatTimestamp(DateRanges.parseIso8601(generation.getGeneratedAt()));
         String versionCode =
                 Texts.firstNonBlank(generation.getTemplateVersion()).orElse(InspectVocabulary.VERSION_UNKNOWN);
@@ -146,7 +146,8 @@ public class InspectIngestService {
                 requestId,
                 itemId,
                 empNo,
-                omrpLink,
+                // OMRP 链接可能带 user:password@，而日志会长期留存、还会被贴进工单，先脱敏
+                Logs.maskUrl(omrpLink),
                 submitType);
 
         return new IngestResult(trackIdOf(requestId), now, false);

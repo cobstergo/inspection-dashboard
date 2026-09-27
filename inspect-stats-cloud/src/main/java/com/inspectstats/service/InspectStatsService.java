@@ -196,7 +196,7 @@ public class InspectStatsService {
             throw new IllegalArgumentException("Invalid dim: " + dim + ". Allowed: week, month, quarter");
         }
 
-        LocalDate today = LocalDate.now();
+        LocalDate today = DateRanges.todayUtc();
         LocalDate start;
         switch (dimension) {
             case "month":
@@ -254,7 +254,7 @@ public class InspectStatsService {
      * @param productType 产品类型筛选；为 null 表示全部
      */
     private InspectStatsOverviewResponse.DailySeries buildDailySeries(int rangeDays, String productType) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = DateRanges.todayUtc();
         LocalDate curStart = today.minusDays(rangeDays - 1L);
         LocalDate prevStart = curStart.minusDays(rangeDays);
 
@@ -303,7 +303,7 @@ public class InspectStatsService {
      * 去重数的上界，封顶后即得该季度有更新的巡检项数。</p>
      */
     private List<InspectStatsOverviewResponse.QuarterPoint> buildQuarters(long totalItems, String productType) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = DateRanges.todayUtc();
         List<Map<String, Object>> rows = itemMapper.monthlyUpdates(
                 DateRanges.startOfDay(today.minusDays(QUARTER_LOOKBACK_DAYS - 1L)),
                 DateRanges.endOfDayExclusive(today),

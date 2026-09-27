@@ -43,6 +43,19 @@ public class InspectIngestController {
 
     private static final Logger log = LoggerFactory.getLogger(InspectIngestController.class);
 
+    /**
+     * {@code X-Request-ID} 的最大长度。
+     *
+     * <p>取值来自落库位置：它被写进 {@code insp_submit_record.remark}，
+     * PostgreSQL 那一列是 {@code VARCHAR(255)}。超长值在 SQLite 上会悄悄存进去、
+     * 到了 PostgreSQL 才报错，因此在入口就挡住，两种库行为一致。</p>
+     */
+    private static final int MAX_REQUEST_ID_LENGTH = 255;
+
+    /** 超长请求 ID 的统一提示 */
+    private static final String TOO_LONG_REQUEST_ID =
+            "X-Request-ID must not exceed " + MAX_REQUEST_ID_LENGTH + " characters";
+
     private final InspectIngestService ingestService;
 
     /**
@@ -69,6 +82,9 @@ public class InspectIngestController {
         Optional<String> requestId = requestIdOf(httpRequest);
         if (requestId.isEmpty()) {
             return ApiResponse.fail(ErrorCodes.BAD_REQUEST, "Missing required header: X-Request-ID");
+        }
+        if (requestId.get().length() > MAX_REQUEST_ID_LENGTH) {
+            return ApiResponse.fail(ErrorCodes.BAD_REQUEST, TOO_LONG_REQUEST_ID);
         }
         String clientId = clientIdOf(httpRequest);
 
@@ -104,6 +120,9 @@ public class InspectIngestController {
         Optional<String> requestId = requestIdOf(httpRequest);
         if (requestId.isEmpty()) {
             return ApiResponse.fail(ErrorCodes.BAD_REQUEST, "Missing required header: X-Request-ID");
+        }
+        if (requestId.get().length() > MAX_REQUEST_ID_LENGTH) {
+            return ApiResponse.fail(ErrorCodes.BAD_REQUEST, TOO_LONG_REQUEST_ID);
         }
         String clientId = clientIdOf(httpRequest);
 

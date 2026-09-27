@@ -1,6 +1,5 @@
 package com.inspectstats.service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -78,12 +77,7 @@ public class EmployeeSyncService {
      */
     private boolean upsertProfile(EmployeeInfoService.EmployeeInfo info) {
         employeeMapper.upsertEmployee(
-                info.empNo(),
-                info.empName(),
-                info.deptId(),
-                info.email(),
-                info.status(),
-                DateRanges.formatTimestamp(LocalDateTime.now()));
+                info.empNo(), info.empName(), info.deptId(), info.email(), info.status(), DateRanges.nowTimestamp());
         log.info(
                 "Employee profile filled: empNo={}, empName={}, deptId={}",
                 info.empNo(),

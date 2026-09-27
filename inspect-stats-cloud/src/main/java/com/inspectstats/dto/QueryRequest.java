@@ -1,5 +1,7 @@
 package com.inspectstats.dto;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -24,10 +26,14 @@ public class QueryRequest {
     private String sql;
 
     /**
-     * 返回行数上限，默认 1000。
+     * 返回行数上限，默认 1000，允许范围 1 ~ 10000。
      *
-     * <p>由 JDBC 的 {@code setMaxRows} 在驱动层截断，不需要 SQL 自带 LIMIT。</p>
+     * <p>由 JDBC 的 {@code setMaxRows} 在驱动层截断，不需要 SQL 自带 LIMIT。
+     * 下限 1 是为了挡住 0 与负数（{@code setMaxRows(0)} 在部分驱动上表示「不限制」，
+     * 与调用方意图相反）；上限挡住「一次拉全表」把服务端内存吃满。</p>
      */
+    @Min(value = 1, message = "max_rows must be >= 1")
+    @Max(value = 10000, message = "max_rows must be <= 10000")
     @JsonProperty("max_rows")
     private int maxRows = 1000;
 }

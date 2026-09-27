@@ -10,20 +10,8 @@
 -- ============================================================
 
 -- ============================================================
--- 6.2.1 模块 / 产品领域维度
--- ============================================================
-CREATE TABLE IF NOT EXISTS insp_module (
-    module_code  TEXT NOT NULL,
-    module_name  TEXT NOT NULL,
-    domain_code  TEXT,
-    domain_name  TEXT,
-    CONSTRAINT pk_insp_module PRIMARY KEY (module_code)
-);
-
-CREATE INDEX IF NOT EXISTS idx_insp_module_domain ON insp_module (domain_code);
-
--- ============================================================
--- 6.2.2 部门维度表（树形，一至六层）
+-- 6.2.1 部门维度表（树形，一至六层）
+-- 「模块」即本表的**叶子节点**，因此不再单设模块表
 -- ============================================================
 CREATE TABLE IF NOT EXISTS department (
     dept_id    TEXT    NOT NULL,
@@ -37,7 +25,7 @@ CREATE INDEX IF NOT EXISTS idx_department_parent ON department (parent_id);
 CREATE INDEX IF NOT EXISTS idx_department_level ON department (dept_level);
 
 -- ============================================================
--- 6.2.3 员工表（提交人员信息）
+-- 6.2.2 员工表（提交人员信息）
 -- ============================================================
 CREATE TABLE IF NOT EXISTS employee (
     emp_no       TEXT NOT NULL,
@@ -52,7 +40,7 @@ CREATE TABLE IF NOT EXISTS employee (
 CREATE INDEX IF NOT EXISTS idx_employee_dept ON employee (dept_id);
 
 -- ============================================================
--- 6.2.4 巡检项主表（巡检项基本信息）
+-- 6.2.3 巡检项主表（巡检项基本信息）
 -- ============================================================
 CREATE TABLE IF NOT EXISTS insp_item (
     item_id            TEXT    NOT NULL,
@@ -83,7 +71,7 @@ CREATE INDEX IF NOT EXISTS idx_item_product_type ON insp_item (product_type);
 CREATE INDEX IF NOT EXISTS idx_item_version_code ON insp_item (version_code);
 
 -- ============================================================
--- 6.2.5 提交记录表
+-- 6.2.4 提交记录表
 -- ============================================================
 CREATE TABLE IF NOT EXISTS insp_submit_record (
     submit_id    INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -100,7 +88,7 @@ CREATE INDEX IF NOT EXISTS idx_submit_emp       ON insp_submit_record (emp_no);
 CREATE INDEX IF NOT EXISTS idx_submit_time      ON insp_submit_record (submit_time);
 
 -- ============================================================
--- 6.2.6 运营对比分析报告表
+-- 6.2.5 运营对比分析报告表
 -- ============================================================
 CREATE TABLE IF NOT EXISTS op_report (
     report_id           INTEGER PRIMARY KEY AUTOINCREMENT,

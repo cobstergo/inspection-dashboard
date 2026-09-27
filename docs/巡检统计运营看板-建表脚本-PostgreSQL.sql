@@ -1,13 +1,12 @@
 -- ============================================================================
 -- 巡检统计运营看板 —— 建表脚本（PostgreSQL）
 -- ============================================================================
--- 内容：看板所需的 6 张表（DDL + 字段中文注释 + 索引）
+-- 内容：看板所需的 5 张表（DDL + 字段中文注释 + 索引）
 -- 基线：PostgreSQL 12+
 -- 依据：docs/巡检统计数据库设计.md 第 2、3 章
 --
 -- 表清单
---   insp_module         模块 / 产品领域维度
---   department          部门维度（树形，一至六层）
+--   department          部门维度（树形，一至六层）；**叶子节点即「模块」**
 --   employee            员工（提交人员信息）
 --   insp_item           巡检项主表（巡检项基本信息，含 version_code 精确版本）
 --   insp_submit_record  提交记录
@@ -26,27 +25,8 @@
 
 
 -- ============================================================================
--- 1. insp_module —— 模块 / 产品领域维度
--- ============================================================================
-CREATE TABLE insp_module (
-    module_code  VARCHAR(32) NOT NULL,
-    module_name  VARCHAR(64) NOT NULL,
-    domain_code  VARCHAR(32),
-    domain_name  VARCHAR(64),
-    CONSTRAINT pk_insp_module PRIMARY KEY (module_code)
-);
-
-COMMENT ON TABLE  insp_module IS '模块/产品领域维度表';
-COMMENT ON COLUMN insp_module.module_code IS '模块编码（主键）';
-COMMENT ON COLUMN insp_module.module_name IS '模块名称，如「无线网络」「核心网」';
-COMMENT ON COLUMN insp_module.domain_code IS '产品领域编码';
-COMMENT ON COLUMN insp_module.domain_name IS '产品领域名称，如「网络产品线」';
-
-CREATE INDEX idx_insp_module_domain ON insp_module (domain_code);
-
-
--- ============================================================================
--- 2. department —— 部门维度（树形，一至六层）
+-- 1. department —— 部门维度（树形，一至六层）
+--    注：「模块」即本表的叶子节点（dept_level 最深、无子部门的那层），不单设模块表
 -- ============================================================================
 CREATE TABLE department (
     dept_id    VARCHAR(32)  NOT NULL,
@@ -67,7 +47,7 @@ CREATE INDEX idx_department_level  ON department (dept_level);
 
 
 -- ============================================================================
--- 3. employee —— 员工（提交人员信息）
+-- 2. employee —— 员工（提交人员信息）
 -- ============================================================================
 CREATE TABLE employee (
     emp_no       VARCHAR(32)  NOT NULL,
@@ -91,7 +71,7 @@ CREATE INDEX idx_employee_dept ON employee (dept_id);
 
 
 -- ============================================================================
--- 4. insp_item —— 巡检项主表（巡检项基本信息）
+-- 3. insp_item —— 巡检项主表（巡检项基本信息）
 -- ============================================================================
 CREATE TABLE insp_item (
     item_id            VARCHAR(32)  NOT NULL,
@@ -117,7 +97,7 @@ CREATE TABLE insp_item (
 
 COMMENT ON TABLE  insp_item IS '巡检项主表（巡检项基本信息）';
 COMMENT ON COLUMN insp_item.item_id IS '检查项ID（主键），如 INS-WL-0012';
-COMMENT ON COLUMN insp_item.module_code IS '所属模块，关联 insp_module.module_code';
+COMMENT ON COLUMN insp_item.module_code IS '所属模块 → department.dept_id（叶子节点）；上报报文不携带，留空归「未分类」';
 COMMENT ON COLUMN insp_item.item_name_cn IS '检查项名称(中文)';
 COMMENT ON COLUMN insp_item.item_name_en IS '检查项名称(英文)';
 COMMENT ON COLUMN insp_item.check_category IS '检查分类（大类），如 网络质量/可靠性/性能/安全';
@@ -143,7 +123,7 @@ CREATE INDEX idx_item_version_code ON insp_item (version_code);
 
 
 -- ============================================================================
--- 5. insp_submit_record —— 提交记录
+-- 4. insp_submit_record —— 提交记录
 -- ============================================================================
 CREATE TABLE insp_submit_record (
     submit_id    BIGINT GENERATED ALWAYS AS IDENTITY,
@@ -172,7 +152,7 @@ CREATE INDEX idx_submit_time      ON insp_submit_record (submit_time);
 
 
 -- ============================================================================
--- 6. op_report —— 运营对比分析报告
+-- 5. op_report —— 运营对比分析报告
 -- ============================================================================
 CREATE TABLE op_report (
     report_id           BIGINT GENERATED ALWAYS AS IDENTITY,
@@ -210,4 +190,4 @@ COMMENT ON COLUMN op_report.created_time IS '生成时间';
 -- DROP TABLE IF EXISTS insp_item;
 -- DROP TABLE IF EXISTS employee;
 -- DROP TABLE IF EXISTS department;
--- DROP TABLE IF EXISTS insp_module;
+-- DROP TABLE IF EXISTS department;

@@ -66,7 +66,7 @@ curl -X POST http://localhost:8080/api/v1/query/execute \
 # 模块代码量查询
 curl -X POST http://localhost:8080/api/v1/query/execute \
   -H "Content-Type: application/json" \
-  -d '{"sql":"SELECT m.module_name, COUNT(*) AS cnt, SUM(i.code_lines) AS total_lines FROM insp_item i JOIN insp_module m ON i.module_code = m.module_code GROUP BY m.module_name ORDER BY cnt DESC","max_rows":10}'
+  -d '{"sql":"SELECT d.dept_name AS module_name, COUNT(*) AS cnt, SUM(i.code_lines) AS total_lines FROM insp_item i LEFT JOIN department d ON d.dept_id = i.module_code GROUP BY d.dept_name ORDER BY cnt DESC","max_rows":10}'
 
 # 最近7天提交趋势
 curl -X POST http://localhost:8080/api/v1/query/execute \

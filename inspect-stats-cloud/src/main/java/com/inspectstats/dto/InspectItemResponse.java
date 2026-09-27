@@ -21,11 +21,11 @@ public class InspectItemResponse {
     @JsonProperty("item_id")
     private String itemId;
 
-    /** 所属模块编码 */
+    /** 所属模块编码（= 叶子部门的 dept_id，模块即 department 的叶子节点） */
     @JsonProperty("module_code")
     private String moduleCode;
 
-    /** 所属模块名称（insp_module.module_name） */
+    /** 所属模块名称（department.dept_name，叶子节点） */
     @JsonProperty("module_name")
     private String moduleName;
 

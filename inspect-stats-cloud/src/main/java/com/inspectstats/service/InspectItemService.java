@@ -27,7 +27,7 @@ public class InspectItemService {
     /** 排序字段白名单：请求参数 -> SQL 列表达式，避免 ORDER BY 注入 */
     private static final Map<String, String> SORT_COLUMNS = Map.ofEntries(
             Map.entry("item_id", "i.item_id"),
-            Map.entry("module_name", "m.module_name"),
+            Map.entry("module_name", "md.dept_name"),
             Map.entry("item_name_cn", "i.item_name_cn"),
             Map.entry("item_name_en", "i.item_name_en"),
             Map.entry("check_category", "i.check_category"),

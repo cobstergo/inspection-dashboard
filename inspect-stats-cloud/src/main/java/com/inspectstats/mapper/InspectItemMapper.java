@@ -116,15 +116,18 @@ public interface InspectItemMapper {
     /**
      * 按所属模块分组的巡检项数量。
      *
+     * <p>「模块」就是 {@code department} 树的**叶子节点**，因此这里直接 JOIN 部门表取名称
+     * —— 不再有独立的模块表。{@code insp_item.module_code} 存的是叶子部门的 {@code dept_id}。</p>
+     *
      * @param productType 产品类型筛选；为 null 表示全部
      * @return 每行 name / cnt
      */
     @Select("<script>" +
-            "SELECT COALESCE(m.module_name, '未分类') AS name, COUNT(*) AS cnt " +
+            "SELECT COALESCE(d.dept_name, '未分类') AS name, COUNT(*) AS cnt " +
             "FROM insp_item i " +
-            "LEFT JOIN insp_module m ON m.module_code = i.module_code " +
+            "LEFT JOIN department d ON d.dept_id = i.module_code " +
             "<where><if test='productType != null'>i.product_type = #{productType}</if></where>" +
-            "GROUP BY COALESCE(m.module_name, '未分类') " +
+            "GROUP BY COALESCE(d.dept_name, '未分类') " +
             "ORDER BY cnt DESC" +
             "</script>")
     List<Map<String, Object>> statsByModule(@Param("productType") String productType);
@@ -209,14 +212,14 @@ public interface InspectItemMapper {
      * @return detail rows keyed by column alias
      */
     @Select("<script>" +
-            "SELECT i.item_id, i.module_code, m.module_name, i.item_name_cn, i.item_name_en, " +
+            "SELECT i.item_id, i.module_code, md.dept_name AS module_name, i.item_name_cn, i.item_name_en, " +
             "i.check_category, i.item_category, " +
             "COALESCE(i.version_range, i.version_code) AS version_range, " +
             "i.product_model, i.product_type, " +
             "i.omrp_link, i.is_push, i.onnet_cost_seconds, i.code_lines, i.is_active, " +
             "r.submit_time, e.emp_no, e.emp_name, d.dept_id, d.dept_name " +
             "FROM insp_item i " +
-            "LEFT JOIN insp_module m ON m.module_code = i.module_code " +
+            "LEFT JOIN department md ON md.dept_id = i.module_code " +
             "LEFT JOIN insp_submit_record r ON r.submit_id = (" +
             "SELECT r2.submit_id FROM insp_submit_record r2 WHERE r2.item_id = i.item_id " +
             "ORDER BY r2.submit_time DESC, r2.submit_id DESC LIMIT 1) " +
@@ -234,7 +237,7 @@ public interface InspectItemMapper {
             "OR LOWER(COALESCE(i.product_type, '')) LIKE #{keyword} " +
             "OR LOWER(COALESCE(i.check_category, '')) LIKE #{keyword} " +
             "OR LOWER(COALESCE(i.item_category, '')) LIKE #{keyword} " +
-            "OR LOWER(COALESCE(m.module_name, '')) LIKE #{keyword} " +
+            "OR LOWER(COALESCE(md.dept_name, '')) LIKE #{keyword} " +
             "OR LOWER(COALESCE(e.emp_name, '')) LIKE #{keyword} " +
             "OR LOWER(COALESCE(e.emp_no, '')) LIKE #{keyword} " +
             ")</if>" +

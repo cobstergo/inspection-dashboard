@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ============================================================
+  SpotBugs 例外清单
+  ============================================================
+
+  原则：**能改代码就不加例外。**
+  只有「框架契约导致的必然误报」才允许排除，且每条都必须写清
+  ① 排除了什么 ② 为什么是误报 ③ 什么情况下应该删掉这条。
+
+  当前共 3 组例外，全部围绕 EI_EXPOSE_REP / EI_EXPOSE_REP2
+  （暴露内部可变引用）。其余任何规则、任何包都不豁免。
+  ============================================================
+-->
+<FindBugsFilter>
+
+    <!--
+      1) 响应信封 DTO（dto 与 common 两个包）
+         ApiResponse / PageResult 以及各业务 DTO 都是 Jackson 序列化与
+         MyBatis 结果映射的载体，Lombok 生成的 getter/setter 天生就是
+         「暴露内部引用」。改成防御性拷贝会直接破坏框架契约
+         （反序列化拿不到可变集合、分页 records 无法回填）。
+         例外范围仅限这两个包；service/mapper 里出现同类问题照报不误。
+    -->
+    <Match>
+        <Package name="com.inspectstats.dto"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Package name="com.inspectstats.common"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!--
+      2) Spring 构造器注入的协作 Bean
+         这几个类把注入进来的 Mapper / DataSource / JdbcTemplate 存进 final 字段。
+         Spring 的语义就是「共享单例」，防御性拷贝既无意义又会破坏连接池与
+         事务上下文（拷贝出来的 JdbcTemplate/DataSource 不再受 Spring 管理）。
+         逐类列出而不是整包豁免：新增的 service 若真的把可变业务对象存进字段，
+         仍然会被报出来。
+    -->
+    <Match>
+        <Class name="com.inspectstats.service.InspectIngestService"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="com.inspectstats.service.InspectItemMasterService"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="com.inspectstats.service.QueryService"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!--
+      3) 批量上报结果 record 的失败明细列表
+         `BatchResult` 的规范构造器里已经写了 `this.failures = List.copyOf(failures)`，
+         对外确实不可变 —— 有单元测试兜底：
+         InspectIngestServiceTest#batchResultShouldBeImmutable。
+         但 SpotBugs 4.8 的分析器不建模 record 的规范构造器，仍按「字段类型是 List」
+         判定为暴露可变引用，属工具误报。等 SpotBugs 支持 record 后可删掉本条。
+    -->
+    <Match>
+        <Class name="com.inspectstats.service.InspectIngestService$BatchResult"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+
+</FindBugsFilter>

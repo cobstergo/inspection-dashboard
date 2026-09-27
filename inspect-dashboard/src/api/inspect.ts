@@ -197,7 +197,7 @@ export async function fetchOpsComparison(): Promise<OpsComparison> {
 export async function fetchTopSubmitters(
   dim: string,
   productType?: string,
-  limit = 10,
+  limit = 10
 ): Promise<TopSubmitters> {
   const { data } = await api.get('/stats/top-submitters', {
     params: { dim, product_type: productType || undefined, limit },

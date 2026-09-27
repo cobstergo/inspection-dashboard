@@ -1,0 +1,19 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+coverage/
+
+# 锁文件由 npm 自己维护格式
+package-lock.json
+pnpm-lock.yaml
+
+# 静态资源与第三方产物不做格式化
+public/
+*.min.js
+*.min.css
+
+# 本仓库的设计稿是「原样交付物」，改动会破坏与设计方的比对
+../design/
+../docs/巡检统计运营看板demo.html
+../运营看板-Demo.html

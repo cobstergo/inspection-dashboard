@@ -26,8 +26,7 @@ public final class DateRanges {
     private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final Pattern DATE_PATTERN = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
 
-    private DateRanges() {
-    }
+    private DateRanges() {}
 
     /**
      * Validates a {@code yyyy-MM-dd} date string.
@@ -61,9 +60,8 @@ public final class DateRanges {
      *         caller receives a 400 instead of a 500
      */
     public static String startBound(String dateStr, int defaultDaysBack) {
-        LocalDate from = Texts.trimmed(dateStr)
-                .map(LocalDate::parse)
-                .orElseGet(() -> LocalDate.now().minusDays(defaultDaysBack));
+        LocalDate from = Texts.trimmed(dateStr).map(LocalDate::parse).orElseGet(() -> LocalDate.now()
+                .minusDays(defaultDaysBack));
         return from.atStartOfDay().format(TS_FMT);
     }
 

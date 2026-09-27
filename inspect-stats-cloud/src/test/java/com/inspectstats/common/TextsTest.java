@@ -1,16 +1,16 @@
 package com.inspectstats.common;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 /**
  * {@link Texts} 与 {@link DateRanges} 的空值约定测试。
@@ -55,8 +55,8 @@ class TextsTest {
         DateRanges.validate("  ");
         DateRanges.validate("2026-09-27");
 
-        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> DateRanges.validate("2026/09/27"));
+        IllegalArgumentException error =
+                assertThrows(IllegalArgumentException.class, () -> DateRanges.validate("2026/09/27"));
         assertTrue(error.getMessage().contains("2026/09/27"), error.getMessage());
     }
 
@@ -65,15 +65,15 @@ class TextsTest {
     void shouldDefaultBounds() {
         String today = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE);
 
-        assertEquals(LocalDate.now().minusDays(14).atStartOfDay()
-                        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
+        assertEquals(
+                LocalDate.now().minusDays(14).atStartOfDay().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
                 DateRanges.startBound(null, 14));
         assertEquals("2026-09-28 00:00:00", DateRanges.endBound("2026-09-27"));
         assertEquals("2026-09-27 00:00:00", DateRanges.startBound("2026-09-27", 14));
 
         // 不传结束日期时默认到明天，保证「今天」的数据也在区间内
-        assertEquals(LocalDate.now().plusDays(1).atStartOfDay()
-                        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
+        assertEquals(
+                LocalDate.now().plusDays(1).atStartOfDay().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
                 DateRanges.endBound(null));
         assertEquals(today, DateRanges.format(LocalDate.now()));
     }
@@ -81,10 +81,8 @@ class TextsTest {
     @Test
     @DisplayName("DateRanges.parseIso8601：两种 ISO 形式都能解析，无法解析时退化为当前时间")
     void shouldParseIso8601() {
-        assertEquals(LocalDateTime.of(2026, 6, 9, 18, 30),
-                DateRanges.parseIso8601("2026-06-09T18:30:00+08:00"));
-        assertEquals(LocalDateTime.of(2026, 6, 9, 18, 30),
-                DateRanges.parseIso8601("2026-06-09T18:30:00"));
+        assertEquals(LocalDateTime.of(2026, 6, 9, 18, 30), DateRanges.parseIso8601("2026-06-09T18:30:00+08:00"));
+        assertEquals(LocalDateTime.of(2026, 6, 9, 18, 30), DateRanges.parseIso8601("2026-06-09T18:30:00"));
 
         LocalDateTime before = LocalDateTime.now();
         LocalDateTime fallback = DateRanges.parseIso8601("不是时间");

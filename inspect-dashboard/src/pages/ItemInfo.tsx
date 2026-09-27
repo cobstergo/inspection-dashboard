@@ -20,7 +20,11 @@ const PAGE_SIZE = 8;
 
 /** 列定义对应 docs/巡检统计运营看板设计文档.md 6.2「表格字段」 */
 const columns: Column<InspectItem>[] = [
-  { sortKey: 'item_id', title: '检查项ID', render: (r) => <span className="mono">{r.item_id}</span> },
+  {
+    sortKey: 'item_id',
+    title: '检查项ID',
+    render: (r) => <span className="mono">{r.item_id}</span>,
+  },
   { sortKey: 'module_name', title: '所属模块', render: (r) => r.module_name || '-' },
   { sortKey: 'item_name_cn', title: '检查项名称(中文)', render: (r) => r.item_name_cn },
   { title: '检查项名称(英文)', render: (r) => r.item_name_en || '-' },
@@ -34,28 +38,38 @@ const columns: Column<InspectItem>[] = [
   },
   {
     title: 'OMRP链接',
-    render: (r) => (r.omrp_link
-      ? <a className="omrp" href={r.omrp_link} target="_blank" rel="noopener noreferrer">查看</a>
-      : '-'),
+    render: (r) =>
+      r.omrp_link ? (
+        <a className="omrp" href={r.omrp_link} target="_blank" rel="noopener noreferrer">
+          查看
+        </a>
+      ) : (
+        '-'
+      ),
   },
   {
     sortKey: 'is_push',
     title: '推送/非推送',
-    render: (r) => (r.is_push === 1
-      ? <span className="badge on">推送</span>
-      : <span className="badge off">非推送</span>),
+    render: (r) =>
+      r.is_push === 1 ? (
+        <span className="badge on">推送</span>
+      ) : (
+        <span className="badge off">非推送</span>
+      ),
   },
   {
     sortKey: 'onnet_cost_seconds',
     title: '现网耗时',
-    render: (r) => (r.onnet_cost_seconds === null || r.onnet_cost_seconds === undefined
-      ? '-'
-      : `${r.onnet_cost_seconds.toFixed(1)} s`),
+    render: (r) =>
+      r.onnet_cost_seconds === null || r.onnet_cost_seconds === undefined
+        ? '-'
+        : `${r.onnet_cost_seconds.toFixed(1)} s`,
   },
   {
     sortKey: 'code_lines',
     title: '代码行数',
-    render: (r) => (r.code_lines === null || r.code_lines === undefined ? '-' : r.code_lines.toLocaleString()),
+    render: (r) =>
+      r.code_lines === null || r.code_lines === undefined ? '-' : r.code_lines.toLocaleString(),
   },
   {
     sortKey: 'emp_name',
@@ -66,22 +80,46 @@ const columns: Column<InspectItem>[] = [
           <span className="avatar">{(r.emp_name || '?').charAt(0)}</span>
           {r.emp_name || '-'}
         </span>
-        {r.emp_no && <span className="mono" style={{ color: 'var(--muted)', marginLeft: 6 }}>{r.emp_no}</span>}
+        {r.emp_no && (
+          <span className="mono" style={{ color: 'var(--muted)', marginLeft: 6 }}>
+            {r.emp_no}
+          </span>
+        )}
       </>
     ),
   },
   {
     title: '提交人部门',
-    render: (r) => (r.dept_path
-      ? <div className="dept" data-tip={r.dept_path_full || r.dept_path}>{r.dept_path}</div>
-      : '-'),
+    render: (r) =>
+      r.dept_path ? (
+        <div className="dept" data-tip={r.dept_path_full || r.dept_path}>
+          {r.dept_path}
+        </div>
+      ) : (
+        '-'
+      ),
   },
 ];
 
 /** 导出 CSV 的表头，顺序与 columns 一致 */
-const CSV_HEADER = ['检查项ID', '所属模块', '检查项名称(中文)', '检查项名称(英文)', '检查分类',
-  '检查项分类', '版本范围', '产品型号', '产品类型', 'OMRP链接', '推送/非推送', '现网耗时(秒)',
-  '代码行数', '最新提交人', '提交人工号', '提交人部门'];
+const CSV_HEADER = [
+  '检查项ID',
+  '所属模块',
+  '检查项名称(中文)',
+  '检查项名称(英文)',
+  '检查分类',
+  '检查项分类',
+  '版本范围',
+  '产品型号',
+  '产品类型',
+  'OMRP链接',
+  '推送/非推送',
+  '现网耗时(秒)',
+  '代码行数',
+  '最新提交人',
+  '提交人工号',
+  '提交人部门',
+];
 
 /**
  * 把一行巡检项映射为 CSV 字段数组。
@@ -90,10 +128,22 @@ const CSV_HEADER = ['检查项ID', '所属模块', '检查项名称(中文)', '�
  * @returns 与 CSV_HEADER 一一对应的值数组
  */
 const toCsvRow = (r: InspectItem) => [
-  r.item_id, r.module_name, r.item_name_cn, r.item_name_en, r.check_category, r.item_category,
-  r.version_range, r.product_model, r.product_type, r.omrp_link,
-  r.is_push === 1 ? '推送' : '非推送', r.onnet_cost_seconds, r.code_lines,
-  r.emp_name, r.emp_no, r.dept_path,
+  r.item_id,
+  r.module_name,
+  r.item_name_cn,
+  r.item_name_en,
+  r.check_category,
+  r.item_category,
+  r.version_range,
+  r.product_model,
+  r.product_type,
+  r.omrp_link,
+  r.is_push === 1 ? '推送' : '非推送',
+  r.onnet_cost_seconds,
+  r.code_lines,
+  r.emp_name,
+  r.emp_no,
+  r.dept_path,
 ];
 
 /**
@@ -109,7 +159,11 @@ const stamp = () => {
 
 /** 页签三「巡检项基本信息」：全字段明细表 + 产品类型筛选 + 关键字搜索（对应 demo 的 items 视图） */
 const ItemInfo: React.FC<ItemInfoProps> = ({
-  productType, onProductTypeChange, keyword, onKeywordChange, refreshKey,
+  productType,
+  onProductTypeChange,
+  keyword,
+  onKeywordChange,
+  refreshKey,
 }) => {
   const [rows, setRows] = useState<InspectItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -120,7 +174,9 @@ const ItemInfo: React.FC<ItemInfoProps> = ({
   const toast = useToast();
 
   // 筛选条件变化时回到第一页
-  useEffect(() => { setPage(1); }, [productType, keyword]);
+  useEffect(() => {
+    setPage(1);
+  }, [productType, keyword]);
 
   useEffect(() => {
     let cancelled = false;
@@ -138,9 +194,15 @@ const ItemInfo: React.FC<ItemInfoProps> = ({
         setRows(res.records);
         setTotal(res.total);
       })
-      .catch((e: Error) => { if (!cancelled) toast(`加载失败：${e.message}`, false); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+      .catch((e: Error) => {
+        if (!cancelled) toast(`加载失败：${e.message}`, false);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [productType, keyword, sortBy, sortDir, page, refreshKey, toast]);
 
   const handleSort = useCallback((key: string) => {
@@ -184,7 +246,9 @@ const ItemInfo: React.FC<ItemInfoProps> = ({
             placeholder="搜索 检查项ID / 名称 / 模块 / 型号 / 产品类型 / 提交人 / 工号 …"
           />
           <span className="count">共 {total} 项</span>
-          <button className="btn ghost" onClick={handleExport}>导出 CSV</button>
+          <button className="btn ghost" onClick={handleExport}>
+            导出 CSV
+          </button>
         </div>
 
         <DataTable

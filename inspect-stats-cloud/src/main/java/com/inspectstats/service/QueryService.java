@@ -1,16 +1,20 @@
 package com.inspectstats.service;
 
-import com.inspectstats.common.Texts;
-import com.inspectstats.dto.QueryResponse;
+import java.sql.PreparedStatement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.ColumnMapRowMapper;
-import java.sql.PreparedStatement;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
-import java.util.regex.Pattern;
+import com.inspectstats.common.Texts;
+import com.inspectstats.dto.QueryResponse;
 
 /**
  * Custom SQL query service — security validation + execution.
@@ -30,8 +34,8 @@ public class QueryService {
     private static final Logger log = LoggerFactory.getLogger(QueryService.class);
 
     /** Must start with SELECT or WITH */
-    private static final Pattern ALLOWED_START = Pattern.compile(
-            "^\\s*(SELECT|WITH)\\s+.*", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+    private static final Pattern ALLOWED_START =
+            Pattern.compile("^\\s*(SELECT|WITH)\\s+.*", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 
     /** Forbidden keywords */
     private static final Pattern DANGEROUS = Pattern.compile(
@@ -39,8 +43,7 @@ public class QueryService {
             Pattern.CASE_INSENSITIVE);
 
     /** Detect comments */
-    private static final Pattern COMMENT = Pattern.compile(
-            "--|/\\*|\\*/");
+    private static final Pattern COMMENT = Pattern.compile("--|/\\*|\\*/");
 
     /** Detect semicolons */
     private static final Pattern SEMICOLON = Pattern.compile(";");
@@ -133,8 +136,8 @@ public class QueryService {
     /**
      * Strip string literals to avoid false positives on semicolons/keywords inside strings.
      */
-
     private static final char SINGLE_QUOTE = '\'';
+
     private static final char DOUBLE_QUOTE = '"';
     private static final char BACKSLASH = '\\';
 
@@ -145,15 +148,25 @@ public class QueryService {
         for (int i = 0; i < sql.length(); i++) {
             char c = sql.charAt(i);
             if (!inSingle && !inDouble) {
-                if (c == SINGLE_QUOTE) { inSingle = true; }
-                else if (c == DOUBLE_QUOTE) { inDouble = true; }
-                else { sb.append(c); }
+                if (c == SINGLE_QUOTE) {
+                    inSingle = true;
+                } else if (c == DOUBLE_QUOTE) {
+                    inDouble = true;
+                } else {
+                    sb.append(c);
+                }
             } else if (inSingle) {
-                if (c == BACKSLASH && i + 1 < sql.length()) { i++; }
-                else if (c == SINGLE_QUOTE) { inSingle = false; }
+                if (c == BACKSLASH && i + 1 < sql.length()) {
+                    i++;
+                } else if (c == SINGLE_QUOTE) {
+                    inSingle = false;
+                }
             } else {
-                if (c == BACKSLASH && i + 1 < sql.length()) { i++; }
-                else if (c == DOUBLE_QUOTE) { inDouble = false; }
+                if (c == BACKSLASH && i + 1 < sql.length()) {
+                    i++;
+                } else if (c == DOUBLE_QUOTE) {
+                    inDouble = false;
+                }
             }
         }
         return sb.toString();
@@ -166,10 +179,14 @@ public class QueryService {
         List<String> columns = new ArrayList<>();
         String upper = sql.toUpperCase(Locale.ENGLISH).trim();
         int fromIdx = upper.indexOf(" FROM ");
-        if (fromIdx <= 0) return columns;
+        if (fromIdx <= 0) {
+            return columns;
+        }
 
         String selectPart = sql.substring(6, fromIdx).trim();
-        if ("*".equals(selectPart)) return columns;
+        if ("*".equals(selectPart)) {
+            return columns;
+        }
 
         for (String part : selectPart.split(",")) {
             part = part.trim();

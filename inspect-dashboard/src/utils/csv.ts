@@ -11,7 +11,7 @@
 export function downloadCsv(
   filename: string,
   header: string[],
-  rows: (string | number | null | undefined)[][],
+  rows: (string | number | null | undefined)[][]
 ): void {
   const esc = (v: string | number | null | undefined) => {
     const s = v === null || v === undefined ? '' : String(v);

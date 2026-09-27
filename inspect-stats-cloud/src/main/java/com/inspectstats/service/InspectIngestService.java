@@ -1,22 +1,23 @@
 package com.inspectstats.service;
 
-import com.inspectstats.common.DateRanges;
-import com.inspectstats.common.Texts;
-import com.inspectstats.dto.BatchReportRequest;
-import com.inspectstats.dto.ReportRequest;
-import com.inspectstats.exception.BusinessException;
-import com.inspectstats.mapper.InspectIngestMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.inspectstats.common.DateRanges;
+import com.inspectstats.common.Texts;
+import com.inspectstats.dto.BatchReportRequest;
+import com.inspectstats.dto.ReportRequest;
+import com.inspectstats.exception.BusinessException;
+import com.inspectstats.mapper.InspectIngestMapper;
 
 /**
  * 上报数据入库服务。
@@ -63,8 +64,7 @@ public class InspectIngestService {
      * @param ingestMapper        提交记录与巡检项占位记录的写入 Mapper
      * @param employeeSyncService 按工号补全员工资料的服务；数据源未接入时是空操作
      */
-    public InspectIngestService(InspectIngestMapper ingestMapper,
-                                EmployeeSyncService employeeSyncService) {
+    public InspectIngestService(InspectIngestMapper ingestMapper, EmployeeSyncService employeeSyncService) {
         this.ingestMapper = ingestMapper;
         this.employeeSyncService = employeeSyncService;
     }
@@ -108,7 +108,8 @@ public class InspectIngestService {
         String omrpLink = item.getOmrpAddress();
         String now = DateRanges.formatTimestamp(LocalDateTime.now());
         String submitTime = DateRanges.formatTimestamp(DateRanges.parseIso8601(generation.getGeneratedAt()));
-        String versionCode = Texts.firstNonBlank(generation.getTemplateVersion()).orElse(UNKNOWN_VERSION);
+        String versionCode =
+                Texts.firstNonBlank(generation.getTemplateVersion()).orElse(UNKNOWN_VERSION);
 
         // 口径：该巡检项的「首次提交」记为新增。巡检项主数据是内置的，
         // 因此不能再按「巡检项是否存在」判断。
@@ -123,12 +124,13 @@ public class InspectIngestService {
             String placeholderName = Texts.firstNonBlank(item.getTargetFriendlyName(), item.getTarget())
                     .orElse(itemId);
             ingestMapper.insertPlaceholderItem(itemId, placeholderName, versionCode, omrpLink, now);
-            log.info("Inspection item not in catalogue, registered a placeholder: itemId={}, name={}",
-                    itemId, placeholderName);
+            log.info(
+                    "Inspection item not in catalogue, registered a placeholder: itemId={}, name={}",
+                    itemId,
+                    placeholderName);
         }
 
-        ingestMapper.insertSubmitRecord(itemId, empNo, omrpLink, versionCode,
-                submitType, submitTime, requestId);
+        ingestMapper.insertSubmitRecord(itemId, empNo, omrpLink, versionCode, submitType, submitTime, requestId);
 
         // 按工号补全员工资料：数据源未接入时是空操作，且任何异常都不应让上报失败
         try {
@@ -137,8 +139,14 @@ public class InspectIngestService {
             log.warn("Employee profile fill failed, report still accepted: empNo={}", empNo, e);
         }
 
-        log.info("Report ingested: client={}, requestId={}, itemId={}, empNo={}, omrp={}, type={}",
-                clientId, requestId, itemId, empNo, omrpLink, submitType);
+        log.info(
+                "Report ingested: client={}, requestId={}, itemId={}, empNo={}, omrp={}, type={}",
+                clientId,
+                requestId,
+                itemId,
+                empNo,
+                omrpLink,
+                submitType);
 
         return new IngestResult(trackIdOf(requestId), now, false);
     }
@@ -154,7 +162,8 @@ public class InspectIngestService {
     @Transactional
     public BatchResult ingestBatch(String clientId, String requestId, BatchReportRequest batchRequest) {
         // reports 可能整个缺失，按「空批次」处理，避免在 size() 上抛 NPE
-        List<ReportRequest> reports = Optional.ofNullable(batchRequest.getReports()).orElseGet(List::of);
+        List<ReportRequest> reports =
+                Optional.ofNullable(batchRequest.getReports()).orElseGet(List::of);
         int total = reports.size();
         int success = 0;
         List<Map<String, Object>> failures = new ArrayList<>();
@@ -194,11 +203,43 @@ public class InspectIngestService {
         return trackId.length() <= TRACK_MAX_LEN ? trackId : trackId.substring(0, TRACK_MAX_LEN);
     }
 
-    /** 单条上报的入库结果 */
-    public record IngestResult(String trackId, String recordedAt, boolean isDuplicate) {
-    }
+    /**
+     * 单条上报的入库结果。
+     *
+     * @param trackId     回执标识，形如 {@code trk-<requestId>}；重复上报时与首次一致
+     * @param recordedAt  入库时间（yyyy-MM-dd HH:mm:ss，服务端时钟）
+     * @param isDuplicate 是否命中幂等判重（true 表示本次未写入新记录）
+     */
+    public record IngestResult(String trackId, String recordedAt, boolean isDuplicate) {}
 
-    /** 批量上报的入库结果 */
+    /**
+     * 批量上报的入库结果。
+     *
+     * <p>失败明细在紧凑构造器里做了一次 {@link List#copyOf} —— 结果对象一旦交回调用方
+     * 就不可再被外部改动，避免「调用方改列表、日志里却记录旧内容」这类隐蔽问题。</p>
+     *
+     * @param total    报文里的总条数
+     * @param success  成功入库的条数
+     * @param failed   失败条数，等于 {@code failures.size()}
+     * @param failures 失败明细，每项含 {@code inspect_id} 与 {@code reason}
+     */
     public record BatchResult(int total, int success, int failed, List<Map<String, Object>> failures) {
+
+        /**
+         * 显式写出规范构造器（而不是紧凑构造器）并做防御性拷贝：
+         * 结果对象一旦交回调用方，其失败明细就不可再被外部改动，
+         * 避免「调用方改列表、日志里却记录旧内容」这类隐蔽问题。
+         *
+         * @param total    报文里的总条数
+         * @param success  成功入库的条数
+         * @param failed   失败条数
+         * @param failures 失败明细；此处会被拷贝为不可变列表
+         */
+        public BatchResult(int total, int success, int failed, List<Map<String, Object>> failures) {
+            this.total = total;
+            this.success = success;
+            this.failed = failed;
+            this.failures = List.copyOf(failures);
+        }
     }
 }

@@ -1,6 +1,7 @@
 package com.inspectstats.exception;
 
-import com.inspectstats.common.ApiResponse;
+import java.util.Optional;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
@@ -12,7 +13,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.Optional;
+import com.inspectstats.common.ApiResponse;
 
 /**
  * Global exception handler.

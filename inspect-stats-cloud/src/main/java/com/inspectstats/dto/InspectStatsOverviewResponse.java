@@ -1,12 +1,13 @@
 package com.inspectstats.dto;
 
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.List;
 
 /**
  * 页签一「巡检项统计」聚合响应：KPI 卡片 + 7 张图表的数据集。

@@ -81,18 +81,19 @@ public interface InspectIngestMapper {
      * @param now         当前时间（yyyy-MM-dd HH:mm:ss）
      * @return 受影响行数；目录中已有该巡检项时为 0
      */
-    @Insert("INSERT INTO insp_item (item_id, module_code, item_name_cn, item_name_en, check_category, " +
-            "item_category, version_range, version_code, product_model, product_type, omrp_link, is_push, " +
-            "onnet_cost_seconds, code_lines, is_active, status, created_time, updated_time) " +
-            "VALUES (#{itemId}, NULL, #{itemNameCn}, NULL, NULL, " +
-            "NULL, NULL, #{versionCode}, NULL, NULL, #{omrpLink}, 0, " +
-            "NULL, 0, 1, 'unregistered', #{now}, #{now}) " +
-            "ON CONFLICT (item_id) DO NOTHING")
-    int insertPlaceholderItem(@Param("itemId") String itemId,
-                              @Param("itemNameCn") String itemNameCn,
-                              @Param("versionCode") String versionCode,
-                              @Param("omrpLink") String omrpLink,
-                              @Param("now") String now);
+    @Insert("INSERT INTO insp_item (item_id, module_code, item_name_cn, item_name_en, check_category, "
+            + "item_category, version_range, version_code, product_model, product_type, omrp_link, is_push, "
+            + "onnet_cost_seconds, code_lines, is_active, status, created_time, updated_time) "
+            + "VALUES (#{itemId}, NULL, #{itemNameCn}, NULL, NULL, "
+            + "NULL, NULL, #{versionCode}, NULL, NULL, #{omrpLink}, 0, "
+            + "NULL, 0, 1, 'unregistered', #{now}, #{now}) "
+            + "ON CONFLICT (item_id) DO NOTHING")
+    int insertPlaceholderItem(
+            @Param("itemId") String itemId,
+            @Param("itemNameCn") String itemNameCn,
+            @Param("versionCode") String versionCode,
+            @Param("omrpLink") String omrpLink,
+            @Param("now") String now);
 
     /**
      * 追加一条提交记录，是「最新更新的巡检项」「每日更新」「季度统计」的数据来源。
@@ -108,13 +109,15 @@ public interface InspectIngestMapper {
      * @param remark      备注，写入上报的 X-Request-ID 以支撑幂等判重
      * @return 受影响行数，成功为 1
      */
-    @Insert("INSERT INTO insp_submit_record (item_id, emp_no, omrp_link, version_code, submit_type, submit_time, remark) " +
-            "VALUES (#{itemId}, #{empNo}, #{omrpLink}, #{versionCode}, #{submitType}, #{submitTime}, #{remark})")
-    int insertSubmitRecord(@Param("itemId") String itemId,
-                           @Param("empNo") String empNo,
-                           @Param("omrpLink") String omrpLink,
-                           @Param("versionCode") String versionCode,
-                           @Param("submitType") String submitType,
-                           @Param("submitTime") String submitTime,
-                           @Param("remark") String remark);
+    @Insert(
+            "INSERT INTO insp_submit_record (item_id, emp_no, omrp_link, version_code, submit_type, submit_time, remark) "
+                    + "VALUES (#{itemId}, #{empNo}, #{omrpLink}, #{versionCode}, #{submitType}, #{submitTime}, #{remark})")
+    int insertSubmitRecord(
+            @Param("itemId") String itemId,
+            @Param("empNo") String empNo,
+            @Param("omrpLink") String omrpLink,
+            @Param("versionCode") String versionCode,
+            @Param("submitType") String submitType,
+            @Param("submitTime") String submitTime,
+            @Param("remark") String remark);
 }

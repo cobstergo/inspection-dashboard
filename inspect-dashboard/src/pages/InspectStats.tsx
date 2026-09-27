@@ -2,7 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Card, HBarList, Insights, Kpi, RankList } from '../components/ui';
 import { DailyChart, Donut, QuarterChart } from '../components/charts';
 import { SkeletonOverlay, useToast } from '../components/feedback';
-import { fetchOverview, fetchTopSubmitters, PRODUCT_TYPES, SUBMITTER_DIMS, SUBMITTER_DIM_LABELS } from '../api/inspect';
+import {
+  fetchOverview,
+  fetchTopSubmitters,
+  PRODUCT_TYPES,
+  SUBMITTER_DIMS,
+  SUBMITTER_DIM_LABELS,
+} from '../api/inspect';
 import type { InspectOverview, TopSubmitters } from '../api/inspect';
 
 export interface InspectStatsProps {
@@ -29,19 +35,33 @@ const InspectStats: React.FC<InspectStatsProps> = ({ range, productType, refresh
     let cancelled = false;
     setLoading(true);
     fetchOverview(range, productType || undefined)
-      .then((res) => { if (!cancelled) setData(res); })
-      .catch((e: Error) => { if (!cancelled) toast(`加载失败：${e.message}`, false); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+      .then((res) => {
+        if (!cancelled) setData(res);
+      })
+      .catch((e: Error) => {
+        if (!cancelled) toast(`加载失败：${e.message}`, false);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [range, productType, refreshKey, toast]);
 
   // 提交人排行独立取数：受「产品类型」筛选与「周/月/季」维度共同影响
   useEffect(() => {
     let cancelled = false;
     fetchTopSubmitters(subDim, productType || undefined)
-      .then((res) => { if (!cancelled) setSubmitters(res); })
-      .catch((e: Error) => { if (!cancelled) toast(`提交人排行加载失败：${e.message}`, false); });
-    return () => { cancelled = true; };
+      .then((res) => {
+        if (!cancelled) setSubmitters(res);
+      })
+      .catch((e: Error) => {
+        if (!cancelled) toast(`提交人排行加载失败：${e.message}`, false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [subDim, productType, refreshKey, toast]);
 
   /** 由每日序列派生：本期累计、环比、最活跃日、TOP 领域与模块 */
@@ -71,11 +91,15 @@ const InspectStats: React.FC<InspectStatsProps> = ({ range, productType, refresh
           label="当前库上总巡检项数量"
           num={kpi?.total_items ?? 0}
           unit="项"
-          delta={derived ? {
-            text: `${Math.abs(derived.growth)}%`,
-            up: derived.growth >= 0,
-            mut: '更新量环比',
-          } : undefined}
+          delta={
+            derived
+              ? {
+                  text: `${Math.abs(derived.growth)}%`,
+                  up: derived.growth >= 0,
+                  mut: '更新量环比',
+                }
+              : undefined
+          }
           color={KPI_COLORS[0]}
         />
         <Kpi
@@ -85,7 +109,12 @@ const InspectStats: React.FC<InspectStatsProps> = ({ range, productType, refresh
           note={kpi ? `活跃占比 ${kpi.active_rate}%` : undefined}
           color={KPI_COLORS[1]}
         />
-        <Kpi label="涉及产品领域" num={kpi?.product_type_count ?? 0} unit="类" color={KPI_COLORS[2]} />
+        <Kpi
+          label="涉及产品领域"
+          num={kpi?.product_type_count ?? 0}
+          unit="类"
+          color={KPI_COLORS[2]}
+        />
         <Kpi label="涉及部门" num={kpi?.department_count ?? 0} unit="个" color={KPI_COLORS[3]} />
         <Kpi
           label="巡检项代码量"
@@ -98,14 +127,19 @@ const InspectStats: React.FC<InspectStatsProps> = ({ range, productType, refresh
 
       {derived && kpi && (
         <Insights
-          text={(
+          text={
             <>
               近{range}天累计更新 <b>{derived.curSum}</b> 项，较上期
-              <b>{derived.growth >= 0 ? `增长 ${derived.growth}%` : `下降 ${Math.abs(derived.growth)}%`}</b>；
-              <b>{derived.topType?.name ?? '-'}</b> 类巡检项最多（{derived.topType?.value ?? 0} 项）；
-              最活跃日为 <b>{derived.busy?.label ?? '-'}</b>（{derived.busy?.count ?? 0} 项）。
+              <b>
+                {derived.growth >= 0
+                  ? `增长 ${derived.growth}%`
+                  : `下降 ${Math.abs(derived.growth)}%`}
+              </b>
+              ；<b>{derived.topType?.name ?? '-'}</b> 类巡检项最多（{derived.topType?.value ?? 0}{' '}
+              项）； 最活跃日为 <b>{derived.busy?.label ?? '-'}</b>（{derived.busy?.count ?? 0}{' '}
+              项）。
             </>
-          )}
+          }
           chips={[
             { value: kpi.total_items, label: '巡检项总数' },
             { value: `${kpi.active_rate}%`, label: '活跃率' },
@@ -123,16 +157,32 @@ const InspectStats: React.FC<InspectStatsProps> = ({ range, productType, refresh
         <Card
           span={8}
           title="每日巡检项更新数量"
-          headExtra={(
+          headExtra={
             <div className="mini-toggle">
-              <button className={dailyType === 'area' ? 'active' : ''} onClick={() => setDailyType('area')}>面积</button>
-              <button className={dailyType === 'bar' ? 'active' : ''} onClick={() => setDailyType('bar')}>柱状</button>
+              <button
+                className={dailyType === 'area' ? 'active' : ''}
+                onClick={() => setDailyType('area')}
+              >
+                面积
+              </button>
+              <button
+                className={dailyType === 'bar' ? 'active' : ''}
+                onClick={() => setDailyType('bar')}
+              >
+                柱状
+              </button>
             </div>
-          )}
+          }
         >
           <div className="chart-legend">
-            <span className="l"><span className="sw" />本期</span>
-            <span className="l"><span className="sw dash" />上期</span>
+            <span className="l">
+              <span className="sw" />
+              本期
+            </span>
+            <span className="l">
+              <span className="sw dash" />
+              上期
+            </span>
           </div>
           <DailyChart current={daily.current} previous={daily.previous} type={dailyType} />
         </Card>
@@ -156,10 +206,12 @@ const InspectStats: React.FC<InspectStatsProps> = ({ range, productType, refresh
         <Card
           span={4}
           title="提交人排行"
-          hint={submitters
-            ? `${SUBMITTER_DIM_LABELS[subDim]} ${submitters.start_date} ~ ${submitters.end_date} · ${productType || '全部产品类型'}`
-            : undefined}
-          headExtra={(
+          hint={
+            submitters
+              ? `${SUBMITTER_DIM_LABELS[subDim]} ${submitters.start_date} ~ ${submitters.end_date} · ${productType || '全部产品类型'}`
+              : undefined
+          }
+          headExtra={
             <div className="mini-toggle">
               {SUBMITTER_DIMS.map((d) => (
                 <button
@@ -171,7 +223,7 @@ const InspectStats: React.FC<InspectStatsProps> = ({ range, productType, refresh
                 </button>
               ))}
             </div>
-          )}
+          }
         >
           <RankList
             data={(submitters?.submitters ?? []).map((s) => ({

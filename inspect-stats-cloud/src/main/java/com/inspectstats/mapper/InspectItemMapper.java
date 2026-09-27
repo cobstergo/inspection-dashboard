@@ -1,11 +1,11 @@
 package com.inspectstats.mapper;
 
+import java.util.List;
+import java.util.Map;
+
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
-
-import java.util.List;
-import java.util.Map;
 
 /**
  * Inspection item Mapper (MyBatis, annotation SQL only).
@@ -36,13 +36,12 @@ public interface InspectItemMapper {
      * @param productType 产品类型筛选；为 null 表示统计全部类型
      * @return 单行结果，别名 total_items / active_items / total_code_lines
      */
-    @Select("<script>" +
-            "SELECT COUNT(*) AS total_items, " +
-            "COALESCE(SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END), 0) AS active_items, " +
-            "COALESCE(SUM(code_lines), 0) AS total_code_lines " +
-            "FROM insp_item " +
-            "<where><if test='productType != null'>product_type = #{productType}</if></where>" +
-            "</script>")
+    @Select("<script>" + "SELECT COUNT(*) AS total_items, "
+            + "COALESCE(SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END), 0) AS active_items, "
+            + "COALESCE(SUM(code_lines), 0) AS total_code_lines "
+            + "FROM insp_item "
+            + "<where><if test='productType != null'>product_type = #{productType}</if></where>"
+            + "</script>")
     Map<String, Object> kpiTotals(@Param("productType") String productType);
 
     /**
@@ -53,11 +52,10 @@ public interface InspectItemMapper {
      * @param productType 产品类型筛选；为 null 表示全部
      * @return 单行结果，别名 cnt
      */
-    @Select("<script>" +
-            "SELECT COUNT(DISTINCT product_type) AS cnt FROM insp_item " +
-            "WHERE product_type IS NOT NULL AND product_type &lt;&gt; '' " +
-            "<if test='productType != null'>AND product_type = #{productType}</if>" +
-            "</script>")
+    @Select("<script>" + "SELECT COUNT(DISTINCT product_type) AS cnt FROM insp_item "
+            + "WHERE product_type IS NOT NULL AND product_type &lt;&gt; '' "
+            + "<if test='productType != null'>AND product_type = #{productType}</if>"
+            + "</script>")
     Map<String, Object> countProductTypes(@Param("productType") String productType);
 
     /**
@@ -68,14 +66,13 @@ public interface InspectItemMapper {
      * @param productType 产品类型筛选；为 null 表示全部
      * @return 单行结果，别名 cnt
      */
-    @Select("<script>" +
-            "SELECT COUNT(DISTINCT e.dept_id) AS cnt " +
-            "FROM insp_submit_record r " +
-            "JOIN employee e ON e.emp_no = r.emp_no " +
-            "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>" +
-            "WHERE e.dept_id IS NOT NULL AND e.dept_id &lt;&gt; '' " +
-            "<if test='productType != null'>AND i.product_type = #{productType}</if>" +
-            "</script>")
+    @Select("<script>" + "SELECT COUNT(DISTINCT e.dept_id) AS cnt "
+            + "FROM insp_submit_record r "
+            + "JOIN employee e ON e.emp_no = r.emp_no "
+            + "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>"
+            + "WHERE e.dept_id IS NOT NULL AND e.dept_id &lt;&gt; '' "
+            + "<if test='productType != null'>AND i.product_type = #{productType}</if>"
+            + "</script>")
     Map<String, Object> countDepartments(@Param("productType") String productType);
 
     // ---- 图表数据 ----
@@ -86,13 +83,12 @@ public interface InspectItemMapper {
      * @param productType 产品类型筛选；为 null 表示全部（筛选后只剩一个分组）
      * @return 每行 name / cnt
      */
-    @Select("<script>" +
-            "SELECT COALESCE(product_type, '未分类') AS name, COUNT(*) AS cnt " +
-            "FROM insp_item " +
-            "<where><if test='productType != null'>product_type = #{productType}</if></where>" +
-            "GROUP BY COALESCE(product_type, '未分类') " +
-            "ORDER BY cnt DESC" +
-            "</script>")
+    @Select("<script>" + "SELECT COALESCE(product_type, '未分类') AS name, COUNT(*) AS cnt "
+            + "FROM insp_item "
+            + "<where><if test='productType != null'>product_type = #{productType}</if></where>"
+            + "GROUP BY COALESCE(product_type, '未分类') "
+            + "ORDER BY cnt DESC"
+            + "</script>")
     List<Map<String, Object>> statsByProductType(@Param("productType") String productType);
 
     /**
@@ -101,16 +97,15 @@ public interface InspectItemMapper {
      * @param productType 产品类型筛选；为 null 表示全部
      * @return 每行 name / cnt
      */
-    @Select("<script>" +
-            "SELECT d.dept_name AS name, COUNT(DISTINCT r.item_id) AS cnt " +
-            "FROM insp_submit_record r " +
-            "JOIN employee e ON e.emp_no = r.emp_no " +
-            "JOIN department d ON d.dept_id = e.dept_id " +
-            "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>" +
-            "<where><if test='productType != null'>i.product_type = #{productType}</if></where>" +
-            "GROUP BY d.dept_name " +
-            "ORDER BY cnt DESC" +
-            "</script>")
+    @Select("<script>" + "SELECT d.dept_name AS name, COUNT(DISTINCT r.item_id) AS cnt "
+            + "FROM insp_submit_record r "
+            + "JOIN employee e ON e.emp_no = r.emp_no "
+            + "JOIN department d ON d.dept_id = e.dept_id "
+            + "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>"
+            + "<where><if test='productType != null'>i.product_type = #{productType}</if></where>"
+            + "GROUP BY d.dept_name "
+            + "ORDER BY cnt DESC"
+            + "</script>")
     List<Map<String, Object>> statsByDepartment(@Param("productType") String productType);
 
     /**
@@ -127,14 +122,13 @@ public interface InspectItemMapper {
      * @param productType 产品类型筛选；为 null 表示全部
      * @return 每行 name / cnt
      */
-    @Select("<script>" +
-            "SELECT COALESCE(d.dept_name, i.module_code, '未分类') AS name, COUNT(*) AS cnt " +
-            "FROM insp_item i " +
-            "LEFT JOIN department d ON d.dept_id = i.module_code " +
-            "<where><if test='productType != null'>i.product_type = #{productType}</if></where>" +
-            "GROUP BY COALESCE(d.dept_name, i.module_code, '未分类') " +
-            "ORDER BY cnt DESC" +
-            "</script>")
+    @Select("<script>" + "SELECT COALESCE(d.dept_name, i.module_code, '未分类') AS name, COUNT(*) AS cnt "
+            + "FROM insp_item i "
+            + "LEFT JOIN department d ON d.dept_id = i.module_code "
+            + "<where><if test='productType != null'>i.product_type = #{productType}</if></where>"
+            + "GROUP BY COALESCE(d.dept_name, i.module_code, '未分类') "
+            + "ORDER BY cnt DESC"
+            + "</script>")
     List<Map<String, Object>> statsByModule(@Param("productType") String productType);
 
     /**
@@ -146,13 +140,12 @@ public interface InspectItemMapper {
      * @param productType 产品类型筛选；为 null 表示全部
      * @return 每行 name / cnt
      */
-    @Select("<script>" +
-            "SELECT COALESCE(version_code, 'unknown') AS name, COUNT(*) AS cnt " +
-            "FROM insp_item " +
-            "<where><if test='productType != null'>product_type = #{productType}</if></where>" +
-            "GROUP BY COALESCE(version_code, 'unknown') " +
-            "ORDER BY cnt DESC" +
-            "</script>")
+    @Select("<script>" + "SELECT COALESCE(version_code, 'unknown') AS name, COUNT(*) AS cnt "
+            + "FROM insp_item "
+            + "<where><if test='productType != null'>product_type = #{productType}</if></where>"
+            + "GROUP BY COALESCE(version_code, 'unknown') "
+            + "ORDER BY cnt DESC"
+            + "</script>")
     List<Map<String, Object>> statsByVersion(@Param("productType") String productType);
 
     /**
@@ -163,18 +156,16 @@ public interface InspectItemMapper {
      * @param productType 产品类型筛选；为 null 表示全部
      * @return 每行 d（yyyy-MM-dd）/ cnt
      */
-    @Select("<script>" +
-            "SELECT SUBSTR(CAST(r.submit_time AS TEXT), 1, 10) AS d, COUNT(*) AS cnt " +
-            "FROM insp_submit_record r " +
-            "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>" +
-            "WHERE r.submit_time &gt;= #{start} AND r.submit_time &lt; #{end} " +
-            "<if test='productType != null'>AND i.product_type = #{productType} </if>" +
-            "GROUP BY SUBSTR(CAST(r.submit_time AS TEXT), 1, 10) " +
-            "ORDER BY d" +
-            "</script>")
-    List<Map<String, Object>> dailyUpdates(@Param("start") String start,
-                                           @Param("end") String end,
-                                           @Param("productType") String productType);
+    @Select("<script>" + "SELECT SUBSTR(CAST(r.submit_time AS TEXT), 1, 10) AS d, COUNT(*) AS cnt "
+            + "FROM insp_submit_record r "
+            + "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>"
+            + "WHERE r.submit_time &gt;= #{start} AND r.submit_time &lt; #{end} "
+            + "<if test='productType != null'>AND i.product_type = #{productType} </if>"
+            + "GROUP BY SUBSTR(CAST(r.submit_time AS TEXT), 1, 10) "
+            + "ORDER BY d"
+            + "</script>")
+    List<Map<String, Object>> dailyUpdates(
+            @Param("start") String start, @Param("end") String end, @Param("productType") String productType);
 
     /**
      * 区间内每月提交次数；季度折算在 Service 侧完成，
@@ -185,20 +176,18 @@ public interface InspectItemMapper {
      * @param productType 产品类型筛选；为 null 表示全部
      * @return 每行 ym（yyyy-MM）/ added（新增条数）/ active_cnt（去重巡检项数）
      */
-    @Select("<script>" +
-            "SELECT SUBSTR(CAST(r.submit_time AS TEXT), 1, 7) AS ym, " +
-            "SUM(CASE WHEN r.submit_type = '新增' THEN 1 ELSE 0 END) AS added, " +
-            "COUNT(DISTINCT r.item_id) AS active_cnt " +
-            "FROM insp_submit_record r " +
-            "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>" +
-            "WHERE r.submit_time &gt;= #{start} AND r.submit_time &lt; #{end} " +
-            "<if test='productType != null'>AND i.product_type = #{productType} </if>" +
-            "GROUP BY SUBSTR(CAST(r.submit_time AS TEXT), 1, 7) " +
-            "ORDER BY ym" +
-            "</script>")
-    List<Map<String, Object>> monthlyUpdates(@Param("start") String start,
-                                             @Param("end") String end,
-                                             @Param("productType") String productType);
+    @Select("<script>" + "SELECT SUBSTR(CAST(r.submit_time AS TEXT), 1, 7) AS ym, "
+            + "SUM(CASE WHEN r.submit_type = '新增' THEN 1 ELSE 0 END) AS added, "
+            + "COUNT(DISTINCT r.item_id) AS active_cnt "
+            + "FROM insp_submit_record r "
+            + "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>"
+            + "WHERE r.submit_time &gt;= #{start} AND r.submit_time &lt; #{end} "
+            + "<if test='productType != null'>AND i.product_type = #{productType} </if>"
+            + "GROUP BY SUBSTR(CAST(r.submit_time AS TEXT), 1, 7) "
+            + "ORDER BY ym"
+            + "</script>")
+    List<Map<String, Object>> monthlyUpdates(
+            @Param("start") String start, @Param("end") String end, @Param("productType") String productType);
 
     // ---- 明细查询 ----
 
@@ -216,49 +205,49 @@ public interface InspectItemMapper {
      * @param orderDir    ASC or DESC
      * @return detail rows keyed by column alias
      */
-    @Select("<script>" +
-            "SELECT i.item_id, i.module_code, COALESCE(md.dept_name, i.module_code) AS module_name, " +
-            "i.item_name_cn, i.item_name_en, " +
-            "i.check_category, i.item_category, " +
-            "COALESCE(i.version_range, i.version_code) AS version_range, " +
-            "i.product_model, i.product_type, " +
-            "i.omrp_link, i.is_push, i.onnet_cost_seconds, i.code_lines, i.is_active, " +
-            "r.submit_time, e.emp_no, e.emp_name, d.dept_id, d.dept_name " +
-            "FROM insp_item i " +
-            "LEFT JOIN department md ON md.dept_id = i.module_code " +
-            "LEFT JOIN insp_submit_record r ON r.submit_id = (" +
-            "SELECT r2.submit_id FROM insp_submit_record r2 WHERE r2.item_id = i.item_id " +
-            "ORDER BY r2.submit_time DESC, r2.submit_id DESC LIMIT 1) " +
-            "LEFT JOIN employee e ON e.emp_no = r.emp_no " +
-            "LEFT JOIN department d ON d.dept_id = e.dept_id " +
-            "<where>" +
-            "<if test='productType != null'> AND i.product_type = #{productType}</if>" +
-            "<if test='keyword != null'> AND (" +
-            "LOWER(i.item_id) LIKE #{keyword} " +
-            "OR LOWER(i.item_name_cn) LIKE #{keyword} " +
-            "OR LOWER(COALESCE(i.item_name_en, '')) LIKE #{keyword} " +
-            "OR LOWER(COALESCE(i.product_model, '')) LIKE #{keyword} " +
-            "OR LOWER(COALESCE(i.version_range, '')) LIKE #{keyword} " +
-            "OR LOWER(COALESCE(i.version_code, '')) LIKE #{keyword} " +
-            "OR LOWER(COALESCE(i.product_type, '')) LIKE #{keyword} " +
-            "OR LOWER(COALESCE(i.check_category, '')) LIKE #{keyword} " +
-            "OR LOWER(COALESCE(i.item_category, '')) LIKE #{keyword} " +
-            "OR LOWER(COALESCE(md.dept_name, '')) LIKE #{keyword} " +
-            "OR LOWER(COALESCE(i.module_code, '')) LIKE #{keyword} " +
-            "OR LOWER(COALESCE(e.emp_name, '')) LIKE #{keyword} " +
-            "OR LOWER(COALESCE(e.emp_no, '')) LIKE #{keyword} " +
-            ")</if>" +
-            "<if test='startTime != null'> AND r.submit_time &gt;= #{startTime}</if>" +
-            "<if test='endTime != null'> AND r.submit_time &lt; #{endTime}</if>" +
-            "</where>" +
-            "ORDER BY ${orderBy} ${orderDir}, i.item_id ASC" +
-            "</script>")
-    List<Map<String, Object>> queryItems(@Param("productType") String productType,
-                                         @Param("keyword") String keyword,
-                                         @Param("startTime") String startTime,
-                                         @Param("endTime") String endTime,
-                                         @Param("orderBy") String orderBy,
-                                         @Param("orderDir") String orderDir);
+    @Select("<script>" + "SELECT i.item_id, i.module_code, COALESCE(md.dept_name, i.module_code) AS module_name, "
+            + "i.item_name_cn, i.item_name_en, "
+            + "i.check_category, i.item_category, "
+            + "COALESCE(i.version_range, i.version_code) AS version_range, "
+            + "i.product_model, i.product_type, "
+            + "i.omrp_link, i.is_push, i.onnet_cost_seconds, i.code_lines, i.is_active, "
+            + "r.submit_time, e.emp_no, e.emp_name, d.dept_id, d.dept_name "
+            + "FROM insp_item i "
+            + "LEFT JOIN department md ON md.dept_id = i.module_code "
+            + "LEFT JOIN insp_submit_record r ON r.submit_id = ("
+            + "SELECT r2.submit_id FROM insp_submit_record r2 WHERE r2.item_id = i.item_id "
+            + "ORDER BY r2.submit_time DESC, r2.submit_id DESC LIMIT 1) "
+            + "LEFT JOIN employee e ON e.emp_no = r.emp_no "
+            + "LEFT JOIN department d ON d.dept_id = e.dept_id "
+            + "<where>"
+            + "<if test='productType != null'> AND i.product_type = #{productType}</if>"
+            + "<if test='keyword != null'> AND ("
+            + "LOWER(i.item_id) LIKE #{keyword} "
+            + "OR LOWER(i.item_name_cn) LIKE #{keyword} "
+            + "OR LOWER(COALESCE(i.item_name_en, '')) LIKE #{keyword} "
+            + "OR LOWER(COALESCE(i.product_model, '')) LIKE #{keyword} "
+            + "OR LOWER(COALESCE(i.version_range, '')) LIKE #{keyword} "
+            + "OR LOWER(COALESCE(i.version_code, '')) LIKE #{keyword} "
+            + "OR LOWER(COALESCE(i.product_type, '')) LIKE #{keyword} "
+            + "OR LOWER(COALESCE(i.check_category, '')) LIKE #{keyword} "
+            + "OR LOWER(COALESCE(i.item_category, '')) LIKE #{keyword} "
+            + "OR LOWER(COALESCE(md.dept_name, '')) LIKE #{keyword} "
+            + "OR LOWER(COALESCE(i.module_code, '')) LIKE #{keyword} "
+            + "OR LOWER(COALESCE(e.emp_name, '')) LIKE #{keyword} "
+            + "OR LOWER(COALESCE(e.emp_no, '')) LIKE #{keyword} "
+            + ")</if>"
+            + "<if test='startTime != null'> AND r.submit_time &gt;= #{startTime}</if>"
+            + "<if test='endTime != null'> AND r.submit_time &lt; #{endTime}</if>"
+            + "</where>"
+            + "ORDER BY ${orderBy} ${orderDir}, i.item_id ASC"
+            + "</script>")
+    List<Map<String, Object>> queryItems(
+            @Param("productType") String productType,
+            @Param("keyword") String keyword,
+            @Param("startTime") String startTime,
+            @Param("endTime") String endTime,
+            @Param("orderBy") String orderBy,
+            @Param("orderDir") String orderDir);
 
     /**
      * 统计区间内各提交人的提交次数（对应 demo 的「提交人排行」卡片）。
@@ -277,23 +266,21 @@ public interface InspectItemMapper {
      * @param productType 产品类型筛选；为 null 表示不筛选
      * @return 每个提交人一行，含 emp_no / emp_name / dept_name / cnt，按 cnt 降序
      */
-    @Select("<script>" +
-            "SELECT r.emp_no AS emp_no, " +
-            "COALESCE(e.emp_name, r.emp_no) AS emp_name, " +
-            "d.dept_name AS dept_name, " +
-            "COUNT(*) AS cnt " +
-            "FROM insp_submit_record r " +
-            "LEFT JOIN employee e ON e.emp_no = r.emp_no " +
-            "LEFT JOIN department d ON d.dept_id = e.dept_id " +
-            "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>" +
-            "WHERE r.submit_time &gt;= #{start} AND r.submit_time &lt; #{end} " +
-            "<if test='productType != null'>AND i.product_type = #{productType} </if>" +
-            "GROUP BY r.emp_no, COALESCE(e.emp_name, r.emp_no), d.dept_name " +
-            "ORDER BY cnt DESC, r.emp_no ASC" +
-            "</script>")
-    List<Map<String, Object>> topSubmitters(@Param("start") String start,
-                                            @Param("end") String end,
-                                            @Param("productType") String productType);
+    @Select("<script>" + "SELECT r.emp_no AS emp_no, "
+            + "COALESCE(e.emp_name, r.emp_no) AS emp_name, "
+            + "d.dept_name AS dept_name, "
+            + "COUNT(*) AS cnt "
+            + "FROM insp_submit_record r "
+            + "LEFT JOIN employee e ON e.emp_no = r.emp_no "
+            + "LEFT JOIN department d ON d.dept_id = e.dept_id "
+            + "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>"
+            + "WHERE r.submit_time &gt;= #{start} AND r.submit_time &lt; #{end} "
+            + "<if test='productType != null'>AND i.product_type = #{productType} </if>"
+            + "GROUP BY r.emp_no, COALESCE(e.emp_name, r.emp_no), d.dept_name "
+            + "ORDER BY cnt DESC, r.emp_no ASC"
+            + "</script>")
+    List<Map<String, Object>> topSubmitters(
+            @Param("start") String start, @Param("end") String end, @Param("productType") String productType);
 
     /**
      * All departments (flat), used by the service to rebuild the 1..6 level path in Java

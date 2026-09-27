@@ -1,0 +1,61 @@
+# ============================================================
+# 统一编辑器约定（EditorConfig）
+# https://editorconfig.org —— VS Code / IDEA / Vim 均原生或插件支持
+# 本文件是**跨三端**的格式基线：Java 后端、TS 前端、Python CLI
+# ============================================================
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+max_line_length = 140
+
+# ---- Java：4 空格、120 列（由 Spotless + palantir-java-format 强制执行）----
+[*.java]
+indent_size = 4
+max_line_length = 120
+
+# ---- Web 前端：2 空格（由 Prettier 强制执行）----
+[*.{ts,tsx,js,jsx,mjs,cjs,json,jsonc,css,scss,html,yml,yaml}]
+indent_size = 2
+max_line_length = 100
+
+# ---- Python：4 空格、100 列（由 Ruff 强制执行）----
+[*.py]
+indent_size = 4
+max_line_length = 100
+
+# ---- SQL：本项目的建表/迁移脚本统一 4 空格、140 列 ----
+[*.sql]
+indent_size = 4
+max_line_length = 140
+
+# ---- Markdown：保留行尾空格（两个空格 = 换行），不强制 80 列 ----
+[*.md]
+trim_trailing_whitespace = false
+max_line_length = off
+
+# ---- 模板：Jinja2 生成的巡检脚本按 Python 规范 ----
+[*.j2]
+indent_size = 4
+max_line_length = 100
+
+# ---- Windows 脚本 ----
+[*.ps1]
+indent_size = 4
+
+[*.{cmd,bat}]
+end_of_line = crlf
+
+# ---- Makefile 必须用 Tab ----
+[Makefile]
+indent_style = tab
+
+# ---- 二进制/生成物，不做任何文本处理 ----
+[*.{png,jpg,jpeg,gif,ico,pdf,zip,gz,jar,db,sqlite,sqlite3,woff,woff2}]
+insert_final_newline = false
+trim_trailing_whitespace = false

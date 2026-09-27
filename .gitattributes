@@ -1,0 +1,55 @@
+# ============================================================
+# Git 文本属性 —— 统一换行符，避免 CRLF/LF 在 diff 与 CI 之间来回抖动
+# ============================================================
+# 默认：交给 git 判断是否文本文件，并统一按 LF 存入仓库
+* text=auto
+
+# ---- 源码：仓库内一律 LF，检出后也保持 LF（与 .editorconfig 一致）----
+*.java   text eol=lf
+*.kt     text eol=lf
+*.ts     text eol=lf
+*.tsx    text eol=lf
+*.js     text eol=lf
+*.jsx    text eol=lf
+*.mjs    text eol=lf
+*.cjs    text eol=lf
+*.json   text eol=lf
+*.css    text eol=lf
+*.scss   text eol=lf
+*.html   text eol=lf
+*.py     text eol=lf
+*.j2     text eol=lf
+*.sql    text eol=lf
+*.md     text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+*.xml    text eol=lf
+*.toml   text eol=lf
+*.properties text eol=lf
+
+# ---- Windows 专用脚本保持 CRLF，双击/命令行行为才正常 ----
+*.cmd    text eol=crlf
+*.bat    text eol=crlf
+*.ps1    text eol=crlf
+
+# ---- 二进制：禁止任何行尾转换与 diff ----
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.ico    binary
+*.pdf    binary
+*.zip    binary
+*.gz     binary
+*.jar    binary
+*.db     binary
+*.sqlite binary
+*.sqlite3 binary
+*.woff   binary
+*.woff2  binary
+
+# ---- 生成的产物不参与统计，也不在 Code Review 里刷屏 ----
+package-lock.json -diff linguist-generated
+pnpm-lock.yaml    -diff linguist-generated
+target/**         -diff linguist-generated
+dist/**           -diff linguist-generated

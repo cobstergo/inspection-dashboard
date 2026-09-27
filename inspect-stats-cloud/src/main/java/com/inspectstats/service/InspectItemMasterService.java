@@ -1,5 +1,12 @@
 package com.inspectstats.service;
 
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+
+import javax.sql.DataSource;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,12 +17,6 @@ import org.springframework.core.io.support.EncodedResource;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-
-import javax.sql.DataSource;
-import java.nio.charset.StandardCharsets;
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.Statement;
 
 /**
  * 巡检项主数据刷新服务。
@@ -99,8 +100,8 @@ public class InspectItemMasterService {
      */
     public int refresh() throws Exception {
         try (Connection conn = dataSource.getConnection()) {
-            ScriptUtils.executeSqlScript(conn,
-                    new EncodedResource(new ClassPathResource(MASTER_SCRIPT), StandardCharsets.UTF_8));
+            ScriptUtils.executeSqlScript(
+                    conn, new EncodedResource(new ClassPathResource(MASTER_SCRIPT), StandardCharsets.UTF_8));
             return countItems(conn);
         }
     }
@@ -116,14 +117,13 @@ public class InspectItemMasterService {
             int count = refresh();
             log.info("Item catalogue refreshed ({}): {} rows in insp_item", trigger, count);
         } catch (Exception e) {
-            log.error("Item catalogue refresh failed ({}), skipped; ingest and dashboard are unaffected",
-                    trigger, e);
+            log.error("Item catalogue refresh failed ({}), skipped; ingest and dashboard are unaffected", trigger, e);
         }
     }
 
     private int countItems(Connection conn) throws Exception {
         try (Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM insp_item")) {
+                ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM insp_item")) {
             return rs.next() ? rs.getInt(1) : 0;
         }
     }

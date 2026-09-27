@@ -1,13 +1,13 @@
 package com.inspectstats.mapper;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
-
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 /**
  * Operations comparison report Mapper (MyBatis, annotation SQL only).
@@ -29,10 +29,10 @@ public interface OpReportMapper {
      *
      * @return rows of stat_period and the five operation metrics
      */
-    @Select("SELECT stat_period, target_user_count, covered_user_count, coverage_rate, " +
-            "week_active_count, usage_freq " +
-            "FROM op_report " +
-            "ORDER BY stat_period DESC")
+    @Select("SELECT stat_period, target_user_count, covered_user_count, coverage_rate, "
+            + "week_active_count, usage_freq "
+            + "FROM op_report "
+            + "ORDER BY stat_period DESC")
     List<Map<String, Object>> findAllNewestFirst();
 
     /**
@@ -42,8 +42,8 @@ public interface OpReportMapper {
      * @param end   区间上界（yyyy-MM-dd HH:mm:ss，开区间）
      * @return 去重后的 emp_no 数量
      */
-    @Select("SELECT COUNT(DISTINCT emp_no) FROM insp_submit_record " +
-            "WHERE submit_time >= #{start} AND submit_time < #{end}")
+    @Select("SELECT COUNT(DISTINCT emp_no) FROM insp_submit_record "
+            + "WHERE submit_time >= #{start} AND submit_time < #{end}")
     int countDistinctUsers(@Param("start") String start, @Param("end") String end);
 
     /**
@@ -53,8 +53,7 @@ public interface OpReportMapper {
      * @param end   区间上界（开区间）
      * @return 提交记录条数
      */
-    @Select("SELECT COUNT(*) FROM insp_submit_record " +
-            "WHERE submit_time >= #{start} AND submit_time < #{end}")
+    @Select("SELECT COUNT(*) FROM insp_submit_record " + "WHERE submit_time >= #{start} AND submit_time < #{end}")
     int countSubmits(@Param("start") String start, @Param("end") String end);
 
     /**
@@ -102,20 +101,21 @@ public interface OpReportMapper {
      * @param createdTime      本次统计时间（yyyy-MM-dd HH:mm:ss）
      * @return 受影响行数
      */
-    @Insert("INSERT INTO op_report (stat_period, covered_user_count, week_active_count, usage_freq, " +
-            "coverage_rate, created_time) " +
-            "VALUES (#{statPeriod}, #{coveredUserCount}, #{weekActiveCount}, #{usageFreq}, " +
-            "#{coverageRate}, #{createdTime}) " +
-            "ON CONFLICT (stat_period) DO UPDATE SET " +
-            "covered_user_count = excluded.covered_user_count, " +
-            "week_active_count  = excluded.week_active_count, " +
-            "usage_freq         = excluded.usage_freq, " +
-            "coverage_rate      = COALESCE(excluded.coverage_rate, op_report.coverage_rate), " +
-            "created_time       = excluded.created_time")
-    int upsertComputed(@Param("statPeriod") String statPeriod,
-                       @Param("coveredUserCount") int coveredUserCount,
-                       @Param("weekActiveCount") int weekActiveCount,
-                       @Param("usageFreq") Double usageFreq,
-                       @Param("coverageRate") Double coverageRate,
-                       @Param("createdTime") String createdTime);
+    @Insert("INSERT INTO op_report (stat_period, covered_user_count, week_active_count, usage_freq, "
+            + "coverage_rate, created_time) "
+            + "VALUES (#{statPeriod}, #{coveredUserCount}, #{weekActiveCount}, #{usageFreq}, "
+            + "#{coverageRate}, #{createdTime}) "
+            + "ON CONFLICT (stat_period) DO UPDATE SET "
+            + "covered_user_count = excluded.covered_user_count, "
+            + "week_active_count  = excluded.week_active_count, "
+            + "usage_freq         = excluded.usage_freq, "
+            + "coverage_rate      = COALESCE(excluded.coverage_rate, op_report.coverage_rate), "
+            + "created_time       = excluded.created_time")
+    int upsertComputed(
+            @Param("statPeriod") String statPeriod,
+            @Param("coveredUserCount") int coveredUserCount,
+            @Param("weekActiveCount") int weekActiveCount,
+            @Param("usageFreq") Double usageFreq,
+            @Param("coverageRate") Double coverageRate,
+            @Param("createdTime") String createdTime);
 }

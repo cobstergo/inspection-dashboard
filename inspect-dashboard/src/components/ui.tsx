@@ -29,9 +29,21 @@ export interface CardProps {
  */
 export const Card: React.FC<CardProps> = ({ span = 12, title, hint, headExtra, children }) => (
   <div className={`card span${span}`}>
-    {title && (headExtra
-      ? <div className="chart-head"><h3><i className="mk" />{title}</h3>{headExtra}</div>
-      : <h3><i className="mk" />{title}</h3>)}
+    {title &&
+      (headExtra ? (
+        <div className="chart-head">
+          <h3>
+            <i className="mk" />
+            {title}
+          </h3>
+          {headExtra}
+        </div>
+      ) : (
+        <h3>
+          <i className="mk" />
+          {title}
+        </h3>
+      ))}
     {hint && <div className="hint">{hint}</div>}
     {children}
   </div>
@@ -53,13 +65,23 @@ const Spark: React.FC<{ vals: number[]; color: string }> = ({ vals, color }) => 
   if (vals.length < 2) return <svg className="spark" viewBox={`0 0 ${w} ${h}`} />;
   const max = Math.max(...vals);
   const min = Math.min(...vals);
-  const rng = (max - min) || 1;
+  const rng = max - min || 1;
   const pts = vals
-    .map((v, i) => `${((i / (vals.length - 1)) * w).toFixed(1)},${(h - ((v - min) / rng) * (h - 6) - 3).toFixed(1)}`)
+    .map(
+      (v, i) =>
+        `${((i / (vals.length - 1)) * w).toFixed(1)},${(h - ((v - min) / rng) * (h - 6) - 3).toFixed(1)}`
+    )
     .join(' ');
   return (
     <svg className="spark" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-      <polyline points={pts} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <polyline
+        points={pts}
+        fill="none"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 };
@@ -104,16 +126,18 @@ export const Kpi: React.FC<KpiProps> = ({ label, num, unit, delta, note, color, 
       {unit && <small>{unit}</small>}
     </div>
     <div className="kpi-bottom">
-      {delta
-        ? (
-          <span className={`delta ${delta.up ? 'up' : 'down'}`}>
-            {delta.up ? '▲' : '▼'} {delta.text}
-            {delta.mut && <span className="mut">{delta.mut}</span>}
-          </span>
-        )
-        : note
-          ? <span className="delta"><span className="mut">{note}</span></span>
-          : <span />}
+      {delta ? (
+        <span className={`delta ${delta.up ? 'up' : 'down'}`}>
+          {delta.up ? '▲' : '▼'} {delta.text}
+          {delta.mut && <span className="mut">{delta.mut}</span>}
+        </span>
+      ) : note ? (
+        <span className="delta">
+          <span className="mut">{note}</span>
+        </span>
+      ) : (
+        <span />
+      )}
       {spark && spark.length > 1 && <Spark vals={spark} color={color} />}
     </div>
   </div>
@@ -183,7 +207,11 @@ export const HBarList: React.FC<HBarListProps> = ({ data, onDrill }) => {
   }, [data]);
 
   if (!data.length) {
-    return <div className="empty"><div className="big">▤</div>暂无数据</div>;
+    return (
+      <div className="empty">
+        <div className="big">▤</div>暂无数据
+      </div>
+    );
   }
 
   const max = Math.max(...data.map((d) => d.value)) || 1;
@@ -197,11 +225,11 @@ export const HBarList: React.FC<HBarListProps> = ({ data, onDrill }) => {
           <div className="hbar-track">
             <div
               className={`hbar-fill ${BAR_CLASSES[i % BAR_CLASSES.length]}`}
-              style={{ width: ready ? `${(d.value / max * 100).toFixed(1)}%` : '0%' }}
+              style={{ width: ready ? `${((d.value / max) * 100).toFixed(1)}%` : '0%' }}
             />
           </div>
           <div className="val">{d.value}</div>
-          <div className="pct">{(d.value / total * 100).toFixed(1)}%</div>
+          <div className="pct">{((d.value / total) * 100).toFixed(1)}%</div>
         </div>
       ))}
     </>
@@ -237,7 +265,11 @@ export interface RankListProps {
  */
 export const RankList: React.FC<RankListProps> = ({ data, order, onDrill }) => {
   if (!data.length) {
-    return <div className="empty"><div className="big">▤</div>暂无数据</div>;
+    return (
+      <div className="empty">
+        <div className="big">▤</div>暂无数据
+      </div>
+    );
   }
   const sorted = order
     ? [...data].sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name))
@@ -252,11 +284,14 @@ export const RankList: React.FC<RankListProps> = ({ data, order, onDrill }) => {
           <span className="rank-idx">{i + 1}</span>
           <span className="rank-name">{d.name}</span>
           <div className="rank-track">
-            <div className="rank-fill" style={{ width: `${(d.value / max * 100).toFixed(1)}%` }} />
+            <div
+              className="rank-fill"
+              style={{ width: `${((d.value / max) * 100).toFixed(1)}%` }}
+            />
           </div>
           <span className="rank-val">{d.value}</span>
           <span className="rank-delta" style={{ color: 'var(--muted)' }}>
-            {(d.value / total * 100).toFixed(1)}%
+            {((d.value / total) * 100).toFixed(1)}%
           </span>
         </div>
       ))}
@@ -287,9 +322,13 @@ export interface ChipsProps {
  */
 export const Chips: React.FC<ChipsProps> = ({ options, value, onChange, allLabel = '全部' }) => (
   <div className="chips">
-    <button className={`chip ${value === '' ? 'active' : ''}`} onClick={() => onChange('')}>{allLabel}</button>
+    <button className={`chip ${value === '' ? 'active' : ''}`} onClick={() => onChange('')}>
+      {allLabel}
+    </button>
     {options.map((o) => (
-      <button key={o} className={`chip ${value === o ? 'active' : ''}`} onClick={() => onChange(o)}>{o}</button>
+      <button key={o} className={`chip ${value === o ? 'active' : ''}`} onClick={() => onChange(o)}>
+        {o}
+      </button>
     ))}
   </div>
 );

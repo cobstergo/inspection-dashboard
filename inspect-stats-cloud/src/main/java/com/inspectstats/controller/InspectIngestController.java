@@ -1,12 +1,12 @@
 package com.inspectstats.controller;
 
-import com.inspectstats.common.ApiResponse;
-import com.inspectstats.common.Texts;
-import com.inspectstats.dto.BatchReportRequest;
-import com.inspectstats.dto.ReportRequest;
-import com.inspectstats.service.InspectIngestService;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,9 +14,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import com.inspectstats.common.ApiResponse;
+import com.inspectstats.common.Texts;
+import com.inspectstats.dto.BatchReportRequest;
+import com.inspectstats.dto.ReportRequest;
+import com.inspectstats.service.InspectIngestService;
 
 /**
  * 巡检结果上报入库接口。
@@ -61,8 +63,7 @@ public class InspectIngestController {
      */
     @PostMapping("/report")
     public ApiResponse<Map<String, Object>> report(
-            @Valid @RequestBody ReportRequest request,
-            HttpServletRequest httpRequest) {
+            @Valid @RequestBody ReportRequest request, HttpServletRequest httpRequest) {
 
         Optional<String> requestId = requestIdOf(httpRequest);
         if (requestId.isEmpty()) {
@@ -70,17 +71,20 @@ public class InspectIngestController {
         }
         String clientId = clientIdOf(httpRequest);
 
-        log.info("Report received: client={}, requestId={}, userId={}, itemId={}, type={}",
-                clientId, requestId.get(), request.getReporter().getUserId(),
-                request.getInspectItem().getInspectId(), request.getInspectItem().getType());
+        log.info(
+                "Report received: client={}, requestId={}, userId={}, itemId={}, type={}",
+                clientId,
+                requestId.get(),
+                request.getReporter().getUserId(),
+                request.getInspectItem().getInspectId(),
+                request.getInspectItem().getType());
 
         InspectIngestService.IngestResult result = ingestService.ingest(clientId, requestId.get(), request);
 
         return ApiResponse.ok(Map.of(
                 "track_id", result.trackId(),
                 "recorded_at", result.recordedAt(),
-                "is_duplicate", result.isDuplicate()
-        ));
+                "is_duplicate", result.isDuplicate()));
     }
 
     /**
@@ -94,8 +98,7 @@ public class InspectIngestController {
      */
     @PostMapping("/report/batch")
     public ApiResponse<Map<String, Object>> batchReport(
-            @Valid @RequestBody BatchReportRequest batchRequest,
-            HttpServletRequest httpRequest) {
+            @Valid @RequestBody BatchReportRequest batchRequest, HttpServletRequest httpRequest) {
 
         Optional<String> requestId = requestIdOf(httpRequest);
         if (requestId.isEmpty()) {
@@ -103,7 +106,10 @@ public class InspectIngestController {
         }
         String clientId = clientIdOf(httpRequest);
 
-        log.info("Batch report received: client={}, count={}", clientId, reportsOf(batchRequest).size());
+        log.info(
+                "Batch report received: client={}, count={}",
+                clientId,
+                reportsOf(batchRequest).size());
 
         InspectIngestService.BatchResult result = ingestService.ingestBatch(clientId, requestId.get(), batchRequest);
 
@@ -111,8 +117,7 @@ public class InspectIngestController {
                 "total", result.total(),
                 "success", result.success(),
                 "failed", result.failed(),
-                "failures", result.failures()
-        ));
+                "failures", result.failures()));
     }
 
     /**
@@ -132,8 +137,7 @@ public class InspectIngestController {
      * @return 客户端标识
      */
     private String clientIdOf(HttpServletRequest httpRequest) {
-        return Texts.trimmed(httpRequest.getHeader("X-Client-ID"))
-                .orElseGet(httpRequest::getRemoteAddr);
+        return Texts.trimmed(httpRequest.getHeader("X-Client-ID")).orElseGet(httpRequest::getRemoteAddr);
     }
 
     /**

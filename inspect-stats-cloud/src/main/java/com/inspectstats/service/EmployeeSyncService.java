@@ -1,16 +1,17 @@
 package com.inspectstats.service;
 
-import com.inspectstats.common.DateRanges;
-import com.inspectstats.common.Texts;
-import com.inspectstats.mapper.EmployeeMapper;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
+import com.inspectstats.common.DateRanges;
+import com.inspectstats.common.Texts;
+import com.inspectstats.mapper.EmployeeMapper;
 
 /**
  * 员工与部门维度表同步服务。
@@ -76,10 +77,18 @@ public class EmployeeSyncService {
      * @return 恒为 true，便于在 Optional 链上表达「确实写入了」
      */
     private boolean upsertProfile(EmployeeInfoService.EmployeeInfo info) {
-        employeeMapper.upsertEmployee(info.empNo(), info.empName(), info.deptId(),
-                info.email(), info.status(), DateRanges.formatTimestamp(LocalDateTime.now()));
-        log.info("Employee profile filled: empNo={}, empName={}, deptId={}",
-                info.empNo(), info.empName(), info.deptId());
+        employeeMapper.upsertEmployee(
+                info.empNo(),
+                info.empName(),
+                info.deptId(),
+                info.email(),
+                info.status(),
+                DateRanges.formatTimestamp(LocalDateTime.now()));
+        log.info(
+                "Employee profile filled: empNo={}, empName={}, deptId={}",
+                info.empNo(),
+                info.empName(),
+                info.deptId());
         return true;
     }
 
@@ -100,12 +109,13 @@ public class EmployeeSyncService {
         }
         int count = 0;
         for (EmployeeInfoService.DepartmentInfo dept : departments) {
-            employeeMapper.upsertDepartment(dept.deptId(), dept.parentId(),
-                    dept.deptName(), dept.deptLevel());
+            employeeMapper.upsertDepartment(dept.deptId(), dept.parentId(), dept.deptName(), dept.deptLevel());
             count++;
         }
-        log.info("Department table refreshed: {} nodes upserted, {} rows in total",
-                count, employeeMapper.countDepartments());
+        log.info(
+                "Department table refreshed: {} nodes upserted, {} rows in total",
+                count,
+                employeeMapper.countDepartments());
         return count;
     }
 

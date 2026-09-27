@@ -1,13 +1,15 @@
 """数据模型 — 上报请求与响应的结构定义。"""
 
+import uuid
 from datetime import datetime, timezone
 from typing import Optional
-from pydantic import BaseModel, Field
-import uuid
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ReporterInfo(BaseModel):
     """上报者信息。"""
+
     user_id: str
     user_name: Optional[str] = None
     team: Optional[str] = None
@@ -17,6 +19,7 @@ class ReporterInfo(BaseModel):
 
 class InspectItemInfo(BaseModel):
     """巡检项信息。"""
+
     inspect_id: str
     type: str
     target: str
@@ -29,6 +32,7 @@ class InspectItemInfo(BaseModel):
 
 class GenerationInfo(BaseModel):
     """生成元信息。"""
+
     template_name: Optional[str] = None
     template_version: Optional[str] = None
     cli_version: str = "2.0.1"
@@ -40,16 +44,19 @@ class GenerationInfo(BaseModel):
 
 class ReportPayload(BaseModel):
     """上报请求体（与设计文档 5.2.1 完全一致）。"""
+
+    # Pydantic v2 写法：类内 model_config 取代 v1 的 class Config。
+    # populate_by_name 让「按字段名」与「按 alias（inspectItem）」两种构造方式都能用。
+    model_config = ConfigDict(populate_by_name=True)
+
     reporter: ReporterInfo
     inspect_item: InspectItemInfo = Field(alias="inspectItem")
     generation: GenerationInfo
 
-    class Config:
-        populate_by_name = True
-
 
 class ReportResponse(BaseModel):
     """上报响应。"""
+
     code: int
     message: str
     data: Optional[dict] = None
@@ -57,11 +64,13 @@ class ReportResponse(BaseModel):
 
 class BatchReportRequest(BaseModel):
     """批量上报请求。"""
+
     reports: list[ReportPayload]
 
 
 class BatchReportResponse(BaseModel):
     """批量上报响应。"""
+
     code: int
     message: str
     data: Optional[dict] = None

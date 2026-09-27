@@ -1,7 +1,9 @@
 package com.inspectstats.service;
 
-import com.inspectstats.common.DateRanges;
-import com.inspectstats.mapper.OpReportMapper;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Optional;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -10,9 +12,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.Optional;
+import com.inspectstats.common.DateRanges;
+import com.inspectstats.mapper.OpReportMapper;
 
 /**
  * 运营对比分析报告自动统计服务。
@@ -78,11 +79,7 @@ public class OpsReportService {
      * @param weekActiveCount  近 7 天去重活跃人数
      * @param usageFreq        使用频次；周活跃为 0 时为 null
      */
-    public record OpsReportResult(String statPeriod,
-                                  int coveredUserCount,
-                                  int weekActiveCount,
-                                  Double usageFreq) {
-    }
+    public record OpsReportResult(String statPeriod, int coveredUserCount, int weekActiveCount, Double usageFreq) {}
 
     /**
      * 统计当前季度的运营指标并写入 {@code op_report}。
@@ -95,11 +92,14 @@ public class OpsReportService {
         String statPeriod = DateRanges.quarterLabel(today);
 
         // 当期：本季度 [季度首日, 下季度首日)
-        String periodStart = DateRanges.formatTimestamp(DateRanges.quarterStart(today).atStartOfDay());
-        String periodEnd = DateRanges.formatTimestamp(DateRanges.quarterEndExclusive(today).atStartOfDay());
+        String periodStart =
+                DateRanges.formatTimestamp(DateRanges.quarterStart(today).atStartOfDay());
+        String periodEnd =
+                DateRanges.formatTimestamp(DateRanges.quarterEndExclusive(today).atStartOfDay());
 
         // 近 7 天：[今天-6天 00:00, 明天 00:00)
-        String weekStart = DateRanges.formatTimestamp(today.minusDays(WEEK_DAYS - 1L).atStartOfDay());
+        String weekStart =
+                DateRanges.formatTimestamp(today.minusDays(WEEK_DAYS - 1L).atStartOfDay());
         String weekEnd = DateRanges.formatTimestamp(today.plusDays(1).atStartOfDay());
 
         int covered = opReportMapper.countDistinctUsers(periodStart, periodEnd);
@@ -114,19 +114,27 @@ public class OpsReportService {
         // 覆盖率 = 覆盖人数 / 目标人数。目标人数只能由人工或外部导入提供，
         // 因此先读当期已有的值：有值就顺手算出来，没有就继续留空（不编造分母）。
         Optional<Integer> targetUsers = opReportMapper.findTargetUserCount(statPeriod);
-        Optional<Double> coverageRate = targetUsers
-                .filter(target -> target > 0)
-                .map(target -> Math.round(covered * 1000.0 / target) / 10.0);
+        Optional<Double> coverageRate =
+                targetUsers.filter(target -> target > 0).map(target -> Math.round(covered * 1000.0 / target) / 10.0);
 
         // 两个 Optional 在这里落到数据库参数上：表里允许 NULL，且「未知」必须与 0 分开
-        opReportMapper.upsertComputed(statPeriod, covered, weekActive,
-                usageFreq.orElse(null), coverageRate.orElse(null),
+        opReportMapper.upsertComputed(
+                statPeriod,
+                covered,
+                weekActive,
+                usageFreq.orElse(null),
+                coverageRate.orElse(null),
                 DateRanges.formatTimestamp(LocalDateTime.now()));
 
-        log.info("Ops report computed: period={}, coveredUsers={}, weekActive={}, usageFreq={}, "
+        log.info(
+                "Ops report computed: period={}, coveredUsers={}, weekActive={}, usageFreq={}, "
                         + "targetUsers={}, coverageRate={}",
-                statPeriod, covered, weekActive, usageFreq.orElse(null),
-                targetUsers.orElse(null), coverageRate.orElse(null));
+                statPeriod,
+                covered,
+                weekActive,
+                usageFreq.orElse(null),
+                targetUsers.orElse(null),
+                coverageRate.orElse(null));
         return new OpsReportResult(statPeriod, covered, weekActive, usageFreq.orElse(null));
     }
 

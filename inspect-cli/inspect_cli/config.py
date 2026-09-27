@@ -1,9 +1,9 @@
 """配置管理 — 读取配置文件和环境变量。"""
 
-import os
 import json
+import os
+from dataclasses import dataclass
 from pathlib import Path
-from dataclasses import dataclass, field
 
 CONFIG_DIR = Path.home() / ".inspect-cli"
 CONFIG_FILE = CONFIG_DIR / "config.json"
@@ -14,6 +14,7 @@ PENDING_DIR = CONFIG_DIR / "pending_reports"
 @dataclass
 class Config:
     """地端配置。"""
+
     # 云端 API 地址
     cloud_url: str = "https://localhost:8080"
 
@@ -23,13 +24,13 @@ class Config:
 
     # 上报配置
     report_enabled: bool = True
-    report_timeout: int = 10          # 上报超时（秒）
-    report_retry: int = 3             # 失败重试次数
+    report_timeout: int = 10  # 上报超时（秒）
+    report_retry: int = 3  # 失败重试次数
 
     # 离线模式
     offline_enabled: bool = True
     offline_queue_dir: str = str(PENDING_DIR)
-    offline_batch_size: int = 50      # 批量补传每批条数
+    offline_batch_size: int = 50  # 批量补传每批条数
 
     # 用户信息（从操作系统获取或手动配置）
     user_id: str = ""
@@ -57,7 +58,7 @@ def load_config(config_path: str | None = None) -> Config:
     config = Config()
 
     if path.exists():
-        with open(path, "r", encoding="utf-8") as f:
+        with path.open(encoding="utf-8") as f:
             data = json.load(f)
         for key, value in data.items():
             if hasattr(config, key):
@@ -97,7 +98,7 @@ def load_config(config_path: str | None = None) -> Config:
 def load_credentials() -> dict:
     """从 credentials 文件加载 Token。"""
     if CREDENTIALS_FILE.exists():
-        with open(CREDENTIALS_FILE, "r", encoding="utf-8") as f:
+        with CREDENTIALS_FILE.open(encoding="utf-8") as f:
             return json.load(f)
     return {}
 
@@ -105,7 +106,7 @@ def load_credentials() -> dict:
 def save_credentials(data: dict) -> None:
     """保存 Token 到 credentials 文件。"""
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    with open(CREDENTIALS_FILE, "w", encoding="utf-8") as f:
+    with CREDENTIALS_FILE.open("w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
 
 

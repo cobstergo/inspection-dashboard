@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE module PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<!--
+  ============================================================
+  巡检统计云端后端 —— Checkstyle 规则集
+  ============================================================
+
+  设计原则：
+    1. **不与格式化工具打架**。缩进、换行、空格、行宽、import 排序一律交给
+       Spotless + palantir-java-format（`mvn spotless:apply`），本规则集不重复定义。
+    2. **只保留能自动发现真问题的规则**：命名、import 卫生、控制流花括号、
+       空块、switch 缺省分支、equals/hashCode 成对、公共 API 必须有 Javadoc。
+    3. 风格类规则（FinalParameters、MagicNumber、DesignForExtension 等）刻意不开 ——
+       它们的误报率高于收益，真正需要常量化/拆方法的地方由 Code Review 与
+       docs/代码规范.md 约束。
+
+  执行方式：`mvn verify`（绑定在 verify 阶段，测试通过后才会跑）
+  单独执行：`mvn checkstyle:check`
+  ============================================================
+-->
+<module name="Checker">
+
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="error"/>
+    <property name="fileExtensions" value="java"/>
+
+    <!-- 文件必须以换行结尾（Spotless 的 endWithNewline 同规则，双保险） -->
+    <module name="NewlineAtEndOfFile">
+        <property name="lineSeparator" value="lf"/>
+    </module>
+
+    <!-- 禁止 Tab 缩进：本仓库统一空格 -->
+    <module name="FileTabCharacter">
+        <property name="eachLine" value="true"/>
+    </module>
+
+    <!-- 行宽上限 140；palantir-java-format 按 120 折行，留出注释余量 -->
+    <module name="LineLength">
+        <property name="max" value="140"/>
+        <property name="ignorePattern" value="^\s*\*?\s*(https?://|@see|@link)"/>
+    </module>
+
+    <!-- 禁止连续多个空行（Clean Code：空白也是可读性的一部分） -->
+    <module name="RegexpMultiline">
+        <property name="format" value="\n\s*\n\s*\n"/>
+        <property name="message" value="连续空行：请删掉多余的空行"/>
+    </module>
+
+    <!--
+      例外：Spring Boot 启动类只有一个 static main，会被 HideUtilityClassConstructor
+      判为「工具类」。但它的公开构造器是 Spring 的契约（组件扫描会实例化配置类），
+      不能改成 private。Checkstyle 的 @SuppressWarnings 识别不覆盖注解，
+      因此在这里按文件精确豁免这一条规则 —— 只豁免一条，其余规则照查。
+    -->
+    <module name="SuppressionSingleFilter">
+        <property name="checks" value="HideUtilityClassConstructor"/>
+        <property name="files" value="InspectStatsApplication\.java"/>
+    </module>
+
+    <module name="TreeWalker">
+
+        <!-- ==================== import 卫生 ==================== -->
+        <!-- 禁止 import xxx.*（可读性与命名冲突风险） -->
+        <module name="AvoidStarImport"/>
+        <!-- 未使用的 import，包括只在 Javadoc {@link} 里用到的（processJavadoc=true 会保留） -->
+        <module name="UnusedImports">
+            <property name="processJavadoc" value="true"/>
+        </module>
+        <module name="RedundantImport"/>
+        <!-- 禁止 sun.* 等内部 API -->
+        <module name="IllegalImport">
+            <property name="illegalPkgs" value="sun, com.sun, jdk.internal, sun.misc"/>
+        </module>
+
+        <!-- ==================== 控制流与陷阱 ==================== -->
+        <!-- if/else/for/while 必须带花括号，杜绝「加一行就出错」 -->
+        <module name="NeedBraces"/>
+        <!-- 一行只写一条语句 -->
+        <module name="OneStatementPerLine"/>
+        <!-- 空代码块必须写明原因（注释），否则视为漏写实现 -->
+        <module name="EmptyBlock">
+            <property name="option" value="text"/>
+            <property name="tokens" value="LITERAL_WHILE,LITERAL_TRY,LITERAL_FINALLY,LITERAL_DO,LITERAL_IF,LITERAL_ELSE,LITERAL_FOR,INSTANCE_INIT,STATIC_INIT,LITERAL_SWITCH,LITERAL_SYNCHRONIZED"/>
+        </module>
+        <!-- 空 catch 块必须写 ignored 之类的说明，禁止静默吞异常 -->
+        <module name="EmptyCatchBlock">
+            <property name="exceptionVariableName" value="ignored|expected"/>
+        </module>
+        <!-- switch 必须有 default -->
+        <module name="MissingSwitchDefault"/>
+        <!-- 禁止 case 穿透（需要穿透时必须写 // fall through） -->
+        <module name="FallThrough"/>
+        <!-- catch 块里不允许直接捕获 Throwable / Error（这类错误应向上传播） -->
+        <module name="IllegalCatch">
+            <property name="illegalClassNames" value="java.lang.Throwable, java.lang.Error"/>
+        </module>
+
+        <!-- ==================== 对象契约 ==================== -->
+        <!-- 重写 equals 必须同时重写 hashCode -->
+        <module name="EqualsHashCode"/>
+        <!-- 简化多余的布尔表达式与 if-return -->
+        <module name="SimplifyBooleanExpression"/>
+        <module name="SimplifyBooleanReturn"/>
+
+        <!-- ==================== 命名 ==================== -->
+        <module name="PackageName"/>
+        <module name="TypeName"/>
+        <module name="MethodName"/>
+        <module name="ParameterName"/>
+        <module name="LocalVariableName"/>
+        <module name="MemberName"/>
+        <!-- 常量 UPPER_SNAKE；log / logger 是 SLF4J 的通行写法，显式放行 -->
+        <module name="ConstantName">
+            <property name="format" value="^([A-Z][A-Z0-9]*(_[A-Z0-9]+)*|log|logger)$"/>
+        </module>
+        <!-- 捕获的异常变量名要有意义，禁止 e1/e2 这种 -->
+        <module name="CatchParameterName">
+            <property name="format" value="^(e|ex|cause|ignored|expected|[a-z][a-zA-Z0-9]{2,})$"/>
+        </module>
+
+        <!-- ==================== 公共 API 文档 ====================
+             上一轮已把 public 方法的入参/返回值/异常注释补齐，
+             这里把它固化成构建门槛，防止以后新加的公共 API 又没注释。
+             @Override 方法允许省略（语义继承自父类/接口）。 -->
+        <module name="MissingJavadocType">
+            <property name="scope" value="public"/>
+        </module>
+        <module name="MissingJavadocMethod">
+            <property name="scope" value="public"/>
+            <property name="minLineCount" value="2"/>
+            <property name="allowMissingPropertyJavadoc" value="true"/>
+            <property name="allowedAnnotations" value="Override"/>
+        </module>
+        <module name="JavadocType"/>
+
+        <!-- ==================== 结构 ==================== -->
+        <!-- 工具类（只有静态方法）必须有私有构造器 -->
+        <module name="HideUtilityClassConstructor"/>
+        <!-- 一个源文件只放一个顶级类型 -->
+        <module name="OneTopLevelClass"/>
+
+    </module>
+</module>

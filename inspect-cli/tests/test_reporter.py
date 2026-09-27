@@ -3,17 +3,20 @@
 import json
 import tempfile
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 
 from inspect_cli.config import Config
 from inspect_cli.models import (
-    ReporterInfo, InspectItemInfo, GenerationInfo,
-    ReportPayload, generate_inspect_id,
+    GenerationInfo,
+    InspectItemInfo,
+    ReporterInfo,
+    ReportPayload,
+    generate_inspect_id,
 )
-from inspect_cli.reporter import Reporter
 from inspect_cli.offline import OfflineQueue
+from inspect_cli.reporter import Reporter
 
 
 @pytest.fixture
@@ -74,7 +77,7 @@ class TestOfflineQueue:
         queue = OfflineQueue(config)
         path = queue.save(sample_payload)
 
-        with open(path, "r", encoding="utf-8") as f:
+        with path.open(encoding="utf-8") as f:
             data = json.load(f)
 
         assert data["reporter"]["user_id"] == "test.user"
@@ -96,7 +99,11 @@ class TestReporter:
         mock_post.return_value.json.return_value = {
             "code": 0,
             "message": "ok",
-            "data": {"track_id": "trk-20260609-001", "recorded_at": "2026-06-09T10:00:00", "is_duplicate": False},
+            "data": {
+                "track_id": "trk-20260609-001",
+                "recorded_at": "2026-06-09T10:00:00",
+                "is_duplicate": False,
+            },
         }
 
         reporter = Reporter(config)

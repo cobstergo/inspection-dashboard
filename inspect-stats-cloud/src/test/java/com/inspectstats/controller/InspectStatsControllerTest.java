@@ -1,10 +1,14 @@
 package com.inspectstats.controller;
 
-import com.inspectstats.dto.InspectStatsOverviewResponse;
-import com.inspectstats.dto.OpsComparisonResponse;
-import com.inspectstats.dto.TopSubmittersResponse;
-import com.inspectstats.exception.GlobalExceptionHandler;
-import com.inspectstats.service.InspectStatsService;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,14 +18,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.util.List;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.inspectstats.dto.InspectStatsOverviewResponse;
+import com.inspectstats.dto.OpsComparisonResponse;
+import com.inspectstats.dto.TopSubmittersResponse;
+import com.inspectstats.exception.GlobalExceptionHandler;
+import com.inspectstats.service.InspectStatsService;
 
 /**
  * InspectStatsController 单元测试 (standalone MockMvc)。
@@ -47,31 +48,42 @@ class InspectStatsControllerTest {
     @Test
     @DisplayName("GET /overview — 返回 KPI 与各图表数据集")
     void shouldReturnOverview() throws Exception {
-        when(statsService.overview(14, null)).thenReturn(InspectStatsOverviewResponse.builder()
-                .kpi(InspectStatsOverviewResponse.Kpi.builder()
-                        .totalItems(20)
-                        .activeItems(16)
-                        .activeRate(80.0)
-                        .productTypeCount(4)
-                        .departmentCount(6)
-                        .totalCodeLines(45730)
-                        .avgCodeLines(2286)
-                        .build())
-                .productTypes(List.of(InspectStatsOverviewResponse.NameValue.builder()
-                        .name("分布式").value(7).build()))
-                .departments(List.of(InspectStatsOverviewResponse.NameValue.builder()
-                        .name("覆盖优化组").value(4).build()))
-                .modules(List.of())
-                .versions(List.of())
-                .daily(InspectStatsOverviewResponse.DailySeries.builder()
-                        .rangeDays(14)
-                        .current(List.of(InspectStatsOverviewResponse.DailyPoint.builder()
-                                .date("2026-09-20").label("09-20").count(4).build()))
-                        .previous(List.of())
-                        .build())
-                .quarters(List.of(InspectStatsOverviewResponse.QuarterPoint.builder()
-                        .quarter("2026Q3").added(78).activeCount(20).build()))
-                .build());
+        when(statsService.overview(14, null))
+                .thenReturn(InspectStatsOverviewResponse.builder()
+                        .kpi(InspectStatsOverviewResponse.Kpi.builder()
+                                .totalItems(20)
+                                .activeItems(16)
+                                .activeRate(80.0)
+                                .productTypeCount(4)
+                                .departmentCount(6)
+                                .totalCodeLines(45730)
+                                .avgCodeLines(2286)
+                                .build())
+                        .productTypes(List.of(InspectStatsOverviewResponse.NameValue.builder()
+                                .name("分布式")
+                                .value(7)
+                                .build()))
+                        .departments(List.of(InspectStatsOverviewResponse.NameValue.builder()
+                                .name("覆盖优化组")
+                                .value(4)
+                                .build()))
+                        .modules(List.of())
+                        .versions(List.of())
+                        .daily(InspectStatsOverviewResponse.DailySeries.builder()
+                                .rangeDays(14)
+                                .current(List.of(InspectStatsOverviewResponse.DailyPoint.builder()
+                                        .date("2026-09-20")
+                                        .label("09-20")
+                                        .count(4)
+                                        .build()))
+                                .previous(List.of())
+                                .build())
+                        .quarters(List.of(InspectStatsOverviewResponse.QuarterPoint.builder()
+                                .quarter("2026Q3")
+                                .added(78)
+                                .activeCount(20)
+                                .build()))
+                        .build());
 
         mockMvc.perform(get("/api/v1/stats/overview").param("range", "14"))
                 .andExpect(status().isOk())
@@ -107,8 +119,11 @@ class InspectStatsControllerTest {
                         .endDate("2026-09-21")
                         .totalCount(680)
                         .submitters(List.of(TopSubmittersResponse.Submitter.builder()
-                                .empNo("A10256").empName("张伟").deptName("无线产品部")
-                                .count(184).share(27.1)
+                                .empNo("A10256")
+                                .empName("张伟")
+                                .deptName("无线产品部")
+                                .count(184)
+                                .share(27.1)
                                 .build()))
                         .build());
 
@@ -130,8 +145,7 @@ class InspectStatsControllerTest {
     @DisplayName("GET /top-submitters — dim 非法时返回 1001")
     void shouldRejectInvalidDim() throws Exception {
         when(statsService.topSubmitters(eq("year"), any(), any()))
-                .thenThrow(new IllegalArgumentException(
-                        "Invalid dim: year. Allowed: week, month, quarter"));
+                .thenThrow(new IllegalArgumentException("Invalid dim: year. Allowed: week, month, quarter"));
 
         mockMvc.perform(get("/api/v1/stats/top-submitters").param("dim", "year"))
                 .andExpect(status().isBadRequest())
@@ -141,15 +155,22 @@ class InspectStatsControllerTest {
     @Test
     @DisplayName("GET /ops-comparison — 返回期间环比")
     void shouldReturnOpsComparison() throws Exception {
-        when(statsService.opsComparison()).thenReturn(OpsComparisonResponse.builder()
-                .currentPeriod("2026-Q3")
-                .previousPeriod("2026-Q2")
-                .metrics(List.of(OpsComparisonResponse.Metric.builder()
-                        .key("coverage_rate").name("覆盖率")
-                        .current(82.0).previous(80.6).change(1.4)
-                        .changePct(1.7).isUp(true).unit("%").note("覆盖人数 / 目标人数")
-                        .build()))
-                .build());
+        when(statsService.opsComparison())
+                .thenReturn(OpsComparisonResponse.builder()
+                        .currentPeriod("2026-Q3")
+                        .previousPeriod("2026-Q2")
+                        .metrics(List.of(OpsComparisonResponse.Metric.builder()
+                                .key("coverage_rate")
+                                .name("覆盖率")
+                                .current(82.0)
+                                .previous(80.6)
+                                .change(1.4)
+                                .changePct(1.7)
+                                .isUp(true)
+                                .unit("%")
+                                .note("覆盖人数 / 目标人数")
+                                .build()))
+                        .build());
 
         mockMvc.perform(get("/api/v1/stats/ops-comparison"))
                 .andExpect(status().isOk())

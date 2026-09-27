@@ -19,8 +19,7 @@ import java.util.Optional;
  */
 public final class Texts {
 
-    private Texts() {
-    }
+    private Texts() {}
 
     /**
      * 去掉首尾空白；{@code null} 或全空白都视为「没有值」。
@@ -29,9 +28,7 @@ public final class Texts {
      * @return 归一化后的文本；没有值时返回 {@link Optional#empty()}
      */
     public static Optional<String> trimmed(String value) {
-        return Optional.ofNullable(value)
-                .map(String::trim)
-                .filter(trimmed -> !trimmed.isEmpty());
+        return Optional.ofNullable(value).map(String::trim).filter(trimmed -> !trimmed.isEmpty());
     }
 
     /**
@@ -57,8 +54,7 @@ public final class Texts {
      * @return 首个非空白值；全部没有值时返回 {@link Optional#empty()}
      */
     public static Optional<String> firstNonBlank(String... values) {
-        return Optional.ofNullable(values)
-                .stream()
+        return Optional.ofNullable(values).stream()
                 .flatMap(Arrays::stream)
                 .filter(Objects::nonNull)
                 .map(String::trim)

@@ -3,8 +3,16 @@ import type { DailyPoint, NameValue, QuarterPoint } from '../api/inspect';
 
 /** demo 的调色板 */
 export const COLORS = [
-  '#2f6bff', '#12b76a', '#f79009', '#7c3aed', '#0ea5e9',
-  '#f04438', '#34d399', '#a78bfa', '#38bdf8', '#fb7185',
+  '#2f6bff',
+  '#12b76a',
+  '#f79009',
+  '#7c3aed',
+  '#0ea5e9',
+  '#f04438',
+  '#34d399',
+  '#a78bfa',
+  '#38bdf8',
+  '#fb7185',
 ];
 
 /* ==================== 环形图 ==================== */
@@ -29,7 +37,9 @@ export interface DonutProps {
  * @param onDrill 扇区 / 图例点击回调
  */
 export const Donut: React.FC<DonutProps> = ({ data, order, onDrill }) => {
-  const stats = order ? [...data].sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name)) : [...data];
+  const stats = order
+    ? [...data].sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name))
+    : [...data];
   const total = stats.reduce((s, d) => s + d.value, 0);
   const R = 66;
   const C = 2 * Math.PI * R;
@@ -50,7 +60,7 @@ export const Donut: React.FC<DonutProps> = ({ data, order, onDrill }) => {
         strokeDasharray={`${len.toFixed(2)} ${(C - len).toFixed(2)}`}
         strokeDashoffset={(-offset).toFixed(2)}
         transform="rotate(-90 85 85)"
-        data-tip={`${d.name}：${d.value} 项 (${total ? (d.value / total * 100).toFixed(1) : 0}%)`}
+        data-tip={`${d.name}：${d.value} 项 (${total ? ((d.value / total) * 100).toFixed(1) : 0}%)`}
         onClick={() => onDrill?.(d.name)}
       />
     );
@@ -61,7 +71,14 @@ export const Donut: React.FC<DonutProps> = ({ data, order, onDrill }) => {
   return (
     <div className="donut-wrap">
       <div className="donut-holder">
-        <svg className="chart" width={170} height={170} viewBox="0 0 170 170" role="img" aria-label="产品领域构成">
+        <svg
+          className="chart"
+          width={170}
+          height={170}
+          viewBox="0 0 170 170"
+          role="img"
+          aria-label="产品领域构成"
+        >
           <circle cx={85} cy={85} r={R} fill="none" stroke="var(--line-2)" strokeWidth={24} />
           {segments}
         </svg>
@@ -76,7 +93,7 @@ export const Donut: React.FC<DonutProps> = ({ data, order, onDrill }) => {
             <span className="dot" style={{ background: COLORS[i % COLORS.length] }} />
             {d.name}
             <b>{d.value}</b>
-            <span className="pc">{total ? (d.value / total * 100).toFixed(1) : 0}%</span>
+            <span className="pc">{total ? ((d.value / total) * 100).toFixed(1) : 0}%</span>
           </li>
         ))}
       </ul>
@@ -129,7 +146,7 @@ export const DailyChart: React.FC<DailyChartProps> = ({ current, previous, type 
     grid.push(
       <text key={`t${g}`} className="axis-t" x={L - 6} y={yy + 4} textAnchor="end">
         {Math.round(v)}
-      </text>,
+      </text>
     );
   }
 
@@ -172,12 +189,24 @@ export const DailyChart: React.FC<DailyChartProps> = ({ current, previous, type 
       {grid}
       {main}
       {previous.length > 1 && <polyline className="line prev" points={prevPts} />}
-      {type !== 'bar' && current.map((d, i) => (
-        <circle key={`d${d.date}`} className="dot" cx={x(i)} cy={y(d.count)} r={3} data-tip={`${d.label} 更新 ${d.count} 项`} />
-      ))}
-      {current.map((d, i) => (i % step === 0 ? (
-        <text key={`x${d.date}`} className="axis-t" x={x(i)} y={H - 8} textAnchor="middle">{d.label}</text>
-      ) : null))}
+      {type !== 'bar' &&
+        current.map((d, i) => (
+          <circle
+            key={`d${d.date}`}
+            className="dot"
+            cx={x(i)}
+            cy={y(d.count)}
+            r={3}
+            data-tip={`${d.label} 更新 ${d.count} 项`}
+          />
+        ))}
+      {current.map((d, i) =>
+        i % step === 0 ? (
+          <text key={`x${d.date}`} className="axis-t" x={x(i)} y={H - 8} textAnchor="middle">
+            {d.label}
+          </text>
+        ) : null
+      )}
     </svg>
   );
 };
@@ -205,7 +234,11 @@ export const QuarterChart: React.FC<QuarterChartProps> = ({ data }) => {
   const B = 28;
 
   if (!data.length) {
-    return <div className="empty"><div className="big">▤</div>暂无季度数据</div>;
+    return (
+      <div className="empty">
+        <div className="big">▤</div>暂无季度数据
+      </div>
+    );
   }
 
   const rawMax = Math.max(...data.map((d) => Math.max(d.added, d.active_count)));
@@ -223,7 +256,7 @@ export const QuarterChart: React.FC<QuarterChartProps> = ({ data }) => {
     grid.push(
       <text key={`t${g}`} className="axis-t" x={L - 6} y={yy + 4} textAnchor="end">
         {Math.round(v)}
-      </text>,
+      </text>
     );
   }
 
@@ -246,10 +279,19 @@ export const QuarterChart: React.FC<QuarterChartProps> = ({ data }) => {
       ))}
       <polyline className="line" points={activePts} />
       {data.map((d, i) => (
-        <circle key={`d${d.quarter}`} className="dot" cx={x(i)} cy={y(d.active_count)} r={3.5} data-tip={`${d.quarter} 活跃 ${d.active_count} 项`} />
+        <circle
+          key={`d${d.quarter}`}
+          className="dot"
+          cx={x(i)}
+          cy={y(d.active_count)}
+          r={3.5}
+          data-tip={`${d.quarter} 活跃 ${d.active_count} 项`}
+        />
       ))}
       {data.map((d, i) => (
-        <text key={`x${d.quarter}`} className="axis-t" x={x(i)} y={H - 8} textAnchor="middle">{d.quarter}</text>
+        <text key={`x${d.quarter}`} className="axis-t" x={x(i)} y={H - 8} textAnchor="middle">
+          {d.quarter}
+        </text>
       ))}
     </svg>
   );

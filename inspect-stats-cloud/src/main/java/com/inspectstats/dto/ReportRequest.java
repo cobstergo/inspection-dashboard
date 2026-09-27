@@ -1,13 +1,15 @@
 package com.inspectstats.dto;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.Map;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
-import lombok.Data;
 
-import java.util.Map;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+import lombok.Data;
 
 /**
  * Inspection report request body, maps to POST /api/v1/inspect/report.
@@ -72,7 +74,6 @@ public class ReportRequest {
         private String userId;
     }
 
-    @Data
     /**
      * 巡检项信息（报文必填段）。
      *
@@ -80,6 +81,7 @@ public class ReportRequest {
      * （前者定位巡检项、必要时登记占位记录，后者写入提交记录留痕），
      * 其余字段仍按必填校验，用于报文兼容与日志排查。</p>
      */
+    @Data
     public static class InspectItemInfo {
         /** 巡检项 ID，必填；同一巡检项多次上报会产生多条记录 */
         @NotBlank(message = "inspect_id must not be blank")

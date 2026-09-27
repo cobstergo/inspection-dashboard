@@ -1,10 +1,15 @@
 package com.inspectstats.controller;
 
-import com.inspectstats.common.PageResult;
-import com.inspectstats.dto.InspectItemQueryRequest;
-import com.inspectstats.dto.InspectItemResponse;
-import com.inspectstats.exception.GlobalExceptionHandler;
-import com.inspectstats.service.InspectItemService;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,15 +20,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.inspectstats.common.PageResult;
+import com.inspectstats.dto.InspectItemQueryRequest;
+import com.inspectstats.dto.InspectItemResponse;
+import com.inspectstats.exception.GlobalExceptionHandler;
+import com.inspectstats.service.InspectItemService;
 
 /**
  * InspectItemController 单元测试 (standalone MockMvc)。
@@ -93,8 +94,7 @@ class InspectItemControllerTest {
     @Test
     @DisplayName("GET /items — 查询条件正确传递到 Service")
     void shouldPassQueryParameters() throws Exception {
-        when(itemService.queryItems(any(InspectItemQueryRequest.class)))
-                .thenReturn(PageResult.of(0, 2, 10, List.of()));
+        when(itemService.queryItems(any(InspectItemQueryRequest.class))).thenReturn(PageResult.of(0, 2, 10, List.of()));
 
         mockMvc.perform(get("/api/v1/items")
                         .param("product_type", "分布式")
@@ -105,8 +105,7 @@ class InspectItemControllerTest {
                         .param("page_size", "10"))
                 .andExpect(status().isOk());
 
-        ArgumentCaptor<InspectItemQueryRequest> captor =
-                ArgumentCaptor.forClass(InspectItemQueryRequest.class);
+        ArgumentCaptor<InspectItemQueryRequest> captor = ArgumentCaptor.forClass(InspectItemQueryRequest.class);
         verify(itemService).queryItems(captor.capture());
         InspectItemQueryRequest req = captor.getValue();
 
@@ -130,8 +129,7 @@ class InspectItemControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.records[0].submit_time").value("2026-09-19 17:46:19"));
 
-        ArgumentCaptor<InspectItemQueryRequest> captor =
-                ArgumentCaptor.forClass(InspectItemQueryRequest.class);
+        ArgumentCaptor<InspectItemQueryRequest> captor = ArgumentCaptor.forClass(InspectItemQueryRequest.class);
         verify(itemService).queryRecent(captor.capture());
 
         assertEquals("2026-09-07", captor.getValue().getStartDate());
@@ -142,8 +140,7 @@ class InspectItemControllerTest {
     @DisplayName("GET /items — 非法日期格式返回 1001")
     void shouldRejectInvalidDate() throws Exception {
         when(itemService.queryRecent(any(InspectItemQueryRequest.class)))
-                .thenThrow(new IllegalArgumentException(
-                        "Invalid date format: '2026/09/07'. Expected yyyy-MM-dd"));
+                .thenThrow(new IllegalArgumentException("Invalid date format: '2026/09/07'. Expected yyyy-MM-dd"));
 
         mockMvc.perform(get("/api/v1/items/recent").param("start_date", "2026/09/07"))
                 .andExpect(status().isBadRequest())

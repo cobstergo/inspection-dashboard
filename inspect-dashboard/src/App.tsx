@@ -53,8 +53,8 @@ const nowText = () => {
  */
 const App: React.FC = () => {
   const [view, setView] = useState<ViewKey>(initialView);
-  const [theme, setTheme] = useState<'light' | 'dark'>(
-    () => (localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'),
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'
   );
   const [range, setRange] = useState(14);
   const [productType, setProductType] = useState('');
@@ -155,7 +155,10 @@ const App: React.FC = () => {
               <button
                 key={n.key}
                 className={`nav-item ${view === n.key ? 'active' : ''}`}
-                onClick={() => { setView(n.key); setSidebarOpen(false); }}
+                onClick={() => {
+                  setView(n.key);
+                  setSidebarOpen(false);
+                }}
               >
                 <span className="ico">{n.ico}</span>
                 {n.label}
@@ -187,7 +190,11 @@ const App: React.FC = () => {
             <div className="tb-right">
               <div className="seg" role="group" aria-label="时间范围">
                 {RANGE_KEYS.map((r) => (
-                  <button key={r} className={range === r ? 'active' : ''} onClick={() => setRange(r)}>
+                  <button
+                    key={r}
+                    className={range === r ? 'active' : ''}
+                    onClick={() => setRange(r)}
+                  >
                     {RANGES[r]}
                   </button>
                 ))}
@@ -199,10 +206,18 @@ const App: React.FC = () => {
                 aria-label="产品类型筛选"
               >
                 <option value="">全部产品类型</option>
-                {PRODUCT_TYPES.map((p) => <option key={p} value={p}>{p}</option>)}
+                {PRODUCT_TYPES.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
               </select>
-              <button className="btn" onClick={refresh}>刷新</button>
-              <button className="icon-btn" onClick={toggleFullscreen} aria-label="全屏">⛶</button>
+              <button className="btn" onClick={refresh}>
+                刷新
+              </button>
+              <button className="icon-btn" onClick={toggleFullscreen} aria-label="全屏">
+                ⛶
+              </button>
               <button
                 className="icon-btn"
                 onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
@@ -219,7 +234,9 @@ const App: React.FC = () => {
               {productType && (
                 <span className="fchip">
                   产品类型 · {productType}
-                  <button onClick={() => setProductType('')} aria-label="清除产品类型">×</button>
+                  <button onClick={() => setProductType('')} aria-label="清除产品类型">
+                    ×
+                  </button>
                 </span>
               )}
               {activeKeyword && (
@@ -233,12 +250,12 @@ const App: React.FC = () => {
                   </button>
                 </span>
               )}
-              <button className="clear-all" onClick={clearAll}>清除筛选</button>
+              <button className="clear-all" onClick={clearAll}>
+                清除筛选
+              </button>
             </div>
 
-            <section className="view active">
-              {renderView()}
-            </section>
+            <section className="view active">{renderView()}</section>
           </main>
         </div>
       </div>

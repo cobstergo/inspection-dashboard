@@ -1,10 +1,17 @@
 package com.inspectstats.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.inspectstats.dto.BatchReportRequest;
-import com.inspectstats.dto.ReportRequest;
-import com.inspectstats.exception.GlobalExceptionHandler;
-import com.inspectstats.service.InspectIngestService;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+import java.util.Map;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,17 +23,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.util.List;
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.inspectstats.dto.BatchReportRequest;
+import com.inspectstats.dto.ReportRequest;
+import com.inspectstats.exception.GlobalExceptionHandler;
+import com.inspectstats.service.InspectIngestService;
 
 /**
  * InspectIngestController 单元测试 (standalone MockMvc)。
@@ -54,8 +55,7 @@ class InspectIngestControllerTest {
     @DisplayName("POST /api/v1/inspect/report — 路径不变，返回 track_id / recorded_at / is_duplicate")
     void shouldAcceptReport() throws Exception {
         when(ingestService.ingest(eq("client-bj-01"), eq("req-001"), any()))
-                .thenReturn(new InspectIngestService.IngestResult(
-                        "trk-req-001", "2026-09-20 18:30:00", false));
+                .thenReturn(new InspectIngestService.IngestResult("trk-req-001", "2026-09-20 18:30:00", false));
 
         mockMvc.perform(post("/api/v1/inspect/report")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -73,8 +73,7 @@ class InspectIngestControllerTest {
     @DisplayName("POST /api/v1/inspect/report — 重复上报时 is_duplicate=true")
     void shouldMarkDuplicate() throws Exception {
         when(ingestService.ingest(any(), eq("req-dup"), any()))
-                .thenReturn(new InspectIngestService.IngestResult(
-                        "trk-req-dup", "2026-09-20 18:30:00", true));
+                .thenReturn(new InspectIngestService.IngestResult("trk-req-dup", "2026-09-20 18:30:00", true));
 
         mockMvc.perform(post("/api/v1/inspect/report")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -100,8 +99,7 @@ class InspectIngestControllerTest {
     @DisplayName("POST /api/v1/inspect/report — 无 X-Client-ID 时回退到调用方 IP")
     void shouldFallbackToRemoteAddr() throws Exception {
         when(ingestService.ingest(any(), eq("req-no-client"), any()))
-                .thenReturn(new InspectIngestService.IngestResult(
-                        "trk-req-no-client", "2026-09-20 18:30:00", false));
+                .thenReturn(new InspectIngestService.IngestResult("trk-req-no-client", "2026-09-20 18:30:00", false));
 
         mockMvc.perform(post("/api/v1/inspect/report")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -115,12 +113,11 @@ class InspectIngestControllerTest {
     @DisplayName("POST /api/v1/inspect/report/batch — 路径不变，返回 total / success / failed / failures")
     void shouldAcceptBatchReport() throws Exception {
         when(ingestService.ingestBatch(eq("client-sh-01"), eq("batch-001"), any()))
-                .thenReturn(new InspectIngestService.BatchResult(3, 2, 1,
-                        List.of(Map.of("inspect_id", "insp-bad", "reason", "boom"))));
+                .thenReturn(new InspectIngestService.BatchResult(
+                        3, 2, 1, List.of(Map.of("inspect_id", "insp-bad", "reason", "boom"))));
 
         BatchReportRequest batch = new BatchReportRequest();
-        batch.setReports(List.of(
-                buildRequest("disk_usage"), buildRequest("cpu_load"), buildRequest("bad_type")));
+        batch.setReports(List.of(buildRequest("disk_usage"), buildRequest("cpu_load"), buildRequest("bad_type")));
 
         mockMvc.perform(post("/api/v1/inspect/report/batch")
                         .contentType(MediaType.APPLICATION_JSON)

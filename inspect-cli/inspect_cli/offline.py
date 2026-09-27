@@ -28,7 +28,7 @@ class OfflineQueue:
         filename = f"{inspect_id}.json"
         file_path = self.queue_dir / filename
         try:
-            with open(file_path, "w", encoding="utf-8") as f:
+            with file_path.open("w", encoding="utf-8") as f:
                 json.dump(payload.model_dump(by_alias=True), f, indent=2, ensure_ascii=False)
             logger.info("Saved to offline queue: %s", file_path)
             return file_path

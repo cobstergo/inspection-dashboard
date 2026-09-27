@@ -1,9 +1,15 @@
 package com.inspectstats.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.inspectstats.dto.QueryRequest;
-import com.inspectstats.dto.QueryResponse;
-import com.inspectstats.service.QueryService;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+import java.util.Map;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,12 +20,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import java.util.*;
-
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.inspectstats.dto.QueryRequest;
+import com.inspectstats.dto.QueryResponse;
+import com.inspectstats.service.QueryService;
 
 /**
  * QueryController 单元测试。
@@ -27,27 +31,31 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(MockitoExtension.class)
 class QueryControllerTest {
 
-    @Mock private QueryService queryService;
+    @Mock
+    private QueryService queryService;
 
     private MockMvc mockMvc;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new QueryController(queryService)).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(new QueryController(queryService))
+                .build();
     }
 
     @Test
     @DisplayName("合法 SELECT — 返回查询结果")
     void shouldExecuteValidSelect() throws Exception {
-        List<Map<String, Object>> rows = List.of(
-                Map.of("user_id", "zhang.san", "cnt", 420L),
-                Map.of("user_id", "li.si", "cnt", 385L));
+        List<Map<String, Object>> rows =
+                List.of(Map.of("user_id", "zhang.san", "cnt", 420L), Map.of("user_id", "li.si", "cnt", 385L));
 
         when(queryService.execute(anyString(), anyInt()))
                 .thenReturn(QueryResponse.builder()
                         .columns(List.of("user_id", "cnt"))
-                        .rows(rows).rowCount(2).executionTimeMs(15L).build());
+                        .rows(rows)
+                        .rowCount(2)
+                        .executionTimeMs(15L)
+                        .build());
 
         QueryRequest req = new QueryRequest();
         req.setSql("SELECT emp_no, COUNT(*) AS cnt FROM insp_submit_record GROUP BY emp_no ORDER BY cnt DESC");
@@ -66,8 +74,7 @@ class QueryControllerTest {
     @Test
     @DisplayName("非法 SQL — 返回 2001 错误")
     void shouldRejectInvalidSql() throws Exception {
-        when(queryService.execute(anyString(), anyInt()))
-                .thenThrow(new IllegalArgumentException("只允许 SELECT 查询语句"));
+        when(queryService.execute(anyString(), anyInt())).thenThrow(new IllegalArgumentException("只允许 SELECT 查询语句"));
 
         QueryRequest req = new QueryRequest();
         req.setSql("DROP TABLE users");

@@ -27,3 +27,63 @@ inspect-cli = "inspect_cli.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["inspect_cli*"]
+
+# ============================================================
+# 代码规范（阶段 0：规范基线）
+# 与后端 Checkstyle、前端 ESLint 同一定位：
+#   **只保留能自动发现真问题的规则**，格式交给 ruff format。
+# 执行：uv run --extra dev ruff check .
+#       uv run --extra dev ruff format --check .
+# ============================================================
+[tool.ruff]
+line-length = 100
+# 地端 CLI 需兼容现场的 Python 3.9（不少运维机仍是 3.9）
+target-version = "py39"
+src = ["inspect_cli", "tests"]
+extend-exclude = [".venv", "__pycache__", ".pytest_cache", "build", "dist"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle 错误
+    "W",   # pycodestyle 警告
+    "F",   # pyflakes：未使用变量/导入、未定义名字
+    "I",   # isort：导入顺序
+    "N",   # pep8-naming：命名规范
+    "UP",  # pyupgrade：过时写法
+    "B",   # flake8-bugbear：常见陷阱（可变默认参数等）
+    "C4",  # flake8-comprehensions
+    "SIM", # flake8-simplify
+    "RET", # flake8-return：多余赋值/elif
+    "ARG", # 未使用的函数参数
+    "PTH", # 用 pathlib 取代 os.path
+    "RUF", # ruff 自有规则
+]
+ignore = [
+    "E501", # 行宽由 ruff format 保证，避免与格式化器打架
+    # 本项目文档与注释是中文，全角标点（，：（）「」）是正确写法，
+    # 不是「形近的 ASCII 字符」笔误，因此关掉这三条歧义字符检查。
+    "RUF001",
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# 测试里 fixture 参数常常用不到，且断言依赖 pytest 的隐式行为
+"tests/**" = ["ARG001", "ARG002", "ARG005"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["inspect_cli"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+docstring-code-format = true
+
+# ============================================================
+# 测试配置
+# ============================================================
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+filterwarnings = ["error::DeprecationWarning"]

@@ -1,0 +1,70 @@
+name: CI
+
+# ============================================================
+# 三端规范闸门：与本地 scripts/verify.sh 完全一致
+#   后端：mvn verify = 测试 + Spotless + Checkstyle + SpotBugs
+#   前端：npm run verify = tsc + ESLint + Prettier + build
+#   CLI ：ruff check + ruff format --check + pytest
+# 任何一端红灯，PR 就不该合并 —— 这是「规范可执行」的最后一环。
+# ============================================================
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: 后端（Java 17 + 规范闸门）
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: inspect-stats-cloud
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: mvn verify
+        run: mvn -B verify
+
+  frontend:
+    name: 前端（Node 20 + ESLint/Prettier）
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: inspect-dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: inspect-dashboard/package-lock.json
+      - name: 安装依赖
+        run: npm ci
+      - name: typecheck + lint + format + build
+        run: npm run verify
+
+  cli:
+    name: CLI（Python 3.9 兼容 + Ruff/pytest）
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: inspect-cli
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: ruff check
+        run: uv run --extra dev ruff check .
+      - name: ruff format --check
+        run: uv run --extra dev ruff format --check .
+      - name: pytest
+        run: uv run --extra dev pytest

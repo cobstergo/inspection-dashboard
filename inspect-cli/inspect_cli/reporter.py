@@ -8,17 +8,13 @@
 
 import json
 import logging
-import time
-import socket
-from pathlib import Path
-from typing import Optional
 
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from .config import Config
-from .models import ReportPayload, ReportResponse, BatchReportRequest, BatchReportResponse
+from .models import BatchReportRequest, BatchReportResponse, ReportPayload, ReportResponse
 from .offline import OfflineQueue
 
 logger = logging.getLogger(__name__)
@@ -54,10 +50,12 @@ class Reporter:
         headers = self._build_headers(request_id)
         body = payload.model_dump(by_alias=True)
 
-        logger.info("Reporting inspection item: inspect_id=%s, type=%s, lines=%d",
-                     payload.inspect_item.inspect_id,
-                     payload.inspect_item.type,
-                     payload.generation.code_lines)
+        logger.info(
+            "Reporting inspection item: inspect_id=%s, type=%s, lines=%d",
+            payload.inspect_item.inspect_id,
+            payload.inspect_item.type,
+            payload.generation.code_lines,
+        )
 
         try:
             resp = self.session.post(
@@ -72,17 +70,18 @@ class Reporter:
                     data = result.data or {}
                     logger.info("Report accepted: track_id=%s", data.get("track_id", "?"))
                 else:
-                    logger.warning("Cloud returned an error: code=%d, msg=%s", result.code, result.message)
+                    logger.warning(
+                        "Cloud returned an error: code=%d, msg=%s", result.code, result.message
+                    )
                 return result
-            elif resp.status_code == 429:
+            if resp.status_code == 429:
                 logger.warning("Rate limited (429), falling back to the offline queue")
                 self._save_offline(payload)
                 return ReportResponse(code=429, message="rate limited, queued offline")
-            else:
-                logger.error("Report failed with HTTP %d: %s", resp.status_code, resp.text[:200])
-                self._save_offline(payload)
-                return ReportResponse(code=resp.status_code, message=resp.text[:200])
-        except (requests.ConnectionError, requests.Timeout, socket.error) as e:
+            logger.error("Report failed with HTTP %d: %s", resp.status_code, resp.text[:200])
+            self._save_offline(payload)
+            return ReportResponse(code=resp.status_code, message=resp.text[:200])
+        except (OSError, requests.ConnectionError, requests.Timeout) as e:
             logger.warning("Network unreachable: %s, falling back to the offline queue", e)
             self._save_offline(payload)
             return ReportResponse(code=-1, message=f"network error: {e}")
@@ -110,7 +109,7 @@ class Reporter:
         batch = []
         for file_path in pending:
             try:
-                with open(file_path, "r", encoding="utf-8") as f:
+                with file_path.open(encoding="utf-8") as f:
                     data = json.load(f)
                 batch.append(ReportPayload(**data))
             except Exception as e:
@@ -118,21 +117,27 @@ class Reporter:
                 continue
             if len(batch) >= self.config.offline_batch_size:
                 s, f, fl = self._batch_send(batch)
-                success += s; failed += f; failures.extend(fl)
+                success += s
+                failed += f
+                failures.extend(fl)
                 batch = []
             if file_path.exists():
                 file_path.unlink()
 
         if batch:
             s, f, fl = self._batch_send(batch)
-            success += s; failed += f; failures.extend(fl)
+            success += s
+            failed += f
+            failures.extend(fl)
 
         for fp in pending:
             if fp.exists():
                 fp.unlink()
 
         result = {"total": total, "success": success, "failed": failed, "failures": failures}
-        logger.info("Offline flush finished: total=%d, success=%d, failed=%d", total, success, failed)
+        logger.info(
+            "Offline flush finished: total=%d, success=%d, failed=%d", total, success, failed
+        )
         return result
 
     def _batch_send(self, reports):
@@ -149,8 +154,11 @@ class Reporter:
             if resp.status_code == 200:
                 result = BatchReportResponse(**resp.json())
                 if result.data:
-                    return (result.data.get("success", 0), result.data.get("failed", 0),
-                            result.data.get("failures", []))
+                    return (
+                        result.data.get("success", 0),
+                        result.data.get("failed", 0),
+                        result.data.get("failures", []),
+                    )
         except Exception as e:
             logger.error("Batch report failed: %s", e)
         return 0, len(reports), []
@@ -159,8 +167,10 @@ class Reporter:
         if self.offline_queue:
             self.offline_queue.save(payload)
         else:
-            logger.warning("Offline mode is disabled, report data is lost: inspect_id=%s",
-                           payload.inspect_item.inspect_id)
+            logger.warning(
+                "Offline mode is disabled, report data is lost: inspect_id=%s",
+                payload.inspect_item.inspect_id,
+            )
 
     def _build_headers(self, request_id):
         headers = {

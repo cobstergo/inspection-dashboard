@@ -1,12 +1,13 @@
 package com.inspectstats.dto;
 
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.List;
 
 /**
  * 页签二「运营对比分析」响应：本期 / 上期 / 变化 / 环比 / 说明。

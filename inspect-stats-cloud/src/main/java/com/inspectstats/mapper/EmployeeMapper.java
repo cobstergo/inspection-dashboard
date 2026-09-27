@@ -29,19 +29,20 @@ public interface EmployeeMapper {
      * @param createdTime 建档时间（yyyy-MM-dd HH:mm:ss）；已存在时不覆盖原值
      * @return 受影响行数
      */
-    @Insert("INSERT INTO employee (emp_no, emp_name, dept_id, email, status, created_time) " +
-            "VALUES (#{empNo}, #{empName}, #{deptId}, #{email}, #{status}, #{createdTime}) " +
-            "ON CONFLICT (emp_no) DO UPDATE SET " +
-            "emp_name = excluded.emp_name, " +
-            "dept_id  = excluded.dept_id, " +
-            "email    = excluded.email, " +
-            "status   = excluded.status")
-    int upsertEmployee(@Param("empNo") String empNo,
-                       @Param("empName") String empName,
-                       @Param("deptId") String deptId,
-                       @Param("email") String email,
-                       @Param("status") String status,
-                       @Param("createdTime") String createdTime);
+    @Insert("INSERT INTO employee (emp_no, emp_name, dept_id, email, status, created_time) "
+            + "VALUES (#{empNo}, #{empName}, #{deptId}, #{email}, #{status}, #{createdTime}) "
+            + "ON CONFLICT (emp_no) DO UPDATE SET "
+            + "emp_name = excluded.emp_name, "
+            + "dept_id  = excluded.dept_id, "
+            + "email    = excluded.email, "
+            + "status   = excluded.status")
+    int upsertEmployee(
+            @Param("empNo") String empNo,
+            @Param("empName") String empName,
+            @Param("deptId") String deptId,
+            @Param("email") String email,
+            @Param("status") String status,
+            @Param("createdTime") String createdTime);
 
     /**
      * 新增或刷新一个部门节点（部门树的一层）。
@@ -52,16 +53,17 @@ public interface EmployeeMapper {
      * @param deptLevel 层级：1 一层 ~ 6 六层
      * @return 受影响行数
      */
-    @Insert("INSERT INTO department (dept_id, parent_id, dept_name, dept_level) " +
-            "VALUES (#{deptId}, #{parentId}, #{deptName}, #{deptLevel}) " +
-            "ON CONFLICT (dept_id) DO UPDATE SET " +
-            "parent_id  = excluded.parent_id, " +
-            "dept_name  = excluded.dept_name, " +
-            "dept_level = excluded.dept_level")
-    int upsertDepartment(@Param("deptId") String deptId,
-                         @Param("parentId") String parentId,
-                         @Param("deptName") String deptName,
-                         @Param("deptLevel") int deptLevel);
+    @Insert("INSERT INTO department (dept_id, parent_id, dept_name, dept_level) "
+            + "VALUES (#{deptId}, #{parentId}, #{deptName}, #{deptLevel}) "
+            + "ON CONFLICT (dept_id) DO UPDATE SET "
+            + "parent_id  = excluded.parent_id, "
+            + "dept_name  = excluded.dept_name, "
+            + "dept_level = excluded.dept_level")
+    int upsertDepartment(
+            @Param("deptId") String deptId,
+            @Param("parentId") String parentId,
+            @Param("deptName") String deptName,
+            @Param("deptLevel") int deptLevel);
 
     /**
      * 判断员工是否已建档。

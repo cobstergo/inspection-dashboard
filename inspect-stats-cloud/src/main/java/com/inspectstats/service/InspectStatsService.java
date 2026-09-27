@@ -1,16 +1,7 @@
 package com.inspectstats.service;
 
-import com.inspectstats.common.Texts;
-import com.inspectstats.dto.InspectStatsOverviewResponse;
-import com.inspectstats.dto.OpsComparisonResponse;
-import com.inspectstats.dto.TopSubmittersResponse;
-import com.inspectstats.mapper.InspectItemMapper;
-import com.inspectstats.mapper.OpReportMapper;
-import org.springframework.stereotype.Service;
-
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,6 +11,15 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+
+import org.springframework.stereotype.Service;
+
+import com.inspectstats.common.Texts;
+import com.inspectstats.dto.InspectStatsOverviewResponse;
+import com.inspectstats.dto.OpsComparisonResponse;
+import com.inspectstats.dto.TopSubmittersResponse;
+import com.inspectstats.mapper.InspectItemMapper;
+import com.inspectstats.mapper.OpReportMapper;
 
 /**
  * 巡检项统计与运营对比分析服务。
@@ -180,8 +180,7 @@ public class InspectStatsService {
     public TopSubmittersResponse topSubmitters(String dim, String productType, Integer limit) {
         String dimension = Texts.trimmed(dim).map(String::toLowerCase).orElse("week");
         if (!ALLOWED_DIMS.contains(dimension)) {
-            throw new IllegalArgumentException(
-                    "Invalid dim: " + dim + ". Allowed: week, month, quarter");
+            throw new IllegalArgumentException("Invalid dim: " + dim + ". Allowed: week, month, quarter");
         }
 
         LocalDate today = LocalDate.now();
@@ -226,9 +225,7 @@ public class InspectStatsService {
 
         // 缺省与非法值（0 / 负数）都退回默认条数
         int max = Optional.ofNullable(limit).filter(value -> value > 0).orElse(DEFAULT_SUBMITTER_LIMIT);
-        List<TopSubmittersResponse.Submitter> top = all.size() <= max
-                ? all
-                : new ArrayList<>(all.subList(0, max));
+        List<TopSubmittersResponse.Submitter> top = all.size() <= max ? all : new ArrayList<>(all.subList(0, max));
 
         return TopSubmittersResponse.builder()
                 .dimension(dimension)
@@ -255,9 +252,7 @@ public class InspectStatsService {
                 today.plusDays(1).atStartOfDay().format(TS_FMT),
                 productType));
         Map<String, Long> prevMap = toDateCountMap(itemMapper.dailyUpdates(
-                prevStart.atStartOfDay().format(TS_FMT),
-                curStart.atStartOfDay().format(TS_FMT),
-                productType));
+                prevStart.atStartOfDay().format(TS_FMT), curStart.atStartOfDay().format(TS_FMT), productType));
 
         List<InspectStatsOverviewResponse.DailyPoint> current = new ArrayList<>(rangeDays);
         List<InspectStatsOverviewResponse.DailyPoint> previous = new ArrayList<>(rangeDays);
@@ -307,16 +302,14 @@ public class InspectStatsService {
 
         Map<String, long[]> folded = new LinkedHashMap<>();
         for (Map<String, Object> row : rows) {
-            optStr(row, "ym")
-                    .filter(ym -> ym.length() >= 7)
-                    .ifPresent(ym -> {
-                        int year = Integer.parseInt(ym.substring(0, 4));
-                        int month = Integer.parseInt(ym.substring(5, 7));
-                        String key = year + "Q" + ((month + 2) / 3);
-                        long[] agg = folded.computeIfAbsent(key, k -> new long[2]);
-                        agg[0] += mapLong(row, "added");
-                        agg[1] += mapLong(row, "active_cnt");
-                    });
+            optStr(row, "ym").filter(ym -> ym.length() >= 7).ifPresent(ym -> {
+                int year = Integer.parseInt(ym.substring(0, 4));
+                int month = Integer.parseInt(ym.substring(5, 7));
+                String key = year + "Q" + ((month + 2) / 3);
+                long[] agg = folded.computeIfAbsent(key, k -> new long[2]);
+                agg[0] += mapLong(row, "added");
+                agg[1] += mapLong(row, "active_cnt");
+            });
         }
 
         List<InspectStatsOverviewResponse.QuarterPoint> quarters = new ArrayList<>(folded.size());
@@ -345,9 +338,13 @@ public class InspectStatsService {
      * @param unit 单位
      * @param note 口径说明
      */
-    private OpsComparisonResponse.Metric metric(String key, String name,
-                                                Map<String, Object> cur, Optional<Map<String, Object>> prev,
-                                                String unit, String note) {
+    private OpsComparisonResponse.Metric metric(
+            String key,
+            String name,
+            Map<String, Object> cur,
+            Optional<Map<String, Object>> prev,
+            String unit,
+            String note) {
         Optional<Double> current = optDouble(cur, key);
         Optional<Double> previous = prev.flatMap(row -> optDouble(row, key));
 

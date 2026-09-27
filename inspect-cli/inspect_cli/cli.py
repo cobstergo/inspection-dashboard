@@ -16,8 +16,8 @@ from pathlib import Path
 
 import click
 
-from .config import load_config, save_credentials, Config
 from .codegen import CodeGenerator
+from .config import Config, load_config, save_credentials
 from .reporter import Reporter
 
 logging.basicConfig(
@@ -45,12 +45,19 @@ def main(ctx, config_path, verbose):
 
 
 @main.command()
-@click.option("--type", "-t", "inspect_type", required=True, help="巡检类型 (如 disk_usage, port_check)")
+@click.option(
+    "--type", "-t", "inspect_type", required=True, help="巡检类型 (如 disk_usage, port_check)"
+)
 @click.option("--target", required=True, help="巡检目标 (主机名/服务名)")
-@click.option("--category", "-C", required=True,
-              type=click.Choice(["infrastructure", "application", "database",
-                                  "middleware", "network", "security", "custom"]),
-              help="巡检分类")
+@click.option(
+    "--category",
+    "-C",
+    required=True,
+    type=click.Choice(
+        ["infrastructure", "application", "database", "middleware", "network", "security", "custom"]
+    ),
+    help="巡检分类",
+)
 @click.option("--omrp", required=True, help="OMRP 地址 (运维管理资源平台 URL)")
 @click.option("--responsibility", required=True, help="责任田 (负责人 user_id)")
 @click.option("--target-name", help="目标友好名称")
@@ -61,8 +68,21 @@ def main(ctx, config_path, verbose):
 @click.option("--no-report", is_flag=True, help="跳过上报（仅生成代码）")
 @click.option("--offline", is_flag=True, help="强制离线模式")
 @click.pass_context
-def generate(ctx, inspect_type, target, category, omrp, responsibility,
-             target_name, threshold, mount_point, port, output, no_report, offline):
+def generate(
+    ctx,
+    inspect_type,
+    target,
+    category,
+    omrp,
+    responsibility,
+    target_name,
+    threshold,
+    mount_point,
+    port,
+    output,
+    no_report,
+    offline,
+):
     """生成巡检 Python 脚本并上报云端统计。
 
     \b
@@ -98,11 +118,15 @@ def generate(ctx, inspect_type, target, category, omrp, responsibility,
             target_friendly_name=target_name,
         )
     except Exception as e:
-        click.echo(f"[inspect-cli] {click.style('ERROR', fg='red')} Generation failed: {e}", err=True)
+        click.echo(
+            f"[inspect-cli] {click.style('ERROR', fg='red')} Generation failed: {e}", err=True
+        )
         sys.exit(1)
 
-    click.echo(f"[inspect-cli] {click.style('OK', fg='green')} "
-               f"Generated: {result['output_file']} ({result['code_lines']} lines)")
+    click.echo(
+        f"[inspect-cli] {click.style('OK', fg='green')} "
+        f"Generated: {result['output_file']} ({result['code_lines']} lines)"
+    )
 
     # 上报
     if no_report:
@@ -119,14 +143,20 @@ def generate(ctx, inspect_type, target, category, omrp, responsibility,
 
     if report_response.code == 0:
         data = report_response.data or {}
-        click.echo(f"[inspect-cli] {click.style('OK', fg='green')} "
-                   f"Reported to cloud stats (track_id: {data.get('track_id', '?')})")
+        click.echo(
+            f"[inspect-cli] {click.style('OK', fg='green')} "
+            f"Reported to cloud stats (track_id: {data.get('track_id', '?')})"
+        )
     elif report_response.code == -1:
-        click.echo(f"[inspect-cli] {click.style('WARN', fg='yellow')} "
-                   f"Report failed, data cached in the offline queue")
+        click.echo(
+            f"[inspect-cli] {click.style('WARN', fg='yellow')} "
+            f"Report failed, data cached in the offline queue"
+        )
     else:
-        click.echo(f"[inspect-cli] {click.style('ERROR', fg='red')} "
-                   f"Report failed: {report_response.message}")
+        click.echo(
+            f"[inspect-cli] {click.style('ERROR', fg='red')} "
+            f"Report failed: {report_response.message}"
+        )
 
 
 @main.command()
@@ -137,6 +167,7 @@ def flush(ctx):
     reporter = Reporter(config)
 
     from .offline import OfflineQueue
+
     queue = OfflineQueue(config)
     count = queue.count_pending()
 
@@ -147,9 +178,11 @@ def flush(ctx):
     click.echo(f"[inspect-cli] Flushing {count} offline entries...")
     result = reporter.flush_offline()
 
-    click.echo(f"[inspect-cli] {click.style('OK', fg='green')} "
-               f"Flush finished: total={result['total']}, success={result['success']}, "
-               f"failed={result['failed']}")
+    click.echo(
+        f"[inspect-cli] {click.style('OK', fg='green')} "
+        f"Flush finished: total={result['total']}, success={result['success']}, "
+        f"failed={result['failed']}"
+    )
 
 
 @main.group()
@@ -169,8 +202,9 @@ def config_cmd():
 @click.option("--pdu", prompt="PDU")
 def config_init(cloud_url, client_id, client_name, user_id, user_name, team, department, pdu):
     """初始化配置文件。"""
-    from .config import CONFIG_DIR, CONFIG_FILE
     import json
+
+    from .config import CONFIG_DIR, CONFIG_FILE
 
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -187,10 +221,12 @@ def config_init(cloud_url, client_id, client_name, user_id, user_name, team, dep
         "offline_enabled": True,
     }
 
-    with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+    with CONFIG_FILE.open("w", encoding="utf-8") as f:
         json.dump(config_data, f, indent=2, ensure_ascii=False)
 
-    click.echo(f"[inspect-cli] {click.style('OK', fg='green')} Configuration saved to {CONFIG_FILE}")
+    click.echo(
+        f"[inspect-cli] {click.style('OK', fg='green')} Configuration saved to {CONFIG_FILE}"
+    )
 
 
 @config_cmd.command("show")
@@ -210,6 +246,7 @@ def config_show(ctx):
     click.echo(f"api token:     {'set' if config.api_token else 'not set'}")
 
     from .offline import OfflineQueue
+
     queue = OfflineQueue(config)
     click.echo(f"offline queue: {queue.count_pending()} entries pending")
 
@@ -237,10 +274,12 @@ def add_template(template_name, inspect_type, category):
     filename = f"{inspect_type}.py.j2"
     filepath = template_dir / filename
 
-    click.echo(f"Enter the {inspect_type} inspection template content (Ctrl+D to finish):")
+    click.echo(
+        f"Enter the content of template '{template_name}' ({inspect_type}) — Ctrl+D to finish:"
+    )
     content = sys.stdin.read()
 
-    with open(filepath, "w", encoding="utf-8") as f:
+    with filepath.open("w", encoding="utf-8") as f:
         f.write(content)
 
     click.echo(f"[inspect-cli] {click.style('OK', fg='green')} Template saved: {filepath}")

@@ -1,14 +1,15 @@
 package com.inspectstats.controller;
 
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.inspectstats.common.ApiResponse;
 import com.inspectstats.common.PageResult;
 import com.inspectstats.dto.InspectItemQueryRequest;
 import com.inspectstats.dto.InspectItemResponse;
 import com.inspectstats.service.InspectItemService;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 巡检项明细接口。
@@ -38,30 +39,30 @@ public class InspectItemController {
     /**
      * 页签三：巡检项基本信息明细。
      *
-     * @param product_type 产品类型筛选（分布式/闪存/超融合/数据保护），全部时不传
-     * @param keyword      关键字，匹配 ID / 中英文名 / 模块 / 型号 / 版本 / 产品类型 / 提交人 / 工号
-     * @param sort_by      排序字段，默认 item_id
-     * @param sort_dir     排序方向 asc / desc，默认 asc
-     * @param page         页码，默认 1
-     * @param page_size    每页条数，默认 20
+     * @param productType 产品类型筛选（分布式/闪存/超融合/数据保护），全部时不传；对外参数名为 product_type
+     * @param keyword     关键字，匹配 ID / 中英文名 / 模块 / 型号 / 版本 / 产品类型 / 提交人 / 工号
+     * @param sortBy      排序字段，默认 item_id；对外参数名为 sort_by
+     * @param sortDir     排序方向 asc / desc，默认 asc；对外参数名为 sort_dir
+     * @param page        页码，默认 1
+     * @param pageSize    每页条数，默认 20；对外参数名为 page_size
      * @return 分页明细
      */
     @GetMapping
     public ApiResponse<PageResult<InspectItemResponse>> list(
-            @RequestParam(required = false) String product_type,
+            @RequestParam(name = "product_type", required = false) String productType,
             @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) String sort_by,
-            @RequestParam(required = false) String sort_dir,
+            @RequestParam(name = "sort_by", required = false) String sortBy,
+            @RequestParam(name = "sort_dir", required = false) String sortDir,
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int page_size) {
+            @RequestParam(name = "page_size", defaultValue = "20") int pageSize) {
 
         InspectItemQueryRequest request = InspectItemQueryRequest.builder()
-                .productType(product_type)
+                .productType(productType)
                 .keyword(keyword)
-                .sortBy(sort_by)
-                .sortDir(sort_dir)
+                .sortBy(sortBy)
+                .sortDir(sortDir)
                 .page(page)
-                .pageSize(page_size)
+                .pageSize(pageSize)
                 .build();
         return ApiResponse.ok(itemService.queryItems(request));
     }
@@ -69,36 +70,36 @@ public class InspectItemController {
     /**
      * 页签四：最新更新的巡检项（按提交时间降序）。
      *
-     * @param product_type 产品类型筛选，全部时不传
-     * @param keyword      关键字，同页签三
-     * @param start_date   起始日期 yyyy-MM-dd，默认近 14 天
-     * @param end_date     结束日期 yyyy-MM-dd，默认今天
-     * @param sort_by      排序字段，默认 submit_time
-     * @param sort_dir     排序方向 asc / desc，默认 desc
-     * @param page         页码，默认 1
-     * @param page_size    每页条数，默认 20
+     * @param productType 产品类型筛选，全部时不传；对外参数名为 product_type
+     * @param keyword     关键字，同页签三
+     * @param startDate   起始日期 yyyy-MM-dd，默认近 14 天；对外参数名为 start_date
+     * @param endDate     结束日期 yyyy-MM-dd，默认今天；对外参数名为 end_date
+     * @param sortBy      排序字段，默认 submit_time；对外参数名为 sort_by
+     * @param sortDir     排序方向 asc / desc，默认 desc；对外参数名为 sort_dir
+     * @param page        页码，默认 1
+     * @param pageSize    每页条数，默认 20；对外参数名为 page_size
      * @return 分页明细（含提交时间）
      */
     @GetMapping("/recent")
     public ApiResponse<PageResult<InspectItemResponse>> recent(
-            @RequestParam(required = false) String product_type,
+            @RequestParam(name = "product_type", required = false) String productType,
             @RequestParam(required = false) String keyword,
-            @RequestParam(required = false) String start_date,
-            @RequestParam(required = false) String end_date,
-            @RequestParam(required = false) String sort_by,
-            @RequestParam(required = false) String sort_dir,
+            @RequestParam(name = "start_date", required = false) String startDate,
+            @RequestParam(name = "end_date", required = false) String endDate,
+            @RequestParam(name = "sort_by", required = false) String sortBy,
+            @RequestParam(name = "sort_dir", required = false) String sortDir,
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int page_size) {
+            @RequestParam(name = "page_size", defaultValue = "20") int pageSize) {
 
         InspectItemQueryRequest request = InspectItemQueryRequest.builder()
-                .productType(product_type)
+                .productType(productType)
                 .keyword(keyword)
-                .startDate(start_date)
-                .endDate(end_date)
-                .sortBy(sort_by)
-                .sortDir(sort_dir)
+                .startDate(startDate)
+                .endDate(endDate)
+                .sortBy(sortBy)
+                .sortDir(sortDir)
                 .page(page)
-                .pageSize(page_size)
+                .pageSize(pageSize)
                 .build();
         return ApiResponse.ok(itemService.queryRecent(request));
     }

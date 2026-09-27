@@ -32,9 +32,19 @@ export interface DataTableProps<T> {
  * 排序与分页均为服务端行为（受控）。
  */
 export function DataTable<T>({
-  columns, rows, rowKey, total, page, pageSize,
-  sortBy, sortDir = 'asc', onSort, onPageChange,
-  emptyText = '没有匹配的数据', minWidth = 1080, maxHeight = 560,
+  columns,
+  rows,
+  rowKey,
+  total,
+  page,
+  pageSize,
+  sortBy,
+  sortDir = 'asc',
+  onSort,
+  onPageChange,
+  emptyText = '没有匹配的数据',
+  minWidth = 1080,
+  maxHeight = 560,
 }: DataTableProps<T>) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -68,20 +78,28 @@ export function DataTable<T>({
                   </div>
                 </td>
               </tr>
-            ) : rows.map((row) => (
-              <tr key={rowKey(row)}>
-                {columns.map((c) => <td key={c.title}>{c.render(row)}</td>)}
-              </tr>
-            ))}
+            ) : (
+              rows.map((row) => (
+                <tr key={rowKey(row)}>
+                  {columns.map((c) => (
+                    <td key={c.title}>{c.render(row)}</td>
+                  ))}
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
 
       {pages > 1 && onPageChange && (
         <div className="pager">
-          <span className="count">第 {page} / {pages} 页 · 共 {total} 项</span>
+          <span className="count">
+            第 {page} / {pages} 页 · 共 {total} 项
+          </span>
           <div className="pages">
-            <button disabled={page <= 1} onClick={() => onPageChange(page - 1)}>上一页</button>
+            <button disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+              上一页
+            </button>
             {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
               <button
                 key={p}
@@ -91,7 +109,9 @@ export function DataTable<T>({
                 {p}
               </button>
             ))}
-            <button disabled={page >= pages} onClick={() => onPageChange(page + 1)}>下一页</button>
+            <button disabled={page >= pages} onClick={() => onPageChange(page + 1)}>
+              下一页
+            </button>
           </div>
         </div>
       )}

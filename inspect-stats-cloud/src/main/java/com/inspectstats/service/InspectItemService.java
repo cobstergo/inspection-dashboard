@@ -1,13 +1,5 @@
 package com.inspectstats.service;
 
-import com.inspectstats.common.DateRanges;
-import com.inspectstats.common.PageResult;
-import com.inspectstats.common.Texts;
-import com.inspectstats.dto.InspectItemQueryRequest;
-import com.inspectstats.dto.InspectItemResponse;
-import com.inspectstats.mapper.InspectItemMapper;
-import org.springframework.stereotype.Service;
-
 import java.sql.Timestamp;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -17,6 +9,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+
+import org.springframework.stereotype.Service;
+
+import com.inspectstats.common.DateRanges;
+import com.inspectstats.common.PageResult;
+import com.inspectstats.common.Texts;
+import com.inspectstats.dto.InspectItemQueryRequest;
+import com.inspectstats.dto.InspectItemResponse;
+import com.inspectstats.mapper.InspectItemMapper;
 
 /**
  * 巡检项明细查询服务，支撑页签三「巡检项基本信息」与页签四「最新更新的巡检项」。
@@ -152,8 +153,8 @@ public class InspectItemService {
             return recentOnly ? DEFAULT_SORT_RECENT : DEFAULT_SORT_ITEMS;
         }
         return Optional.ofNullable(SORT_COLUMNS.get(requested.get()))
-                .orElseThrow(() -> new IllegalArgumentException("Unsupported sort_by: '"
-                        + requested.get() + "'. Allowed: " + String.join(", ", SORT_COLUMNS.keySet())));
+                .orElseThrow(() -> new IllegalArgumentException("Unsupported sort_by: '" + requested.get()
+                        + "'. Allowed: " + String.join(", ", SORT_COLUMNS.keySet())));
     }
 
     /**

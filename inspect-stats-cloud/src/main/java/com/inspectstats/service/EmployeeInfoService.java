@@ -44,8 +44,7 @@ public interface EmployeeInfoService {
      * @param email  邮箱，可为 null
      * @param status 在职状态，可为 null
      */
-    record EmployeeInfo(String empNo, String empName, String deptId, String email, String status) {
-    }
+    record EmployeeInfo(String empNo, String empName, String deptId, String email, String status) {}
 
     /**
      * 部门节点信息。
@@ -55,6 +54,5 @@ public interface EmployeeInfoService {
      * @param deptName  部门名称
      * @param deptLevel 层级：1 一层 ~ 6 六层
      */
-    record DepartmentInfo(String deptId, String parentId, String deptName, int deptLevel) {
-    }
+    record DepartmentInfo(String deptId, String parentId, String deptName, int deptLevel) {}
 }

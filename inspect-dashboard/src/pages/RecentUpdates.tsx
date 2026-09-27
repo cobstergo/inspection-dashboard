@@ -31,7 +31,8 @@ const columns: Column<InspectItem>[] = [
   },
   {
     title: '代码行数',
-    render: (r) => (r.code_lines === null || r.code_lines === undefined ? '-' : r.code_lines.toLocaleString()),
+    render: (r) =>
+      r.code_lines === null || r.code_lines === undefined ? '-' : r.code_lines.toLocaleString(),
   },
   {
     title: '最新提交人',
@@ -41,7 +42,11 @@ const columns: Column<InspectItem>[] = [
           <span className="avatar">{(r.emp_name || '?').charAt(0)}</span>
           {r.emp_name || '-'}
         </span>
-        {r.emp_no && <span className="mono" style={{ color: 'var(--muted)', marginLeft: 6 }}>{r.emp_no}</span>}
+        {r.emp_no && (
+          <span className="mono" style={{ color: 'var(--muted)', marginLeft: 6 }}>
+            {r.emp_no}
+          </span>
+        )}
       </>
     ),
   },
@@ -60,8 +65,18 @@ const columns: Column<InspectItem>[] = [
 ];
 
 /** 导出 CSV 的表头，顺序与 columns 一致 */
-const CSV_HEADER = ['检查项ID', '所属模块', '检查项名称(中文)', '版本范围', '产品型号',
-  '产品类型', '代码行数', '最新提交人', '提交人工号', '提交时间'];
+const CSV_HEADER = [
+  '检查项ID',
+  '所属模块',
+  '检查项名称(中文)',
+  '版本范围',
+  '产品型号',
+  '产品类型',
+  '代码行数',
+  '最新提交人',
+  '提交人工号',
+  '提交时间',
+];
 
 /**
  * 把一行巡检项映射为 CSV 字段数组。
@@ -70,8 +85,16 @@ const CSV_HEADER = ['检查项ID', '所属模块', '检查项名称(中文)', '�
  * @returns 与 CSV_HEADER 一一对应的值数组
  */
 const toCsvRow = (r: InspectItem) => [
-  r.item_id, r.module_name, r.item_name_cn, r.version_range, r.product_model,
-  r.product_type, r.code_lines, r.emp_name, r.emp_no, r.submit_time,
+  r.item_id,
+  r.module_name,
+  r.item_name_cn,
+  r.version_range,
+  r.product_model,
+  r.product_type,
+  r.code_lines,
+  r.emp_name,
+  r.emp_no,
+  r.submit_time,
 ];
 
 /**
@@ -101,7 +124,12 @@ const dayString = (offsetDays: number) => {
 };
 
 /** 页签四「最新更新的巡检项」：在基本信息基础上增加提交时间，按提交时间倒序（对应 demo 的 recent 视图） */
-const RecentUpdates: React.FC<RecentUpdatesProps> = ({ range, keyword, onKeywordChange, refreshKey }) => {
+const RecentUpdates: React.FC<RecentUpdatesProps> = ({
+  range,
+  keyword,
+  onKeywordChange,
+  refreshKey,
+}) => {
   const [rows, setRows] = useState<InspectItem[]>([]);
   const [loading, setLoading] = useState(true);
   const toast = useToast();
@@ -118,10 +146,18 @@ const RecentUpdates: React.FC<RecentUpdatesProps> = ({ range, keyword, onKeyword
       page: 1,
       page_size: PAGE_SIZE,
     })
-      .then((res) => { if (!cancelled) setRows(res.records); })
-      .catch((e: Error) => { if (!cancelled) toast(`加载失败：${e.message}`, false); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+      .then((res) => {
+        if (!cancelled) setRows(res.records);
+      })
+      .catch((e: Error) => {
+        if (!cancelled) toast(`加载失败：${e.message}`, false);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [range, keyword, refreshKey, toast]);
 
   const handleExport = useCallback(async () => {
@@ -153,7 +189,9 @@ const RecentUpdates: React.FC<RecentUpdatesProps> = ({ range, keyword, onKeyword
             placeholder="搜索 检查项ID / 名称 / 模块 / 提交人 / 工号 …"
           />
           <span className="count">共 {rows.length} 项</span>
-          <button className="btn ghost" onClick={handleExport}>导出 CSV</button>
+          <button className="btn ghost" onClick={handleExport}>
+            导出 CSV
+          </button>
         </div>
 
         <DataTable

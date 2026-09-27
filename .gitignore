@@ -13,6 +13,13 @@
 **/*.egg-info/
 **/dist/
 **/build/
+# 工具缓存与覆盖率产物（uv / ruff / pytest）
+**/.ruff_cache/
+**/.pytest_cache/
+**/.mypy_cache/
+**/htmlcov/
+**/.coverage
+**/.coverage.*
 
 # === Node / React ===
 **/node_modules/

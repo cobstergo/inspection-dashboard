@@ -1943,7 +1943,8 @@ Authorization: Basic &lt;base64(user_id:password)&gt;</code></pre>
 <strong>⚠️ 本节描述的是 V1「巡检生成记录」模型，已被取代。</strong><br>
 运营看板（4 个页签）的数据模型见 <code>docs/巡检统计数据库设计.md</code>；对应的实际建表脚本为 <code>inspect-stats-cloud/src/main/resources/schema.sql</code>（SQLite）与 <code>schema-postgres.sql</code>（PostgreSQL）。<br>
 本节中的 <code>users</code>、<code>clients</code>、<code>inspect_types</code>、<code>stats_daily</code>、<code>inspect_generation_records</code> 五张表<strong>已全部从 schema 中删除</strong>，其中 <code>inspect_generation_records</code> 的整条调用链（Controller / Service / Mapper / Entity）也已移除。看板的上报入库由 <code>InspectIngestController</code> 承担，REST 路径与入参对象保持不变。<br>
-本节内容作为 V1 设计存档保留，6.2 的 ER 图与 <code>diagrams/</code> 下的视图同理。
+本节内容作为 V1 设计存档保留，6.2 的 ER 图与 <code>diagrams/</code> 下的视图同理。<br>
+另：6.2 ASCII 图里的 <code>(FK)</code> 只是<strong>逻辑标注</strong>，V1 的 DDL 同样<strong>没有声明任何外键约束</strong> —— 本工程不使用外键。
 </div>
 
 <h3>6.1 数据库表设计</h3>

@@ -25,6 +25,7 @@ import java.time.LocalDateTime;
  *   <tr><td>{@code covered_user_count}</td><td>当季去重提交人数</td></tr>
  *   <tr><td>{@code week_active_count}</td><td>近 7 天去重活跃人数</td></tr>
  *   <tr><td>{@code usage_freq}</td><td>近 7 天提交次数 ÷ 近 7 天活跃人数</td></tr>
+ *   <tr><td>{@code coverage_rate}</td><td>覆盖人数 ÷ 目标人数 —— **仅当目标人数已有值时才计算**</td></tr>
  * </table>
  *
  * <h3>算不出来的指标（保持 NULL，不编造）</h3>
@@ -36,7 +37,8 @@ import java.time.LocalDateTime;
  * </table>
  *
  * <p>这三个值一旦由人工或外部导入填过，本服务**不会覆盖**它们
- * （UPSERT 的 UPDATE 分支里没有这三列）。</p>
+ * （UPSERT 的 UPDATE 分支里没有这三列）。{@code coverage_rate} 则是
+ * 「算得出来就更新、算不出来就保留原值」—— 见 {@code OpReportMapper.upsertComputed}。</p>
  *
  * <h3>触发时机</h3>
  * <ul>
@@ -99,11 +101,19 @@ public class OpsReportService {
                 ? Math.round(weekSubmits * 10.0 / weekActive) / 10.0
                 : null;
 
-        opReportMapper.upsertComputed(statPeriod, covered, weekActive, usageFreq,
+        // 覆盖率 = 覆盖人数 / 目标人数。目标人数只能由人工或外部导入提供，
+        // 因此先读当期已有的值：有值就顺手算出来，没有就继续留空（不编造分母）。
+        Integer targetUsers = opReportMapper.findTargetUserCount(statPeriod);
+        Double coverageRate = (targetUsers != null && targetUsers > 0)
+                ? Math.round(covered * 1000.0 / targetUsers) / 10.0
+                : null;
+
+        opReportMapper.upsertComputed(statPeriod, covered, weekActive, usageFreq, coverageRate,
                 DateRanges.formatTimestamp(LocalDateTime.now()));
 
-        log.info("Ops report computed: period={}, coveredUsers={}, weekActive={}, usageFreq={}",
-                statPeriod, covered, weekActive, usageFreq);
+        log.info("Ops report computed: period={}, coveredUsers={}, weekActive={}, usageFreq={}, "
+                        + "targetUsers={}, coverageRate={}",
+                statPeriod, covered, weekActive, usageFreq, targetUsers, coverageRate);
         return new OpsReportResult(statPeriod, covered, weekActive, usageFreq);
     }
 

@@ -40,9 +40,11 @@ public class StubEmployeeInfoService implements EmployeeInfoService {
     private void warnOnce() {
         if (!warned) {
             warned = true;
-            log.info("EmployeeInfoService 尚未接入真实数据源（当前为占位实现）："
-                    + "员工姓名/部门不会被补全，看板中相应列将为空或回退为工号。"
-                    + "接入时请提供 EmployeeInfoService 的新实现并标注 @Primary。");
+            log.info("EmployeeInfoService has no real data source wired up yet "
+                    + "(running the stub implementation): employee names and departments will not be "
+                    + "filled in, so the dashboard falls back to employee numbers and leaves the "
+                    + "department columns empty. Provide an EmployeeInfoService implementation "
+                    + "annotated with @Primary to enable it.");
         }
     }
 }

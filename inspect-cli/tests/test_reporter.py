@@ -74,7 +74,7 @@ class TestOfflineQueue:
         queue = OfflineQueue(config)
         path = queue.save(sample_payload)
 
-        with open(path, "r") as f:
+        with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
 
         assert data["reporter"]["user_id"] == "test.user"

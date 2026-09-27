@@ -98,7 +98,7 @@ public class InspectIngestService {
         try {
             employeeSyncService.syncByEmpNo(empNo);
         } catch (Exception e) {
-            log.warn("补全员工资料失败，上报仍视为成功：empNo={}", empNo, e);
+            log.warn("Employee profile fill failed, report still accepted: empNo={}", empNo, e);
         }
 
         log.info("Report ingested: client={}, requestId={}, itemId={}, empNo={}, omrp={}, type={}",

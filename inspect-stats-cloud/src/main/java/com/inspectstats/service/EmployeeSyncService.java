@@ -54,13 +54,13 @@ public class EmployeeSyncService {
         }
         Optional<EmployeeInfoService.EmployeeInfo> found = employeeInfoService.findByEmpNo(empNo);
         if (found.isEmpty()) {
-            log.debug("未查到员工资料，跳过补全：empNo={}", empNo);
+            log.debug("Employee not found in source, skipping profile fill: empNo={}", empNo);
             return false;
         }
         EmployeeInfoService.EmployeeInfo info = found.get();
         employeeMapper.upsertEmployee(info.empNo(), info.empName(), info.deptId(),
                 info.email(), info.status(), DateRanges.formatTimestamp(LocalDateTime.now()));
-        log.info("员工资料已补全：empNo={}, empName={}, deptId={}",
+        log.info("Employee profile filled: empNo={}, empName={}, deptId={}",
                 info.empNo(), info.empName(), info.deptId());
         return true;
     }
@@ -75,7 +75,7 @@ public class EmployeeSyncService {
     public int refreshDepartments() {
         List<EmployeeInfoService.DepartmentInfo> departments = employeeInfoService.fetchDepartments();
         if (departments == null || departments.isEmpty()) {
-            log.debug("部门数据源未返回数据，跳过刷新（保持原表不变）");
+            log.debug("Department source returned no data, skipping refresh (table left unchanged)");
             return 0;
         }
         int count = 0;
@@ -84,7 +84,7 @@ public class EmployeeSyncService {
                     dept.deptName(), dept.deptLevel());
             count++;
         }
-        log.info("部门维度表已刷新：{} 个节点，当前表内共 {} 行",
+        log.info("Department table refreshed: {} nodes upserted, {} rows in total",
                 count, employeeMapper.countDepartments());
         return count;
     }
@@ -101,7 +101,7 @@ public class EmployeeSyncService {
             refreshDepartments();
         } catch (Exception e) {
             // 定时任务不能因为一次失败而停摆
-            log.error("定时刷新部门维度表失败", e);
+            log.error("Scheduled department refresh failed", e);
         }
     }
 }

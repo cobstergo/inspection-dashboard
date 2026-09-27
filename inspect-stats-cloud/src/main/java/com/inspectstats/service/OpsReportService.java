@@ -102,7 +102,7 @@ public class OpsReportService {
         opReportMapper.upsertComputed(statPeriod, covered, weekActive, usageFreq,
                 DateRanges.formatTimestamp(LocalDateTime.now()));
 
-        log.info("运营对比分析已统计：period={}, 覆盖人数={}, 周活跃={}, 使用频次={}",
+        log.info("Ops report computed: period={}, coveredUsers={}, weekActive={}, usageFreq={}",
                 statPeriod, covered, weekActive, usageFreq);
         return new OpsReportResult(statPeriod, covered, weekActive, usageFreq);
     }
@@ -112,7 +112,7 @@ public class OpsReportService {
      */
     @EventListener(ApplicationReadyEvent.class)
     public void computeOnStartup() {
-        computeQuietly("启动");
+        computeQuietly("startup");
     }
 
     /**
@@ -122,7 +122,7 @@ public class OpsReportService {
      */
     @Scheduled(cron = "${inspect.schedule.ops-report-cron:0 45 1 * * *}")
     public void computeDaily() {
-        computeQuietly("每日任务");
+        computeQuietly("daily");
     }
 
     /**
@@ -136,12 +136,12 @@ public class OpsReportService {
     private void computeQuietly(String trigger) {
         try {
             if (opReportMapper.countSubmitRecords() == 0) {
-                log.debug("尚无提交记录，跳过运营报告统计（{}）", trigger);
+                log.debug("No submit records yet, skipping ops report ({})", trigger);
                 return;
             }
             computeCurrentPeriod();
         } catch (Exception e) {
-            log.error("运营对比分析统计失败（{}），本次跳过", trigger, e);
+            log.error("Ops report computation failed ({}), skipped", trigger, e);
         }
     }
 }

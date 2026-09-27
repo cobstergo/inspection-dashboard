@@ -54,7 +54,7 @@ class Reporter:
         headers = self._build_headers(request_id)
         body = payload.model_dump(by_alias=True)
 
-        logger.info("上报巡检项: inspect_id=%s, type=%s, lines=%d",
+        logger.info("Reporting inspection item: inspect_id=%s, type=%s, lines=%d",
                      payload.inspect_item.inspect_id,
                      payload.inspect_item.type,
                      payload.generation.code_lines)
@@ -70,24 +70,24 @@ class Reporter:
                 result = ReportResponse(**resp.json())
                 if result.code == 0:
                     data = result.data or {}
-                    logger.info("OK 上报成功: track_id=%s", data.get("track_id", "?"))
+                    logger.info("Report accepted: track_id=%s", data.get("track_id", "?"))
                 else:
-                    logger.warning("云端错误: code=%d, msg=%s", result.code, result.message)
+                    logger.warning("Cloud returned an error: code=%d, msg=%s", result.code, result.message)
                 return result
             elif resp.status_code == 429:
-                logger.warning("请求频率超限 (429)，降级到离线队列")
+                logger.warning("Rate limited (429), falling back to the offline queue")
                 self._save_offline(payload)
                 return ReportResponse(code=429, message="rate limited, queued offline")
             else:
-                logger.error("上报失败 HTTP %d: %s", resp.status_code, resp.text[:200])
+                logger.error("Report failed with HTTP %d: %s", resp.status_code, resp.text[:200])
                 self._save_offline(payload)
                 return ReportResponse(code=resp.status_code, message=resp.text[:200])
         except (requests.ConnectionError, requests.Timeout, socket.error) as e:
-            logger.warning("网络不通: %s，降级到离线队列", e)
+            logger.warning("Network unreachable: %s, falling back to the offline queue", e)
             self._save_offline(payload)
             return ReportResponse(code=-1, message=f"network error: {e}")
         except Exception as e:
-            logger.error("上报异常: %s", e)
+            logger.error("Unexpected error while reporting: %s", e)
             self._save_offline(payload)
             return ReportResponse(code=-1, message=str(e))
 
@@ -98,10 +98,10 @@ class Reporter:
 
         pending = self.offline_queue.list_pending()
         if not pending:
-            logger.info("离线队列为空，无需补传")
+            logger.info("Offline queue is empty, nothing to flush")
             return {"total": 0, "success": 0, "failed": 0}
 
-        logger.info("开始批量补传: %d 条待上报", len(pending))
+        logger.info("Flushing offline queue: %d entries pending", len(pending))
         total = len(pending)
         success = 0
         failed = 0
@@ -114,7 +114,7 @@ class Reporter:
                     data = json.load(f)
                 batch.append(ReportPayload(**data))
             except Exception as e:
-                logger.error("读取离线文件失败 %s: %s", file_path, e)
+                logger.error("Failed to read offline file %s: %s", file_path, e)
                 continue
             if len(batch) >= self.config.offline_batch_size:
                 s, f, fl = self._batch_send(batch)
@@ -132,7 +132,7 @@ class Reporter:
                 fp.unlink()
 
         result = {"total": total, "success": success, "failed": failed, "failures": failures}
-        logger.info("批量补传完成: total=%d, success=%d, failed=%d", total, success, failed)
+        logger.info("Offline flush finished: total=%d, success=%d, failed=%d", total, success, failed)
         return result
 
     def _batch_send(self, reports):
@@ -152,14 +152,14 @@ class Reporter:
                     return (result.data.get("success", 0), result.data.get("failed", 0),
                             result.data.get("failures", []))
         except Exception as e:
-            logger.error("批量上报失败: %s", e)
+            logger.error("Batch report failed: %s", e)
         return 0, len(reports), []
 
     def _save_offline(self, payload):
         if self.offline_queue:
             self.offline_queue.save(payload)
         else:
-            logger.warning("离线模式未开启，上报数据丢失: inspect_id=%s",
+            logger.warning("Offline mode is disabled, report data is lost: inspect_id=%s",
                            payload.inspect_item.inspect_id)
 
     def _build_headers(self, request_id):

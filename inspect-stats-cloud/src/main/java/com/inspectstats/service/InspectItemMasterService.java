@@ -66,10 +66,11 @@ public class InspectItemMasterService {
     @EventListener(ApplicationReadyEvent.class)
     public void loadOnStartup() {
         if (!autoLoad) {
-            log.info("内置巡检项目录的自动灌入已关闭（inspect.item-master.auto-load=false），跳过启动加载");
+            log.info("Item catalogue auto-load is disabled (inspect.item-master.auto-load=false), "
+                    + "skipping startup load");
             return;
         }
-        refreshQuietly("启动");
+        refreshQuietly("startup");
     }
 
     /**
@@ -82,7 +83,7 @@ public class InspectItemMasterService {
         if (!autoLoad) {
             return;
         }
-        refreshQuietly("每日任务");
+        refreshQuietly("daily");
     }
 
     /**
@@ -108,9 +109,10 @@ public class InspectItemMasterService {
     private void refreshQuietly(String trigger) {
         try {
             int count = refresh();
-            log.info("巡检项主数据已刷新（{}）：当前 insp_item 共 {} 条", trigger, count);
+            log.info("Item catalogue refreshed ({}): {} rows in insp_item", trigger, count);
         } catch (Exception e) {
-            log.error("巡检项主数据刷新失败（{}），本次跳过；上报与看板不受影响", trigger, e);
+            log.error("Item catalogue refresh failed ({}), skipped; ingest and dashboard are unaffected",
+                    trigger, e);
         }
     }
 

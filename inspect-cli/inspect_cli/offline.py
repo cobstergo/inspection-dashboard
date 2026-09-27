@@ -30,10 +30,10 @@ class OfflineQueue:
         try:
             with open(file_path, "w", encoding="utf-8") as f:
                 json.dump(payload.model_dump(by_alias=True), f, indent=2, ensure_ascii=False)
-            logger.info("已写入离线队列: %s", file_path)
+            logger.info("Saved to offline queue: %s", file_path)
             return file_path
         except Exception as e:
-            logger.error("写入离线队列失败: %s", e)
+            logger.error("Failed to write offline queue entry: %s", e)
             raise
 
     def list_pending(self) -> list[Path]:
@@ -47,7 +47,7 @@ class OfflineQueue:
     def remove(self, file_path: Path) -> None:
         if file_path.exists():
             file_path.unlink()
-            logger.debug("已删除: %s", file_path)
+            logger.debug("Removed: %s", file_path)
 
     def clear_all(self) -> int:
         files = self.list_pending()
@@ -55,5 +55,5 @@ class OfflineQueue:
         for f in files:
             f.unlink()
             count += 1
-        logger.info("已清空 %d 条离线缓存", count)
+        logger.info("Cleared %d offline queue entries", count)
         return count

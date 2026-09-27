@@ -83,7 +83,7 @@ def generate(ctx, inspect_type, target, category, omrp, responsibility,
         params["port"] = port
 
     # 生成代码
-    click.echo("[inspect-cli] 生成中...")
+    click.echo("[inspect-cli] Generating...")
     generator = CodeGenerator(config)
 
     try:
@@ -98,35 +98,35 @@ def generate(ctx, inspect_type, target, category, omrp, responsibility,
             target_friendly_name=target_name,
         )
     except Exception as e:
-        click.echo(f"[inspect-cli] {click.style('ERROR', fg='red')} 生成失败: {e}", err=True)
+        click.echo(f"[inspect-cli] {click.style('ERROR', fg='red')} Generation failed: {e}", err=True)
         sys.exit(1)
 
     click.echo(f"[inspect-cli] {click.style('OK', fg='green')} "
-               f"已生成: {result['output_file']} ({result['code_lines']} 行)")
+               f"Generated: {result['output_file']} ({result['code_lines']} lines)")
 
     # 上报
     if no_report:
-        click.echo("[inspect-cli] 已跳过上报 (--no-report)")
+        click.echo("[inspect-cli] Report skipped (--no-report)")
         return
 
     if offline or not config.report_enabled:
-        click.echo("[inspect-cli] 离线模式，数据已缓存到本地队列")
+        click.echo("[inspect-cli] Offline mode: data cached in the local queue")
         return
 
-    click.echo("[inspect-cli] 上报中...")
+    click.echo("[inspect-cli] Reporting...")
     reporter = Reporter(config)
     report_response = reporter.report(result["report_payload"])
 
     if report_response.code == 0:
         data = report_response.data or {}
         click.echo(f"[inspect-cli] {click.style('OK', fg='green')} "
-                   f"已上报云端统计 (track_id: {data.get('track_id', '?')})")
+                   f"Reported to cloud stats (track_id: {data.get('track_id', '?')})")
     elif report_response.code == -1:
         click.echo(f"[inspect-cli] {click.style('WARN', fg='yellow')} "
-                   f"上报失败，数据已缓存到离线队列")
+                   f"Report failed, data cached in the offline queue")
     else:
         click.echo(f"[inspect-cli] {click.style('ERROR', fg='red')} "
-                   f"上报失败: {report_response.message}")
+                   f"Report failed: {report_response.message}")
 
 
 @main.command()
@@ -141,14 +141,14 @@ def flush(ctx):
     count = queue.count_pending()
 
     if count == 0:
-        click.echo("[inspect-cli] 离线队列为空")
+        click.echo("[inspect-cli] Offline queue is empty")
         return
 
-    click.echo(f"[inspect-cli] 正在补传 {count} 条离线数据...")
+    click.echo(f"[inspect-cli] Flushing {count} offline entries...")
     result = reporter.flush_offline()
 
     click.echo(f"[inspect-cli] {click.style('OK', fg='green')} "
-               f"补传完成: total={result['total']}, success={result['success']}, "
+               f"Flush finished: total={result['total']}, success={result['success']}, "
                f"failed={result['failed']}")
 
 
@@ -190,7 +190,7 @@ def config_init(cloud_url, client_id, client_name, user_id, user_name, team, dep
     with open(CONFIG_FILE, "w", encoding="utf-8") as f:
         json.dump(config_data, f, indent=2, ensure_ascii=False)
 
-    click.echo(f"[inspect-cli] {click.style('OK', fg='green')} 配置已保存到 {CONFIG_FILE}")
+    click.echo(f"[inspect-cli] {click.style('OK', fg='green')} Configuration saved to {CONFIG_FILE}")
 
 
 @config_cmd.command("show")
@@ -198,20 +198,20 @@ def config_init(cloud_url, client_id, client_name, user_id, user_name, team, dep
 def config_show(ctx):
     """查看当前配置。"""
     config: Config = ctx.obj["config"]
-    click.echo(f"云端地址:     {config.cloud_url}")
-    click.echo(f"客户端 ID:    {config.client_id}")
-    click.echo(f"用户 ID:      {config.user_id}")
-    click.echo(f"用户姓名:     {config.user_name}")
-    click.echo(f"团队:         {config.team}")
-    click.echo(f"部门:         {config.department}")
-    click.echo(f"PDU:          {config.pdu}")
-    click.echo(f"上报:         {'启用' if config.report_enabled else '禁用'}")
-    click.echo(f"离线模式:     {'启用' if config.offline_enabled else '禁用'}")
-    click.echo(f"API Token:    {'已设置' if config.api_token else '未设置'}")
+    click.echo(f"cloud url:     {config.cloud_url}")
+    click.echo(f"client id:     {config.client_id}")
+    click.echo(f"user id:       {config.user_id}")
+    click.echo(f"user name:     {config.user_name}")
+    click.echo(f"team:          {config.team}")
+    click.echo(f"department:    {config.department}")
+    click.echo(f"pdu:           {config.pdu}")
+    click.echo(f"report:        {'enabled' if config.report_enabled else 'disabled'}")
+    click.echo(f"offline mode:  {'enabled' if config.offline_enabled else 'disabled'}")
+    click.echo(f"api token:     {'set' if config.api_token else 'not set'}")
 
     from .offline import OfflineQueue
     queue = OfflineQueue(config)
-    click.echo(f"离线队列:     {queue.count_pending()} 条待上报")
+    click.echo(f"offline queue: {queue.count_pending()} entries pending")
 
 
 @main.command()
@@ -219,7 +219,7 @@ def config_show(ctx):
 def login(token):
     """设置 API Token。"""
     save_credentials({"access_token": token, "token_type": "Bearer"})
-    click.echo(f"[inspect-cli] {click.style('OK', fg='green')} Token 已保存")
+    click.echo(f"[inspect-cli] {click.style('OK', fg='green')} Token saved")
 
 
 @main.command()
@@ -237,13 +237,13 @@ def add_template(template_name, inspect_type, category):
     filename = f"{inspect_type}.py.j2"
     filepath = template_dir / filename
 
-    click.echo(f"请输入 {inspect_type} 巡检模板内容 (Ctrl+D 结束):")
+    click.echo(f"Enter the {inspect_type} inspection template content (Ctrl+D to finish):")
     content = sys.stdin.read()
 
     with open(filepath, "w", encoding="utf-8") as f:
         f.write(content)
 
-    click.echo(f"[inspect-cli] {click.style('OK', fg='green')} 模板已保存: {filepath}")
+    click.echo(f"[inspect-cli] {click.style('OK', fg='green')} Template saved: {filepath}")
 
 
 if __name__ == "__main__":

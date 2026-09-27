@@ -21,11 +21,12 @@ import java.util.Map;
  * <p>把端上上报的巡检结果按 {@code docs/巡检统计数据库设计.md} 的模型落库：</p>
  * <ol>
  *   <li><b>{@code insp_submit_record}</b> —— 追加一条提交记录，供「最新更新」「每日更新」
- *       「季度统计」「提交人排行」「运营对比分析」聚合。这是本服务**唯一**写入的表。</li>
+ *       「季度统计」「提交人排行」「运营对比分析」聚合。这是本服务**唯一**写入的业务表。</li>
+ *   <li><b>巡检项占位</b> —— 上报的巡检项不在目录里时，补一条 {@code status='unregistered'}
+ *       的占位记录（只写上报带来的信息，绝不覆盖目录已有的字段）。看板的明细列表是从
+ *       {@code insp_item} 出发的，没有这条占位，上报了也看不到。</li>
  *   <li><b>员工资料</b> —— 交给 {@link EmployeeSyncService#syncByEmpNo(String)} 按工号补全
  *       （预留的数据源未接入时是空操作）</li>
- *   <li><b>巡检项资料</b> —— 不在本服务职责内：由内置主数据 {@code inspect-item-master.sql}
- *       与 {@link InspectItemMasterService} 的每日刷新任务维护</li>
  * </ol>
  *
  * <p>因此上报只需「工号 + 巡检项ID + OMRP 链接」这几项关键信息即可完成入库；
@@ -90,6 +91,17 @@ public class InspectIngestService {
         // 口径：该巡检项的「首次提交」记为新增。巡检项主数据是内置的，
         // 因此不能再按「巡检项是否存在」判断。
         String submitType = ingestMapper.countSubmitByItem(itemId) > 0 ? "更新" : "新增";
+
+        // 目录里没有这个巡检项时先登记一条占位记录。
+        // 否则提交记录虽然落库了，却不会出现在「最新更新的巡检项」等明细列表里
+        // —— 那些查询是从 insp_item 出发的。占位只写上报带来的信息，
+        // 且目录已有该巡检项时不做任何覆盖。
+        if (ingestMapper.countItem(itemId) == 0) {
+            String placeholderName = firstNonBlank(item.getTargetFriendlyName(), item.getTarget(), itemId);
+            ingestMapper.insertPlaceholderItem(itemId, placeholderName, versionCode, omrpLink, now);
+            log.info("Inspection item not in catalogue, registered a placeholder: itemId={}, name={}",
+                    itemId, placeholderName);
+        }
 
         ingestMapper.insertSubmitRecord(itemId, empNo, omrpLink, versionCode,
                 submitType, submitTime, requestId);

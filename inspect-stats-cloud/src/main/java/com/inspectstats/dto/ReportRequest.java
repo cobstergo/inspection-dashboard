@@ -11,6 +11,27 @@ import java.util.Map;
 
 /**
  * Inspection report request body, maps to POST /api/v1/inspect/report.
+ *
+ * <p><b>最小可用报文</b>：仓库现在只需要「工号 + 巡检项ID + OMRP 链接」这三项关键信息 ——
+ * 上报接口只落一条提交记录，员工资料由 {@code EmployeeSyncService} 按工号补全，
+ * 巡检项资料来自巡检项目录（上报的巡检项不在目录里时会自动登记一条占位记录）。
+ * 因此报文里其余字段都是可选的：</p>
+ *
+ * <pre>
+ * {
+ *   "reporter":      { "user_id":     "zhang.san" },              // 必填（工号）
+ *   "inspect_item":  { "inspect_id":  "INS-WL-0012",              // 必填（巡检项ID）
+ *                      "type":        "disk_usage",                // 必填
+ *                      "target":      "web-server-01",            // 必填
+ *                      "category":    "infrastructure",           // 必填
+ *                      "omrp_address":"http://10.0.1.50:8080",    // 必填（OMRP 链接）
+ *                      "responsibility_area": "zhang.san" },      // 必填
+ *   "generation":    { }                                          // 必填但可为空对象
+ * }
+ * </pre>
+ *
+ * <p>注意 {@code generation} 本身仍不能缺省（缺了会 400），
+ * 但里面的 {@code generated_at}、{@code code_lines} 都已放宽为可选。</p>
  */
 @Data
 public class ReportRequest {
@@ -97,12 +118,14 @@ public class ReportRequest {
         private String cliVersion;
 
         /**
-         * 地端生成时间，必填。
+         * 地端生成时间，**可选**。
          *
          * <p>优先按带时区偏移的 ISO-8601 解析（如 {@code 2026-06-09T18:30:00+08:00}），
          * 也兼容不带时区的本地时间格式；统计口径中的「生成时间」即取此值。</p>
+         *
+         * <p>缺失或无法解析时**退化为服务端当前时间**，因此不是必填项
+         * —— 提交记录的 {@code submit_time} 会取该值。</p>
          */
-        @NotBlank(message = "generated_at must not be blank")
         @JsonProperty("generated_at")
         private String generatedAt;
 
@@ -113,10 +136,14 @@ public class ReportRequest {
         /** 采集主机名，可选 */
         private String hostname;
 
-        /** 本次生成的代码行数，必填且非负；缺失或为负数会被校验拦截 */
+        /**
+         * 本次生成的代码行数，**可选**，只做非负校验。
+         *
+         * <p>当前入库**不使用**该值 —— 巡检项的代码行数来自巡检项目录
+         * （{@code insp_item.code_lines}），上报不再维护它。带负数仍会被校验拦截。</p>
+         */
         @PositiveOrZero(message = "code_lines must be >= 0")
         @JsonProperty("code_lines")
-        @NotNull(message = "code_lines must not be null")
         private Integer codeLines;
     }
 }

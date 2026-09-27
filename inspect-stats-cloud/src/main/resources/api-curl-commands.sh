@@ -9,6 +9,29 @@ curl -X POST http://localhost:8080/api/v1/inspect/report \
   -H "X-Client-ID: client-bj-01" \
   -d @sample-report.json
 
+# 单条上报（最小报文）
+# 入库只需要「工号 + 巡检项ID + OMRP 链接」；generation 可以给空对象。
+# 注意 generation 本身不能缺省：
+#   - generated_at 缺省时退化为服务端当前时间
+#   - code_lines   缺省时不校验（入库也不使用，代码行数取自巡检项目录）
+# 上报的巡检项若不在目录里，会自动登记一条 status='unregistered' 的占位记录。
+curl -X POST http://localhost:8080/api/v1/inspect/report \
+  -H "Content-Type: application/json" \
+  -H "X-Request-ID: req-$(date +%s)-002" \
+  -H "X-Client-ID: client-bj-01" \
+  -d '{
+    "reporter": { "user_id": "zhang.san" },
+    "inspect_item": {
+      "inspect_id": "INS-WL-0012",
+      "type": "disk_usage",
+      "target": "web-server-01",
+      "category": "infrastructure",
+      "omrp_address": "http://10.0.1.50:8080",
+      "responsibility_area": "zhang.san"
+    },
+    "generation": {}
+  }'
+
 # 批量上报
 curl -X POST http://localhost:8080/api/v1/inspect/report/batch \
   -H "Content-Type: application/json" \

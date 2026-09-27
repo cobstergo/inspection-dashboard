@@ -1,5 +1,7 @@
 package com.inspectstats.exception;
 
+import com.inspectstats.common.ErrorCodes;
+
 import lombok.Getter;
 
 /**
@@ -43,7 +45,7 @@ public class BusinessException extends RuntimeException {
      * @return exception instance
      */
     public static BusinessException missingParam(String param) {
-        return new BusinessException(1001, "Missing required parameter: " + param);
+        return new BusinessException(ErrorCodes.BAD_REQUEST, "Missing required parameter: " + param);
     }
 
     /**
@@ -53,7 +55,7 @@ public class BusinessException extends RuntimeException {
      * @return exception instance
      */
     public static BusinessException duplicateRequest(String requestId) {
-        return new BusinessException(1004, "Duplicate request (idempotent): " + requestId);
+        return new BusinessException(ErrorCodes.DUPLICATE_REQUEST, "Duplicate request (idempotent): " + requestId);
     }
 
     /**
@@ -63,7 +65,7 @@ public class BusinessException extends RuntimeException {
      * @return exception instance
      */
     public static BusinessException invalidType(String type) {
-        return new BusinessException(2001, "Invalid inspection type: " + type);
+        return new BusinessException(ErrorCodes.QUERY_REJECTED, "Invalid inspection type: " + type);
     }
 
     /**
@@ -73,7 +75,7 @@ public class BusinessException extends RuntimeException {
      * @return exception instance
      */
     public static BusinessException rateLimited(String clientId) {
-        return new BusinessException(429, "Rate limit exceeded: " + clientId);
+        return new BusinessException(ErrorCodes.TOO_MANY_REQUESTS, "Rate limit exceeded: " + clientId);
     }
 
     /**
@@ -83,6 +85,6 @@ public class BusinessException extends RuntimeException {
      * @return exception instance
      */
     public static BusinessException internalError(String detail) {
-        return new BusinessException(5000, "Internal server error: " + detail);
+        return new BusinessException(ErrorCodes.INTERNAL_ERROR, "Internal server error: " + detail);
     }
 }

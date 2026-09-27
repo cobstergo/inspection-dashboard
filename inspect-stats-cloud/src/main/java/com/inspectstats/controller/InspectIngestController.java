@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.inspectstats.common.ApiResponse;
+import com.inspectstats.common.ErrorCodes;
 import com.inspectstats.common.Texts;
 import com.inspectstats.dto.BatchReportRequest;
 import com.inspectstats.dto.ReportRequest;
@@ -67,7 +68,7 @@ public class InspectIngestController {
 
         Optional<String> requestId = requestIdOf(httpRequest);
         if (requestId.isEmpty()) {
-            return ApiResponse.fail(1001, "Missing required header: X-Request-ID");
+            return ApiResponse.fail(ErrorCodes.BAD_REQUEST, "Missing required header: X-Request-ID");
         }
         String clientId = clientIdOf(httpRequest);
 
@@ -102,7 +103,7 @@ public class InspectIngestController {
 
         Optional<String> requestId = requestIdOf(httpRequest);
         if (requestId.isEmpty()) {
-            return ApiResponse.fail(1001, "Missing required header: X-Request-ID");
+            return ApiResponse.fail(ErrorCodes.BAD_REQUEST, "Missing required header: X-Request-ID");
         }
         String clientId = clientIdOf(httpRequest);
 

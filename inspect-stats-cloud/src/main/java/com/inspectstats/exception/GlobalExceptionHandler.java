@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.inspectstats.common.ApiResponse;
+import com.inspectstats.common.ErrorCodes;
 
 /**
  * Global exception handler.
@@ -52,7 +53,7 @@ public class GlobalExceptionHandler {
                 .map(f -> f.getField() + ": " + f.getDefaultMessage())
                 .reduce((a, b) -> a + "; " + b)
                 .orElse("Validation failed");
-        return ApiResponse.fail(1001, msg);
+        return ApiResponse.fail(ErrorCodes.BAD_REQUEST, msg);
     }
 
     /**
@@ -64,7 +65,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MissingServletRequestParameterException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiResponse<Void> handleMissingParam(MissingServletRequestParameterException e) {
-        return ApiResponse.fail(1001, "Missing required parameter: " + e.getParameterName());
+        return ApiResponse.fail(ErrorCodes.BAD_REQUEST, "Missing required parameter: " + e.getParameterName());
     }
 
     /**
@@ -76,7 +77,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiResponse<Void> handleNotReadable(HttpMessageNotReadableException e) {
-        return ApiResponse.fail(1001, "Malformed request body");
+        return ApiResponse.fail(ErrorCodes.BAD_REQUEST, "Malformed request body");
     }
 
     /**
@@ -89,13 +90,13 @@ public class GlobalExceptionHandler {
     public ApiResponse<Void> handleDuplicateKey(DuplicateKeyException e) {
         Optional<String> cause = Optional.ofNullable(e.getMostSpecificCause().getMessage());
         if (cause.filter(msg -> msg.contains("uk_request_id")).isPresent()) {
-            return ApiResponse.fail(1004, "Duplicate request (idempotent)");
+            return ApiResponse.fail(ErrorCodes.DUPLICATE_REQUEST, "Duplicate request (idempotent)");
         }
         if (cause.filter(msg -> msg.contains("uk_track_id")).isPresent()) {
-            return ApiResponse.fail(1004, "Duplicate track ID");
+            return ApiResponse.fail(ErrorCodes.DUPLICATE_REQUEST, "Duplicate track ID");
         }
         log.error("Data integrity error", e);
-        return ApiResponse.fail(5000, "Data operation error");
+        return ApiResponse.fail(ErrorCodes.INTERNAL_ERROR, "Data operation error");
     }
 
     /**
@@ -109,7 +110,7 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ApiResponse<Void> handleIllegalArgument(IllegalArgumentException e) {
         log.warn("Invalid argument: {}", e.getMessage());
-        return ApiResponse.fail(1001, e.getMessage());
+        return ApiResponse.fail(ErrorCodes.BAD_REQUEST, e.getMessage());
     }
 
     /**
@@ -125,6 +126,6 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public ApiResponse<Void> handleUnknown(Exception e) {
         log.error("Unknown error", e);
-        return ApiResponse.fail(5000, "Internal server error");
+        return ApiResponse.fail(ErrorCodes.INTERNAL_ERROR, "Internal server error");
     }
 }

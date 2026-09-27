@@ -1,19 +1,18 @@
 package com.inspectstats.service;
 
 import java.sql.Timestamp;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
 import com.inspectstats.common.DateRanges;
 import com.inspectstats.common.PageResult;
+import com.inspectstats.common.RowValues;
 import com.inspectstats.common.Texts;
 import com.inspectstats.dto.InspectItemQueryRequest;
 import com.inspectstats.dto.InspectItemResponse;
@@ -26,8 +25,8 @@ import com.inspectstats.mapper.InspectItemMapper;
  * 默认按提交时间倒序。</p>
  *
  * <p><b>空值约定</b></p>
- * <p>行数据的读取一律走 {@link #optStr} / {@link #optInt} / {@link #optDouble} /
- * {@link #optTimestamp}，拿不到就是 {@link Optional#empty()}；只有两个地方显式落回
+ * <p>行数据的读取一律走 {@link RowValues}（{@code optStr / optInt / optDouble}）
+ * 与 {@link #optTimestamp}，拿不到就是 {@link Optional#empty()}；只有两个地方显式落回
  * {@code null}：</p>
  * <ul>
  *   <li><b>传给 MyBatis 的参数</b> —— {@code <if test="productType != null">} 判断的是
@@ -63,8 +62,6 @@ public class InspectItemService {
     private static final int DEFAULT_RECENT_RANGE_DAYS = 14;
     private static final int MAX_DEPT_DEPTH = 12;
     private static final int DEPT_PATH_SEGMENTS = 3;
-
-    private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final InspectItemMapper itemMapper;
 
@@ -183,13 +180,13 @@ public class InspectItemService {
         Map<String, String> parentOf = new HashMap<>();
         Map<String, String> nameOf = new HashMap<>();
         for (Map<String, Object> dept : depts) {
-            Optional<String> id = optStr(dept, "dept_id");
-            Optional<String> name = optStr(dept, "dept_name");
+            Optional<String> id = RowValues.optStr(dept, "dept_id");
+            Optional<String> name = RowValues.optStr(dept, "dept_name");
             if (id.isEmpty() || name.isEmpty()) {
                 continue;
             }
             // 根节点没有上级，这里不写进 parentOf —— 取不到就是 Optional.empty()，路径自然到头
-            optStr(dept, "parent_id").ifPresent(parentId -> parentOf.put(id.get(), parentId));
+            RowValues.optStr(dept, "parent_id").ifPresent(parentId -> parentOf.put(id.get(), parentId));
             nameOf.put(id.get(), name.get());
         }
 
@@ -219,29 +216,29 @@ public class InspectItemService {
      * 因此每个字段都在这里显式 {@code orElse(null)}。</p>
      */
     private InspectItemResponse toItem(Map<String, Object> row, Map<String, String> deptPaths) {
-        Optional<String> deptPathFull = optStr(row, "dept_id")
+        Optional<String> deptPathFull = RowValues.optStr(row, "dept_id")
                 .map(deptPaths::get)
                 .filter(path -> Texts.trimmed(path).isPresent());
 
         return InspectItemResponse.builder()
-                .itemId(optStr(row, "item_id").orElse(null))
-                .moduleCode(optStr(row, "module_code").orElse(null))
-                .moduleName(optStr(row, "module_name").orElse(null))
-                .itemNameCn(optStr(row, "item_name_cn").orElse(null))
-                .itemNameEn(optStr(row, "item_name_en").orElse(null))
-                .checkCategory(optStr(row, "check_category").orElse(null))
-                .itemCategory(optStr(row, "item_category").orElse(null))
-                .versionRange(optStr(row, "version_range").orElse(null))
-                .productModel(optStr(row, "product_model").orElse(null))
-                .productType(optStr(row, "product_type").orElse(null))
-                .omrpLink(optStr(row, "omrp_link").orElse(null))
-                .isPush(optInt(row, "is_push").orElse(null))
-                .onnetCostSeconds(optDouble(row, "onnet_cost_seconds").orElse(null))
-                .codeLines(optInt(row, "code_lines").orElse(null))
-                .isActive(optInt(row, "is_active").orElse(null))
-                .empNo(optStr(row, "emp_no").orElse(null))
-                .empName(optStr(row, "emp_name").orElse(null))
-                .deptName(optStr(row, "dept_name").orElse(null))
+                .itemId(RowValues.optStr(row, "item_id").orElse(null))
+                .moduleCode(RowValues.optStr(row, "module_code").orElse(null))
+                .moduleName(RowValues.optStr(row, "module_name").orElse(null))
+                .itemNameCn(RowValues.optStr(row, "item_name_cn").orElse(null))
+                .itemNameEn(RowValues.optStr(row, "item_name_en").orElse(null))
+                .checkCategory(RowValues.optStr(row, "check_category").orElse(null))
+                .itemCategory(RowValues.optStr(row, "item_category").orElse(null))
+                .versionRange(RowValues.optStr(row, "version_range").orElse(null))
+                .productModel(RowValues.optStr(row, "product_model").orElse(null))
+                .productType(RowValues.optStr(row, "product_type").orElse(null))
+                .omrpLink(RowValues.optStr(row, "omrp_link").orElse(null))
+                .isPush(RowValues.optInt(row, "is_push").orElse(null))
+                .onnetCostSeconds(RowValues.optDouble(row, "onnet_cost_seconds").orElse(null))
+                .codeLines(RowValues.optInt(row, "code_lines").orElse(null))
+                .isActive(RowValues.optInt(row, "is_active").orElse(null))
+                .empNo(RowValues.optStr(row, "emp_no").orElse(null))
+                .empName(RowValues.optStr(row, "emp_name").orElse(null))
+                .deptName(RowValues.optStr(row, "dept_name").orElse(null))
                 .deptPath(shortenPath(deptPathFull).orElse(null))
                 .deptPathFull(deptPathFull.orElse(null))
                 .submitTime(optTimestamp(row, "submit_time").orElse(null))
@@ -258,30 +255,6 @@ public class InspectItemService {
         });
     }
 
-    // ---- 行列取值：行与列都可能缺失，统一折叠成 Optional ----
-
-    private Optional<Object> optValue(Map<String, Object> row, String key) {
-        return Optional.ofNullable(row).map(r -> r.get(key)).filter(Objects::nonNull);
-    }
-
-    private Optional<String> optStr(Map<String, Object> row, String key) {
-        return optValue(row, key).map(Object::toString);
-    }
-
-    private Optional<Integer> optInt(Map<String, Object> row, String key) {
-        return optValue(row, key)
-                .filter(Number.class::isInstance)
-                .map(Number.class::cast)
-                .map(Number::intValue);
-    }
-
-    private Optional<Double> optDouble(Map<String, Object> row, String key) {
-        return optValue(row, key)
-                .filter(Number.class::isInstance)
-                .map(Number.class::cast)
-                .map(Number::doubleValue);
-    }
-
     /**
      * 取时间列并统一格式化。
      *
@@ -289,9 +262,9 @@ public class InspectItemService {
      * 两者都归一到 {@code yyyy-MM-dd HH:mm:ss}。</p>
      */
     private Optional<String> optTimestamp(Map<String, Object> row, String key) {
-        return optValue(row, key).map(value -> {
+        return RowValues.opt(row, key).map(value -> {
             if (value instanceof Timestamp ts) {
-                return ts.toLocalDateTime().format(TS_FMT);
+                return DateRanges.formatTimestamp(ts.toLocalDateTime());
             }
             String text = value.toString();
             int dot = text.indexOf('.');

@@ -92,15 +92,12 @@ public class OpsReportService {
         String statPeriod = DateRanges.quarterLabel(today);
 
         // 当期：本季度 [季度首日, 下季度首日)
-        String periodStart =
-                DateRanges.formatTimestamp(DateRanges.quarterStart(today).atStartOfDay());
-        String periodEnd =
-                DateRanges.formatTimestamp(DateRanges.quarterEndExclusive(today).atStartOfDay());
+        String periodStart = DateRanges.startOfDay(DateRanges.quarterStart(today));
+        String periodEnd = DateRanges.startOfDay(DateRanges.quarterEndExclusive(today));
 
         // 近 7 天：[今天-6天 00:00, 明天 00:00)
-        String weekStart =
-                DateRanges.formatTimestamp(today.minusDays(WEEK_DAYS - 1L).atStartOfDay());
-        String weekEnd = DateRanges.formatTimestamp(today.plusDays(1).atStartOfDay());
+        String weekStart = DateRanges.startOfDay(today.minusDays(WEEK_DAYS - 1L));
+        String weekEnd = DateRanges.endOfDayExclusive(today);
 
         int covered = opReportMapper.countDistinctUsers(periodStart, periodEnd);
         int weekActive = opReportMapper.countDistinctUsers(weekStart, weekEnd);

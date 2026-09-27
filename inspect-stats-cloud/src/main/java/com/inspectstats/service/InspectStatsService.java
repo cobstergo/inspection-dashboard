@@ -8,12 +8,13 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
 
+import com.inspectstats.common.DateRanges;
+import com.inspectstats.common.RowValues;
 import com.inspectstats.common.Texts;
 import com.inspectstats.dto.InspectStatsOverviewResponse;
 import com.inspectstats.dto.OpsComparisonResponse;
@@ -31,8 +32,8 @@ import com.inspectstats.mapper.OpReportMapper;
  * <p>本类内部一律用 {@link Optional} 表达「没有这个值」，不再用 {@code null} 传递，
  * 也不再散写 {@code x == null || x.isBlank()}（交给 {@link Texts}）。</p>
  * <ul>
- *   <li><b>查询结果取值</b>：行、列都可能缺失，统一由 {@link #optValue} 折叠成 Optional；
- *       {@link #mapLong} 这类「缺失即 0」的聚合另有约定，见其注释</li>
+ *   <li><b>查询结果取值</b>：行、列都可能缺失，统一交给 {@link RowValues} 折叠成 Optional；
+ *       {@link RowValues#longOrZero} 这类「缺失即 0」的聚合另有约定，见其注释</li>
  *   <li><b>Unknown 与 0 必须分开</b>：运营指标里 {@code null} 表示「未知」、{@code 0} 表示
  *       「确实是 0」，因此取指标一律用 {@code optDouble}，绝不用「缺失即 0」的取法</li>
  *   <li><b>输出边界</b>：{@code InspectStatsOverviewResponse} 等 DTO 的字段必须是可空的
@@ -63,7 +64,7 @@ public class InspectStatsService {
     /** 提交人排行默认返回条数 */
     private static final int DEFAULT_SUBMITTER_LIMIT = 10;
 
-    private static final DateTimeFormatter TS_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    /** 日期展示格式（yyyy-MM-dd）；时间戳边界统一走 {@link DateRanges} */
     private static final DateTimeFormatter ISO_DATE = DateTimeFormatter.ISO_LOCAL_DATE;
 
     private final InspectItemMapper itemMapper;
@@ -99,11 +100,11 @@ public class InspectStatsService {
         String scope = Texts.trimmedOrNull(productType);
 
         Map<String, Object> totals = itemMapper.kpiTotals(scope);
-        long total = mapLong(totals, "total_items");
-        long active = mapLong(totals, "active_items");
-        long totalCodeLines = mapLong(totals, "total_code_lines");
-        long productTypeCount = mapLong(itemMapper.countProductTypes(scope), "cnt");
-        long departmentCount = mapLong(itemMapper.countDepartments(scope), "cnt");
+        long total = RowValues.longOrZero(totals, "total_items");
+        long active = RowValues.longOrZero(totals, "active_items");
+        long totalCodeLines = RowValues.longOrZero(totals, "total_code_lines");
+        long productTypeCount = RowValues.longOrZero(itemMapper.countProductTypes(scope), "cnt");
+        long departmentCount = RowValues.longOrZero(itemMapper.countDepartments(scope), "cnt");
 
         InspectStatsOverviewResponse.Kpi kpi = InspectStatsOverviewResponse.Kpi.builder()
                 .totalItems(total)
@@ -154,8 +155,9 @@ public class InspectStatsService {
         metrics.add(metric("usage_freq", "使用频次", cur.get(), prev, "次/人/周", "活跃人次 / 周活跃人数"));
 
         return OpsComparisonResponse.builder()
-                .currentPeriod(optStr(cur.get(), "stat_period").orElse(null))
-                .previousPeriod(prev.flatMap(row -> optStr(row, "stat_period")).orElse(null))
+                .currentPeriod(RowValues.optStr(cur.get(), "stat_period").orElse(null))
+                .previousPeriod(prev.flatMap(row -> RowValues.optStr(row, "stat_period"))
+                        .orElse(null))
                 .metrics(metrics)
                 .build();
     }
@@ -201,23 +203,21 @@ public class InspectStatsService {
         }
 
         String scope = Texts.trimmedOrNull(productType);
-        List<Map<String, Object>> rows = itemMapper.topSubmitters(
-                start.atStartOfDay().format(TS_FMT),
-                today.plusDays(1).atStartOfDay().format(TS_FMT),
-                scope);
+        List<Map<String, Object>> rows =
+                itemMapper.topSubmitters(DateRanges.startOfDay(start), DateRanges.endOfDayExclusive(today), scope);
 
         long totalCount = 0L;
         for (Map<String, Object> row : rows) {
-            totalCount += mapLong(row, "cnt");
+            totalCount += RowValues.longOrZero(row, "cnt");
         }
 
         List<TopSubmittersResponse.Submitter> all = new ArrayList<>(rows.size());
         for (Map<String, Object> row : rows) {
-            long count = mapLong(row, "cnt");
+            long count = RowValues.longOrZero(row, "cnt");
             all.add(TopSubmittersResponse.Submitter.builder()
-                    .empNo(optStr(row, "emp_no").orElse(null))
-                    .empName(optStr(row, "emp_name").orElse(null))
-                    .deptName(optStr(row, "dept_name").orElse(null))
+                    .empNo(RowValues.optStr(row, "emp_no").orElse(null))
+                    .empName(RowValues.optStr(row, "emp_name").orElse(null))
+                    .deptName(RowValues.optStr(row, "dept_name").orElse(null))
                     .count(count)
                     .share(totalCount > 0 ? round1(count * 100.0 / totalCount) : 0.0)
                     .build());
@@ -248,11 +248,9 @@ public class InspectStatsService {
         LocalDate prevStart = curStart.minusDays(rangeDays);
 
         Map<String, Long> curMap = toDateCountMap(itemMapper.dailyUpdates(
-                curStart.atStartOfDay().format(TS_FMT),
-                today.plusDays(1).atStartOfDay().format(TS_FMT),
-                productType));
+                DateRanges.startOfDay(curStart), DateRanges.endOfDayExclusive(today), productType));
         Map<String, Long> prevMap = toDateCountMap(itemMapper.dailyUpdates(
-                prevStart.atStartOfDay().format(TS_FMT), curStart.atStartOfDay().format(TS_FMT), productType));
+                DateRanges.startOfDay(prevStart), DateRanges.startOfDay(curStart), productType));
 
         List<InspectStatsOverviewResponse.DailyPoint> current = new ArrayList<>(rangeDays);
         List<InspectStatsOverviewResponse.DailyPoint> previous = new ArrayList<>(rangeDays);
@@ -281,7 +279,7 @@ public class InspectStatsService {
         Map<String, Long> map = new HashMap<>();
         for (Map<String, Object> row : rows) {
             // 日期为空的聚合行直接跳过（理论上不会出现，两库都按日期分组）
-            optStr(row, "d").ifPresent(date -> map.merge(date, mapLong(row, "cnt"), Long::sum));
+            RowValues.optStr(row, "d").ifPresent(date -> map.merge(date, RowValues.longOrZero(row, "cnt"), Long::sum));
         }
         return map;
     }
@@ -296,19 +294,19 @@ public class InspectStatsService {
     private List<InspectStatsOverviewResponse.QuarterPoint> buildQuarters(long totalItems, String productType) {
         LocalDate today = LocalDate.now();
         List<Map<String, Object>> rows = itemMapper.monthlyUpdates(
-                today.minusDays(QUARTER_LOOKBACK_DAYS - 1L).atStartOfDay().format(TS_FMT),
-                today.plusDays(1).atStartOfDay().format(TS_FMT),
+                DateRanges.startOfDay(today.minusDays(QUARTER_LOOKBACK_DAYS - 1L)),
+                DateRanges.endOfDayExclusive(today),
                 productType);
 
         Map<String, long[]> folded = new LinkedHashMap<>();
         for (Map<String, Object> row : rows) {
-            optStr(row, "ym").filter(ym -> ym.length() >= 7).ifPresent(ym -> {
+            RowValues.optStr(row, "ym").filter(ym -> ym.length() >= 7).ifPresent(ym -> {
                 int year = Integer.parseInt(ym.substring(0, 4));
                 int month = Integer.parseInt(ym.substring(5, 7));
                 String key = year + "Q" + ((month + 2) / 3);
                 long[] agg = folded.computeIfAbsent(key, k -> new long[2]);
-                agg[0] += mapLong(row, "added");
-                agg[1] += mapLong(row, "active_cnt");
+                agg[0] += RowValues.longOrZero(row, "added");
+                agg[1] += RowValues.longOrZero(row, "active_cnt");
             });
         }
 
@@ -345,8 +343,8 @@ public class InspectStatsService {
             Optional<Map<String, Object>> prev,
             String unit,
             String note) {
-        Optional<Double> current = optDouble(cur, key);
-        Optional<Double> previous = prev.flatMap(row -> optDouble(row, key));
+        Optional<Double> current = RowValues.optDouble(cur, key);
+        Optional<Double> previous = prev.flatMap(row -> RowValues.optDouble(row, key));
 
         Optional<Double> change = current.flatMap(c -> previous.map(p -> round1(c - p)));
         Optional<Double> changePct =
@@ -370,8 +368,8 @@ public class InspectStatsService {
         List<InspectStatsOverviewResponse.NameValue> list = new ArrayList<>(rows.size());
         for (Map<String, Object> row : rows) {
             list.add(InspectStatsOverviewResponse.NameValue.builder()
-                    .name(optStr(row, "name").orElse(null))
-                    .value(mapLong(row, "cnt"))
+                    .name(RowValues.optStr(row, "name").orElse(null))
+                    .value(RowValues.longOrZero(row, "cnt"))
                     .build());
         }
         return list;
@@ -379,53 +377,6 @@ public class InspectStatsService {
 
     private <T> List<T> limit(List<T> list, int max) {
         return list.size() <= max ? list : new ArrayList<>(list.subList(0, max));
-    }
-
-    // ---- 跨库取值辅助（PG 的 COUNT 返回 BigInteger，SQLite 返回 Integer） ----
-    //
-    // 两种取法对应两种语义，别混用：
-    //   mapLong              —— 聚合计数：缺了就按 0 算（COUNT 永远不会是 NULL）
-    //   optDouble / optStr   —— 普通列：缺失就是「未知」，必须能区分于 0 / 空串
-
-    /**
-     * 取一行里的某一列，行或列缺失都折叠成 {@link Optional#empty()}。
-     *
-     * <p>行本身也可能为空：MyBatis 的 selectOne 在没有匹配行时返回 null，
-     * 聚合查询虽然总有一行，这里仍按「可能没有」统一处理。</p>
-     */
-    private static Optional<Object> optValue(Map<String, Object> row, String key) {
-        return Optional.ofNullable(row).map(r -> r.get(key)).filter(Objects::nonNull);
-    }
-
-    /**
-     * 取数值列；缺失或非数值返回 {@link Optional#empty()}（不折算成 0）。
-     *
-     * <p><b>同时适配两种数据库</b>：PostgreSQL 的 {@code COUNT} 返回 BigInteger，
-     * SQLite 返回 Integer，因此统一按 {@link Number} 取值。</p>
-     */
-    static Optional<Double> optDouble(Map<String, Object> row, String key) {
-        return optValue(row, key)
-                .filter(Number.class::isInstance)
-                .map(Number.class::cast)
-                .map(Number::doubleValue);
-    }
-
-    /**
-     * 取整数聚合列；缺失或非数值返回 0。
-     */
-    static long mapLong(Map<String, Object> row, String key) {
-        return optValue(row, key)
-                .filter(Number.class::isInstance)
-                .map(Number.class::cast)
-                .map(Number::longValue)
-                .orElse(0L);
-    }
-
-    /**
-     * 取文本列；缺失返回 {@link Optional#empty()}。
-     */
-    static Optional<String> optStr(Map<String, Object> row, String key) {
-        return optValue(row, key).map(Object::toString);
     }
 
     private static double round1(double value) {

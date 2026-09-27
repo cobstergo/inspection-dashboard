@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.inspectstats.common.ApiResponse;
+import com.inspectstats.common.ErrorCodes;
 import com.inspectstats.dto.QueryRequest;
 import com.inspectstats.dto.QueryResponse;
 import com.inspectstats.service.QueryService;
@@ -62,10 +63,10 @@ public class QueryController {
             return ApiResponse.ok(result);
         } catch (IllegalArgumentException e) {
             log.warn("SQL validation failed: {}", e.getMessage());
-            return ApiResponse.fail(2001, e.getMessage());
+            return ApiResponse.fail(ErrorCodes.QUERY_REJECTED, e.getMessage());
         } catch (Exception e) {
             log.error("SQL execution error", e);
-            return ApiResponse.fail(5000, "SQL execution failed: " + e.getMessage());
+            return ApiResponse.fail(ErrorCodes.INTERNAL_ERROR, "SQL execution failed: " + e.getMessage());
         }
     }
 }

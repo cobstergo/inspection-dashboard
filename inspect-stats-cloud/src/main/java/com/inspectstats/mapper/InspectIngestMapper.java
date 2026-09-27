@@ -67,7 +67,8 @@ public interface InspectIngestMapper {
      *
      * <p>只写上报确实带来的信息（名称、版本、OMRP 链接），其余留空；
      * 模块、产品类型等需要人工/主数据补全，看板会先归入「未分类」。
-     * {@code status} 标为 {@code unregistered} 便于事后挑出来补全：</p>
+     * {@code status} 由调用方传入（{@code InspectVocabulary.ITEM_STATUS_UNREGISTERED}），
+     * 便于事后挑出来补全：</p>
      *
      * <pre>SELECT * FROM insp_item WHERE status = 'unregistered';</pre>
      *
@@ -78,6 +79,7 @@ public interface InspectIngestMapper {
      * @param itemNameCn  名称，取报文的 target_friendly_name，缺省回退 target，再回退 itemId
      * @param versionCode 本次上报的模板版本
      * @param omrpLink    上报携带的 OMRP 链接
+     * @param status      占位记录的巡检项状态，取值见 {@code InspectVocabulary}
      * @param now         当前时间（yyyy-MM-dd HH:mm:ss）
      * @return 受影响行数；目录中已有该巡检项时为 0
      */
@@ -86,13 +88,14 @@ public interface InspectIngestMapper {
             + "onnet_cost_seconds, code_lines, is_active, status, created_time, updated_time) "
             + "VALUES (#{itemId}, NULL, #{itemNameCn}, NULL, NULL, "
             + "NULL, NULL, #{versionCode}, NULL, NULL, #{omrpLink}, 0, "
-            + "NULL, 0, 1, 'unregistered', #{now}, #{now}) "
+            + "NULL, 0, 1, #{status}, #{now}, #{now}) "
             + "ON CONFLICT (item_id) DO NOTHING")
     int insertPlaceholderItem(
             @Param("itemId") String itemId,
             @Param("itemNameCn") String itemNameCn,
             @Param("versionCode") String versionCode,
             @Param("omrpLink") String omrpLink,
+            @Param("status") String status,
             @Param("now") String now);
 
     /**

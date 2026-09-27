@@ -82,6 +82,29 @@ public final class DateRanges {
     }
 
     /**
+     * 某一天的 00:00:00，用作**闭区间下界**。
+     *
+     * <p>统计查询统一用「[当天 00:00:00, 次日 00:00:00)」这类半开区间，
+     * 边界字符串在这里生成，各服务不再自己持有格式化器。</p>
+     *
+     * @param date 日期
+     * @return 形如 {@code 2026-09-27 00:00:00} 的字符串
+     */
+    public static String startOfDay(LocalDate date) {
+        return date.atStartOfDay().format(TS_FMT);
+    }
+
+    /**
+     * 某一天次日 00:00:00，用作**开区间上界**（右开，不会漏掉当天 23:59:59 的数据）。
+     *
+     * @param date 日期
+     * @return 形如 {@code 2026-09-28 00:00:00} 的字符串
+     */
+    public static String endOfDayExclusive(LocalDate date) {
+        return date.plusDays(1).atStartOfDay().format(TS_FMT);
+    }
+
+    /**
      * Shifts a timestamp string back by N days, keeping the same format.
      *
      * @param bound timestamp string produced by this class

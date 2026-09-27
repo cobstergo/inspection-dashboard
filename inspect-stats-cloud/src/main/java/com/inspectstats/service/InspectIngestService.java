@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.inspectstats.common.DateRanges;
+import com.inspectstats.common.InspectVocabulary;
 import com.inspectstats.common.Texts;
 import com.inspectstats.dto.BatchReportRequest;
 import com.inspectstats.dto.ReportRequest;
@@ -45,9 +46,6 @@ import com.inspectstats.mapper.InspectIngestMapper;
 public class InspectIngestService {
 
     private static final Logger log = LoggerFactory.getLogger(InspectIngestService.class);
-
-    /** 报文缺模板版本时写入的占位版本号，保证 NOT NULL 列有值 */
-    private static final String UNKNOWN_VERSION = "unknown";
 
     /** track_id 前缀，保持与 V1 回执一致的风格 */
     private static final String TRACK_PREFIX = "trk-";
@@ -109,11 +107,13 @@ public class InspectIngestService {
         String now = DateRanges.formatTimestamp(LocalDateTime.now());
         String submitTime = DateRanges.formatTimestamp(DateRanges.parseIso8601(generation.getGeneratedAt()));
         String versionCode =
-                Texts.firstNonBlank(generation.getTemplateVersion()).orElse(UNKNOWN_VERSION);
+                Texts.firstNonBlank(generation.getTemplateVersion()).orElse(InspectVocabulary.VERSION_UNKNOWN);
 
         // 口径：该巡检项的「首次提交」记为新增。巡检项主数据是内置的，
         // 因此不能再按「巡检项是否存在」判断。
-        String submitType = ingestMapper.countSubmitByItem(itemId) > 0 ? "更新" : "新增";
+        String submitType = ingestMapper.countSubmitByItem(itemId) > 0
+                ? InspectVocabulary.SUBMIT_TYPE_UPDATE
+                : InspectVocabulary.SUBMIT_TYPE_NEW;
 
         // 目录里没有这个巡检项时先登记一条占位记录。
         // 否则提交记录虽然落库了，却不会出现在「最新更新的巡检项」等明细列表里
@@ -123,7 +123,8 @@ public class InspectIngestService {
             // 名称回退链：可读名称 → 巡检目标 → 巡检项ID（总会有一个可用值）
             String placeholderName = Texts.firstNonBlank(item.getTargetFriendlyName(), item.getTarget())
                     .orElse(itemId);
-            ingestMapper.insertPlaceholderItem(itemId, placeholderName, versionCode, omrpLink, now);
+            ingestMapper.insertPlaceholderItem(
+                    itemId, placeholderName, versionCode, omrpLink, InspectVocabulary.ITEM_STATUS_UNREGISTERED, now);
             log.info(
                     "Inspection item not in catalogue, registered a placeholder: itemId={}, name={}",
                     itemId,

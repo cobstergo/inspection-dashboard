@@ -10,8 +10,7 @@ import java.util.Map;
 /**
  * Inspection item Mapper (MyBatis, annotation SQL only).
  *
- * <p>Aggregation queries return {@code List<Map<String,Object>>} accessed by column alias,
- * matching the convention already used by {@code InspectGenerationRecordMapper}.</p>
+ * <p>Aggregation queries return {@code List<Map<String,Object>>} accessed by column alias.</p>
  *
  * <p>All SQL sticks to the SQLite/PostgreSQL common subset:</p>
  * <ul>

@@ -51,6 +51,10 @@
         <Class name="com.inspectstats.service.QueryService"/>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>
+    <Match>
+        <Class name="com.inspectstats.service.DataRetentionService"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
 
     <!--
       3) 批量上报结果 record 的失败明细列表

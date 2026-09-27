@@ -47,10 +47,9 @@ mybatis:
   configuration:
     map-underscore-to-camel-case: true
     log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
-  type-aliases-package: com.inspectstats.entity
 
 # ============================================================
-# 后台定时任务
+# 后台定时任务与入口防护
 # 各 @Scheduled 上都写了同样的默认值，这里列出来是为了方便调整与查阅
 # ============================================================
 inspect:
@@ -67,22 +66,31 @@ inspect:
     department-refresh-cron: "0 0 2 * * *"
     # 运营对比分析统计（OpsReportService）：按提交记录重算当期 op_report
     ops-report-cron: "0 45 1 * * *"
-
-cache:
-  rate-limiter:
-    window-seconds: 60
-    max-requests: 100
-    max-clients: 10000
-  idempotency:
-    ttl-seconds: 86400
-    max-size: 500000
-  type-dict:
-    ttl-seconds: 600
-  stats-query:
-    ttl-seconds: 60
-    max-size: 5000
+    # 历史提交记录清理（DataRetentionService）；enabled=false 时任务直接跳过
+    retention-cron: "0 15 3 * * *"
+  # 上报接口限流（WebConfig）：按 X-Client-ID（缺省回退 IP）计数
+  # 设备群断网恢复时会集中上报，没有限流会把连接池与线程池瞬间打满
+  rate-limit:
+    # 每个窗口允许的请求数；设为 0 或负数表示关闭限流
+    requests-per-window: 600
+    window-millis: 60000
+  # 历史数据保留策略
+  retention:
+    # 默认关闭：删数据是不可逆操作，必须由部署方显式开启
+    enabled: false
+    # 保留天数：早于「今天 - 该天数」的提交记录会被删除
+    submit-record-days: 730
 
 logging:
   level:
     root: INFO
     com.inspectstats: DEBUG
+    # MyBatis 的 Mapper 日志在 DEBUG 下会逐条打印 SQL 参数（"==> Parameters: ..."），
+    # 其中包含 OMRP 链接**原值**（可能带 user:password@，落库留痕是有意为之）。
+    # 应用层的 Logs.maskUrl 挡不住这条通道，因此把 Mapper 包单独提到 INFO ——
+    # 应用自身的 DEBUG 日志保持不变。
+    com.inspectstats.mapper: INFO
+  pattern:
+    # 把上报的 requestId / clientId 打在每条日志开头（由 WebConfig 放进 MDC）。
+    # 排查一条上报时，可以按 requestId 把「收到 → 占位登记 → 落库」串起来。
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{requestId:-}] [%X{clientId:-}] %logger{36} - %msg%n"

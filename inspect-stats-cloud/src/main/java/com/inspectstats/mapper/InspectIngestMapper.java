@@ -1,5 +1,6 @@
 package com.inspectstats.mapper;
 
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -123,4 +124,19 @@ public interface InspectIngestMapper {
             @Param("submitType") String submitType,
             @Param("submitTime") String submitTime,
             @Param("remark") String remark);
+
+    /**
+     * 删除早于指定时刻的提交记录（历史数据保留策略）。
+     *
+     * <p><b>只删 {@code insp_submit_record}</b>：它是唯一随时间无限增长的表。
+     * 巡检项目录、员工、部门都是主数据，{@code op_report} 每个统计期间只有一行。</p>
+     *
+     * <p>比较用字符串：{@code submit_time} 在 SQLite 里是 TEXT（UTC，字典序即时间序）、
+     * 在 PostgreSQL 里是 TIMESTAMP（字面量隐式转换），同一句 SQL 两种库都对。</p>
+     *
+     * @param boundary 上界（yyyy-MM-dd HH:mm:ss，UTC），早于该时刻的记录会被删除
+     * @return 删除行数
+     */
+    @Delete("DELETE FROM insp_submit_record WHERE submit_time < #{boundary}")
+    int deleteSubmitRecordsBefore(@Param("boundary") String boundary);
 }

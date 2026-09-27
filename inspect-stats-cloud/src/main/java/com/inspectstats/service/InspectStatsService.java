@@ -64,6 +64,20 @@ public class InspectStatsService {
     /** 提交人排行默认返回条数 */
     private static final int DEFAULT_SUBMITTER_LIMIT = 10;
 
+    /**
+     * 「运营对比分析」展示的指标清单。
+     *
+     * <p>指标是**数据**而不是逻辑：{@code key} 与 {@code op_report} 的列名一一对应，
+     * 增减指标只改这张表，不需要动 {@link #opsComparison()} 的流程。此前是 5 行写死的
+     * {@code metrics.add(...)}，顺序、单位与口径说明散落在调用点上。</p>
+     */
+    private static final List<OpsMetricDefinition> OPS_METRICS = List.of(
+            new OpsMetricDefinition("target_user_count", "目标人数", "", "本期目标覆盖人员"),
+            new OpsMetricDefinition("covered_user_count", "覆盖人数", "", "实际覆盖人员"),
+            new OpsMetricDefinition("coverage_rate", "覆盖率", "%", "覆盖人数 / 目标人数"),
+            new OpsMetricDefinition("week_active_count", "周活跃", "", "最近 7 天去重活跃人数"),
+            new OpsMetricDefinition("usage_freq", "使用频次", "次/人/周", "活跃人次 / 周活跃人数"));
+
     /** 日期展示格式（yyyy-MM-dd）；时间戳边界统一走 {@link DateRanges} */
     private static final DateTimeFormatter ISO_DATE = DateTimeFormatter.ISO_LOCAL_DATE;
 
@@ -147,12 +161,9 @@ public class InspectStatsService {
         // 环比需要最近两个期间；只有一期时上期为空，四项「上期/变化/环比」字段随之留空
         Optional<Map<String, Object>> prev = rows.stream().skip(1).findFirst();
 
-        List<OpsComparisonResponse.Metric> metrics = new ArrayList<>();
-        metrics.add(metric("target_user_count", "目标人数", cur.get(), prev, "", "本期目标覆盖人员"));
-        metrics.add(metric("covered_user_count", "覆盖人数", cur.get(), prev, "", "实际覆盖人员"));
-        metrics.add(metric("coverage_rate", "覆盖率", cur.get(), prev, "%", "覆盖人数 / 目标人数"));
-        metrics.add(metric("week_active_count", "周活跃", cur.get(), prev, "", "最近 7 天去重活跃人数"));
-        metrics.add(metric("usage_freq", "使用频次", cur.get(), prev, "次/人/周", "活跃人次 / 周活跃人数"));
+        List<OpsComparisonResponse.Metric> metrics = OPS_METRICS.stream()
+                .map(definition -> metric(definition, cur.get(), prev))
+                .toList();
 
         return OpsComparisonResponse.builder()
                 .currentPeriod(RowValues.optStr(cur.get(), "stat_period").orElse(null))
@@ -329,22 +340,14 @@ public class InspectStatsService {
      * null 表示「未知」，两者不能混为一谈。因此这里全程用 {@link Optional} 传递：
      * 任一期缺失，则变化量、环比、涨跌方向一并缺失，不会被折算成 0。</p>
      *
-     * @param key  指标键（与 {@code op_report} 列名一致）
-     * @param name 指标显示名
-     * @param cur  本期行（调用方已保证存在）
-     * @param prev 上期行；只有一期数据时为 {@link Optional#empty()}
-     * @param unit 单位
-     * @param note 口径说明
+     * @param definition 指标定义（键 / 名称 / 单位 / 口径说明）
+     * @param cur        本期行（调用方已保证存在）
+     * @param prev       上期行；只有一期数据时为 {@link Optional#empty()}
      */
     private OpsComparisonResponse.Metric metric(
-            String key,
-            String name,
-            Map<String, Object> cur,
-            Optional<Map<String, Object>> prev,
-            String unit,
-            String note) {
-        Optional<Double> current = RowValues.optDouble(cur, key);
-        Optional<Double> previous = prev.flatMap(row -> RowValues.optDouble(row, key));
+            OpsMetricDefinition definition, Map<String, Object> cur, Optional<Map<String, Object>> prev) {
+        Optional<Double> current = RowValues.optDouble(cur, definition.key());
+        Optional<Double> previous = prev.flatMap(row -> RowValues.optDouble(row, definition.key()));
 
         Optional<Double> change = current.flatMap(c -> previous.map(p -> round1(c - p)));
         Optional<Double> changePct =
@@ -352,17 +355,27 @@ public class InspectStatsService {
         Optional<Boolean> isUp = change.map(ch -> ch >= 0);
 
         return OpsComparisonResponse.Metric.builder()
-                .key(key)
-                .name(name)
+                .key(definition.key())
+                .name(definition.name())
                 .current(current.map(InspectStatsService::round1).orElse(null))
                 .previous(previous.map(InspectStatsService::round1).orElse(null))
                 .change(change.orElse(null))
                 .changePct(changePct.orElse(null))
                 .isUp(isUp.orElse(null))
-                .unit(unit)
-                .note(note)
+                .unit(definition.unit())
+                .note(definition.note())
                 .build();
     }
+
+    /**
+     * 单项运营指标的展示定义。
+     *
+     * @param key  指标键，与 {@code op_report} 的列名一致
+     * @param name 展示名称
+     * @param unit 单位；无单位时为空串
+     * @param note 口径说明，直接展示给使用者
+     */
+    private record OpsMetricDefinition(String key, String name, String unit, String note) {}
 
     private List<InspectStatsOverviewResponse.NameValue> toNameValues(List<Map<String, Object>> rows) {
         List<InspectStatsOverviewResponse.NameValue> list = new ArrayList<>(rows.size());

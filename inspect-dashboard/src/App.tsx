@@ -3,7 +3,8 @@ import InspectStats from './pages/InspectStats';
 import OpsCompare from './pages/OpsCompare';
 import ItemInfo from './pages/ItemInfo';
 import RecentUpdates from './pages/RecentUpdates';
-import { TooltipHost, useToast } from './components/feedback';
+import { TooltipHost } from './components/feedback';
+import { useToast } from './components/toast';
 import { PRODUCT_TYPES } from './api/inspect';
 
 /** 4 个页签，对应设计文档第 3 章与 demo 的 nav */

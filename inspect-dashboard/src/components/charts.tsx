@@ -1,19 +1,6 @@
 import React from 'react';
 import type { DailyPoint, NameValue, QuarterPoint } from '../api/inspect';
-
-/** demo 的调色板 */
-export const COLORS = [
-  '#2f6bff',
-  '#12b76a',
-  '#f79009',
-  '#7c3aed',
-  '#0ea5e9',
-  '#f04438',
-  '#34d399',
-  '#a78bfa',
-  '#38bdf8',
-  '#fb7185',
-];
+import { COLORS } from './theme';
 
 /* ==================== 环形图 ==================== */
 

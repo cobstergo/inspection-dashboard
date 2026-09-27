@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Card, HBarList, Insights, Kpi, RankList } from '../components/ui';
 import { DailyChart, Donut, QuarterChart } from '../components/charts';
-import { SkeletonOverlay, useToast } from '../components/feedback';
+import { COLORS } from '../components/theme';
+import { SkeletonOverlay } from '../components/feedback';
+import { useToast } from '../components/toast';
 import {
   fetchOverview,
   fetchTopSubmitters,
@@ -20,7 +22,8 @@ export interface InspectStatsProps {
   onDrill: (productType: string) => void;
 }
 
-const KPI_COLORS = ['#2f6bff', '#12b76a', '#f79009', '#7c3aed', '#f04438'];
+/** KPI 卡片取色：直接复用看板调色板的前五色，避免两处颜色各自演化 */
+const KPI_COLORS = COLORS.slice(0, 5);
 
 /** 页签一「巡检项统计」：KPI + 洞察摘要 + 8 张图表（对应 demo 的 stats 视图） */
 const InspectStats: React.FC<InspectStatsProps> = ({ range, productType, refreshKey, onDrill }) => {

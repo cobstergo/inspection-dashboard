@@ -1,4 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ToastContext } from './toast';
+import type { PushToast, ToastItem } from './toast';
 
 /* ==================== 全局浮层提示 ==================== */
 
@@ -48,28 +50,6 @@ export const TooltipHost: React.FC = () => {
 };
 
 /* ==================== Toast ==================== */
-
-interface ToastItem {
-  /** 唯一标识，用于定时移除 */
-  id: number;
-  /** 展示文案 */
-  msg: string;
-  /** 成功（绿点）或失败（红点） */
-  ok: boolean;
-}
-
-/** 推送一条 toast；ok 传 false 时显示为错误样式 */
-type PushToast = (msg: string, ok?: boolean) => void;
-
-/** toast 推送函数的 context；默认空实现，使组件在 Provider 之外也能安全调用 */
-const ToastContext = createContext<PushToast>(() => {});
-
-/**
- * 获取 toast 推送函数。
- *
- * @returns 调用后在右下角弹出一条提示，2.2 秒后自动消失
- */
-export const useToast = () => useContext(ToastContext);
 
 /**
  * Toast 容器：通过 context 向下提供推送函数，并渲染右下角的提示列表。

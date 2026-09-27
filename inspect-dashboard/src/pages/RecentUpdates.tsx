@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Card } from '../components/ui';
 import DataTable from '../components/DataTable';
 import type { Column } from '../components/DataTable';
-import { useToast } from '../components/feedback';
+import { useToast } from '../components/toast';
 import { fetchRecentItems } from '../api/inspect';
 import type { InspectItem } from '../api/inspect';
 import { downloadCsv } from '../utils/csv';

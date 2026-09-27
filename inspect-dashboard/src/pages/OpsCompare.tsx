@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Card, Kpi } from '../components/ui';
-import { COLORS } from '../components/charts';
-import { SkeletonOverlay, useToast } from '../components/feedback';
+import { COLORS } from '../components/theme';
+import { SkeletonOverlay } from '../components/feedback';
+import { useToast } from '../components/toast';
 import { fetchOpsComparison } from '../api/inspect';
 import type { OpsComparison, OpsMetric } from '../api/inspect';
 

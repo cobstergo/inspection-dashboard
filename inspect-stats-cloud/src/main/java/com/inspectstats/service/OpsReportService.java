@@ -20,20 +20,18 @@ import java.util.Optional;
  * <p>按提交记录（{@code insp_submit_record}）自动算出当期运营指标并 UPSERT 进
  * {@code op_report} 表，供看板第 4 个页签「运营对比分析」做期间环比。</p>
  *
- * <h3>能算出来的指标</h3>
- * <table border="1">
- *   <tr><th>指标</th><th>口径</th></tr>
- *   <tr><td>{@code covered_user_count}</td><td>当季去重提交人数</td></tr>
- *   <tr><td>{@code week_active_count}</td><td>近 7 天去重活跃人数</td></tr>
- *   <tr><td>{@code usage_freq}</td><td>近 7 天提交次数 ÷ 近 7 天活跃人数</td></tr>
- *   <tr><td>{@code coverage_rate}</td><td>覆盖人数 ÷ 目标人数 —— **仅当目标人数已有值时才计算**</td></tr>
- * </table>
+ * <p><b>能算出来的指标</b></p>
+ * <ul>
+ *   <li>{@code covered_user_count} —— 当季去重提交人数</li>
+ *   <li>{@code week_active_count} —— 近 7 天去重活跃人数</li>
+ *   <li>{@code usage_freq} —— 近 7 天提交次数 ÷ 近 7 天活跃人数</li>
+ *   <li>{@code coverage_rate} —— 覆盖人数 ÷ 目标人数，**仅当目标人数已有值时才计算**</li>
+ * </ul>
  *
- * <h3>算不出来的指标（保持 NULL，不编造）</h3>
- * <table border="1">
- *   <tr><th>指标</th><th>原因</th></tr>
- *   <tr><td>{@code target_user_count}</td><td>目标人数是业务目标，提交记录里没有</td></tr>
- * </table>
+ * <p><b>算不出来的指标（保持 NULL，不编造）</b></p>
+ * <ul>
+ *   <li>{@code target_user_count} —— 目标人数是业务目标，提交记录里没有</li>
+ * </ul>
  *
  * <p>该值一旦由人工或外部导入填过，本服务**不会覆盖**它
  * （UPSERT 的 UPDATE 分支里没有这一列）。{@code coverage_rate} 则是
@@ -42,7 +40,7 @@ import java.util.Optional;
  * <p>另：「累计反馈」「闭环率」原先也在本表内，但依赖反馈系统、恒为 NULL，
  * 已连同「运营对比分析」页面上的对应指标一并从表中删除。</p>
  *
- * <h3>触发时机</h3>
+ * <p><b>触发时机</b></p>
  * <ul>
  *   <li>启动时：仅当已有提交记录时才统计一次，避免空库写出全 0 的垃圾行</li>
  *   <li>每天：默认 01:45，可用 {@code inspect.schedule.ops-report-cron} 覆盖</li>
@@ -58,6 +56,11 @@ public class OpsReportService {
 
     private final OpReportMapper opReportMapper;
 
+    /**
+     * 构造服务。
+     *
+     * @param opReportMapper 运营报告的读写 Mapper；既读目标人数，也写自动统计结果
+     */
     public OpsReportService(OpReportMapper opReportMapper) {
         this.opReportMapper = opReportMapper;
     }

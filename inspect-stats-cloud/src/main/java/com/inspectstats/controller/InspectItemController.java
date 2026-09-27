@@ -26,6 +26,11 @@ public class InspectItemController {
 
     private final InspectItemService itemService;
 
+    /**
+     * 构造控制器。
+     *
+     * @param itemService 巡检项明细查询服务，页签三「巡检项基本信息」与页签四「最新更新的巡检项」共用
+     */
     public InspectItemController(InspectItemService itemService) {
         this.itemService = itemService;
     }

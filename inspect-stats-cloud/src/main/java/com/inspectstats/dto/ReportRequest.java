@@ -54,6 +54,12 @@ public class ReportRequest {
     @JsonProperty("generation")
     private GenerationInfo generation;
 
+    /**
+     * 上报人信息（报文必填段）。
+     *
+     * <p>目前只需要工号 —— 姓名、团队、部门都不在报文里，落库时由
+     * {@code EmployeeSyncService} 按工号另行补全。</p>
+     */
     @Data
     public static class ReporterInfo {
         /**
@@ -67,6 +73,13 @@ public class ReportRequest {
     }
 
     @Data
+    /**
+     * 巡检项信息（报文必填段）。
+     *
+     * <p>当前只有 {@code inspect_id} 与 {@code omrp_address} 会落到业务数据上
+     * （前者定位巡检项、必要时登记占位记录，后者写入提交记录留痕），
+     * 其余字段仍按必填校验，用于报文兼容与日志排查。</p>
+     */
     public static class InspectItemInfo {
         /** 巡检项 ID，必填；同一巡检项多次上报会产生多条记录 */
         @NotBlank(message = "inspect_id must not be blank")
@@ -103,6 +116,13 @@ public class ReportRequest {
         private Map<String, Object> parameters;
     }
 
+    /**
+     * 生成信息（报文必填段，但内部字段全部可选）。
+     *
+     * <p>两个字段会真正影响落库结果：{@code generated_at} 决定提交记录的
+     * {@code submit_time}，{@code template_version} 决定版本号。两者缺省时分别退化为
+     * 服务端当前时间与占位版本 {@code unknown}。</p>
+     */
     @Data
     public static class GenerationInfo {
         /** 使用的巡检模板名称，可选 */

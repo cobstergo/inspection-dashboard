@@ -10,17 +10,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * SQL query endpoint (security-restricted).
+ * Custom SQL query controller (security-restricted).
  *
- * <p>POST /api/v1/query/execute — execute SELECT query</p>
+ * <p>POST /api/v1/query/execute — runs a single SELECT / WITH statement after the
+ * validation performed by {@link QueryService}.</p>
  */
 @RestController
 @RequestMapping("/api/v1/query")
-/**
- * Custom SQL query controller.
- *
- * <p>Provides restricted direct SQL query endpoint.</p>
- */
 public class QueryController {
 
     private static final Logger log = LoggerFactory.getLogger(QueryController.class);
@@ -46,6 +42,13 @@ public class QueryController {
      *   "max_rows": 20
      * }
      * </pre>
+     *
+     * <p>Failures are converted here rather than propagated: the endpoint always answers
+     * with the standard envelope.</p>
+     *
+     * @param request validated request body holding {@code sql} and {@code max_rows}
+     * @return the query result; on failure a response carrying 2001 (statement rejected by
+     *         validation) or 5000 (execution error) instead of the data
      */
     @PostMapping("/execute")
     public ApiResponse<QueryResponse> execute(@Valid @RequestBody QueryRequest request) {

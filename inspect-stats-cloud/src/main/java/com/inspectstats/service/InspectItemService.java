@@ -24,7 +24,7 @@ import java.util.Optional;
  * <p>两个页签共用同一套查询与映射，区别仅在：页签四按提交时间过滤时间范围、
  * 默认按提交时间倒序。</p>
  *
- * <h3>空值约定</h3>
+ * <p><b>空值约定</b></p>
  * <p>行数据的读取一律走 {@link #optStr} / {@link #optInt} / {@link #optDouble} /
  * {@link #optTimestamp}，拿不到就是 {@link Optional#empty()}；只有两个地方显式落回
  * {@code null}：</p>
@@ -67,6 +67,11 @@ public class InspectItemService {
 
     private final InspectItemMapper itemMapper;
 
+    /**
+     * 构造服务。
+     *
+     * @param itemMapper 巡检项明细查询 Mapper
+     */
     public InspectItemService(InspectItemMapper itemMapper) {
         this.itemMapper = itemMapper;
     }
@@ -74,8 +79,9 @@ public class InspectItemService {
     /**
      * 页签三：巡检项基本信息（全字段明细）。
      *
-     * @param request 查询条件
-     * @return 分页结果
+     * @param request 查询条件；{@code sortBy} 走白名单，{@code pageSize} 上限 200
+     * @return 分页结果；页码越界时 {@code records} 为空列表
+     * @throws IllegalArgumentException {@code sortBy} 不在白名单内时抛出（错误码 1001）
      */
     public PageResult<InspectItemResponse> queryItems(InspectItemQueryRequest request) {
         return query(request, false);
@@ -85,7 +91,9 @@ public class InspectItemService {
      * 页签四：最新更新的巡检项（按提交时间过滤并倒序）。
      *
      * @param request 查询条件，start_date / end_date 生效
-     * @return 分页结果
+     * @return 分页结果；日期缺省时回退近 {@value #DEFAULT_RECENT_RANGE_DAYS} 天
+     * @throws IllegalArgumentException 日期格式不是 {@code yyyy-MM-dd}，或 {@code sortBy}
+     *         不在白名单内时抛出（错误码 1001）
      */
     public PageResult<InspectItemResponse> queryRecent(InspectItemQueryRequest request) {
         return query(request, true);

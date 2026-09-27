@@ -27,14 +27,14 @@ import java.util.Set;
  * <p>支撑页签一「巡检项统计」与页签二「运营对比分析」，
  * 口径见 docs/巡检统计运营看板设计文档.md 第 4、5、8 章。</p>
  *
- * <h3>空值约定</h3>
+ * <p><b>空值约定</b></p>
  * <p>本类内部一律用 {@link Optional} 表达「没有这个值」，不再用 {@code null} 传递，
  * 也不再散写 {@code x == null || x.isBlank()}（交给 {@link Texts}）。</p>
  * <ul>
  *   <li><b>查询结果取值</b>：行、列都可能缺失，统一由 {@link #optValue} 折叠成 Optional；
  *       {@link #mapLong} 这类「缺失即 0」的聚合另有约定，见其注释</li>
  *   <li><b>Unknown 与 0 必须分开</b>：运营指标里 {@code null} 表示「未知」、{@code 0} 表示
- *       「确实是 0」，因此取指标用 {@link #optDouble} 而不是 {@link #mapDouble}</li>
+ *       「确实是 0」，因此取指标一律用 {@code optDouble}，绝不用「缺失即 0」的取法</li>
  *   <li><b>输出边界</b>：{@code InspectStatsOverviewResponse} 等 DTO 的字段必须是可空的
  *       —— Jackson 要按 JSON 契约输出 {@code null}（前端据此显示 {@code -}），
  *       所以在这一层显式写 {@code orElse(null)}，让「故意留空」一眼可见</li>
@@ -69,6 +69,12 @@ public class InspectStatsService {
     private final InspectItemMapper itemMapper;
     private final OpReportMapper opReportMapper;
 
+    /**
+     * 构造服务。
+     *
+     * @param itemMapper     巡检项统计聚合 Mapper（KPI、各维度分布、日/月更新量）
+     * @param opReportMapper 运营报告 Mapper；取最近两个统计期间做环比
+     */
     public InspectStatsService(InspectItemMapper itemMapper, OpReportMapper opReportMapper) {
         this.itemMapper = itemMapper;
         this.opReportMapper = opReportMapper;
@@ -77,10 +83,13 @@ public class InspectStatsService {
     /**
      * 页签一「巡检项统计」：KPI + 各图表数据集。
      *
-     * @param rangeDays   时间范围（天），仅支持 7 / 14 / 30 / 90，为空时取 14
+     * @param rangeDays   时间范围（天），仅支持 7 / 14 / 30 / 90，为空时取
+     *                    {@value #DEFAULT_RANGE_DAYS}
      * @param productType 产品类型筛选，为空表示全部类型；筛选后 KPI 与所有图表
      *                    均只统计该类型，与顶部筛选保持一致
      * @return 聚合结果
+     * @throws IllegalArgumentException {@code rangeDays} 不在 7 / 14 / 30 / 90 之内时抛出
+     *         （错误码 1001）
      */
     public InspectStatsOverviewResponse overview(Integer rangeDays, String productType) {
         int range = Optional.ofNullable(rangeDays).orElse(DEFAULT_RANGE_DAYS);
@@ -162,8 +171,11 @@ public class InspectStatsService {
      *
      * @param dim         统计维度，支持 week / month / quarter，为空时取 week
      * @param productType 产品类型筛选，为空表示全部
-     * @param limit       最多返回的提交人数，为空时取 {@value #DEFAULT_SUBMITTER_LIMIT}
-     * @return 周期信息与按提交量降序的提交人列表
+     * @param limit       最多返回的提交人数，为空或非正数时取
+     *                    {@value #DEFAULT_SUBMITTER_LIMIT}
+     * @return 周期信息与按提交量降序的提交人列表；无提交记录时列表为空
+     * @throws IllegalArgumentException {@code dim} 不在 week / month / quarter 之内时抛出
+     *         （错误码 1001）
      */
     public TopSubmittersResponse topSubmitters(String dim, String productType, Integer limit) {
         String dimension = Texts.trimmed(dim).map(String::toLowerCase).orElse("week");

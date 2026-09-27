@@ -26,6 +26,11 @@ public class InspectStatsController {
 
     private final InspectStatsService statsService;
 
+    /**
+     * 构造控制器。
+     *
+     * @param statsService 巡检项统计与运营对比分析服务，支撑页签一与页签二
+     */
     public InspectStatsController(InspectStatsService statsService) {
         this.statsService = statsService;
     }

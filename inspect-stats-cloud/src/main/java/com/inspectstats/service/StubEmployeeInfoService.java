@@ -25,12 +25,29 @@ public class StubEmployeeInfoService implements EmployeeInfoService {
     /** 只在首次调用时提示一次，避免每次上报都刷日志 */
     private volatile boolean warned = false;
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>占位实现：数据源尚未接入，因此恒返回空，并且只在首次调用时提示一次日志。</p>
+     *
+     * @param empNo 工号；本实现不读取该值，仅为保持接口语义
+     * @return 恒为 {@link Optional#empty()}
+     */
     @Override
     public Optional<EmployeeInfo> findByEmpNo(String empNo) {
         warnOnce();
         return Optional.empty();
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>占位实现：数据源尚未接入，因此恒返回空列表；调用方
+     * （{@link EmployeeSyncService#refreshDepartments()}）据此保持
+     * {@code department} 表不变，而不是清空它。</p>
+     *
+     * @return 恒为空列表
+     */
     @Override
     public List<DepartmentInfo> fetchDepartments() {
         warnOnce();

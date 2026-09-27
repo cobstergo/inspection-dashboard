@@ -28,6 +28,9 @@ public class ApiResponse<T> {
 
     /**
      * Success response with no data.
+     *
+     * @param <T> payload type expected by the caller (no payload is attached)
+     * @return a response with code 0, message {@code ok} and no data
      */
     public static <T> ApiResponse<T> ok() {
         return new ApiResponse<>(0, "ok", null);
@@ -37,6 +40,8 @@ public class ApiResponse<T> {
      * Success response with data.
      *
      * @param data response payload
+     * @param <T>  payload type
+     * @return a response with code 0 and the given payload
      */
     public static <T> ApiResponse<T> ok(T data) {
         return new ApiResponse<>(0, "ok", data);
@@ -47,6 +52,8 @@ public class ApiResponse<T> {
      *
      * @param message custom success message
      * @param data    response payload
+     * @param <T>     payload type
+     * @return a response with code 0, the given message and payload
      */
     public static <T> ApiResponse<T> ok(String message, T data) {
         return new ApiResponse<>(0, message, data);
@@ -55,8 +62,10 @@ public class ApiResponse<T> {
     /**
      * Failure response.
      *
-     * @param code    error code
-     * @param message error message
+     * @param code    error code (non-zero; see {@code GlobalExceptionHandler} for the ones in use)
+     * @param message error message shown to the caller
+     * @param <T>     payload type expected by the caller (no payload is attached)
+     * @return a response carrying the error code and message, with no data
      */
     public static <T> ApiResponse<T> fail(int code, String message) {
         return new ApiResponse<>(code, message, null);
@@ -67,7 +76,9 @@ public class ApiResponse<T> {
      *
      * @param code    error code
      * @param message error message
-     * @param data    error details
+     * @param data    error details, e.g. the per-item failures of a batch report
+     * @param <T>     payload type
+     * @return a response carrying the error code, message and details
      */
     public static <T> ApiResponse<T> fail(int code, String message, T data) {
         return new ApiResponse<>(code, message, data);

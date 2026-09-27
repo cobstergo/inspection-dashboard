@@ -56,6 +56,9 @@ public final class DateRanges {
      * @param dateStr         user supplied date (yyyy-MM-dd), may be null/blank
      * @param defaultDaysBack days to look back when {@code dateStr} is absent
      * @return timestamp string
+     * @throws java.time.format.DateTimeParseException when {@code dateStr} is present but not a
+     *         valid yyyy-MM-dd date; request paths should call {@link #validate} first so the
+     *         caller receives a 400 instead of a 500
      */
     public static String startBound(String dateStr, int defaultDaysBack) {
         LocalDate from = Texts.trimmed(dateStr)
@@ -69,6 +72,9 @@ public final class DateRanges {
      *
      * @param dateStr user supplied date (yyyy-MM-dd), may be null/blank (defaults to tomorrow)
      * @return timestamp string
+     * @throws java.time.format.DateTimeParseException when {@code dateStr} is present but not a
+     *         valid yyyy-MM-dd date; request paths should call {@link #validate} first so the
+     *         caller receives a 400 instead of a 500
      */
     public static String endBound(String dateStr) {
         LocalDate to = Texts.trimmed(dateStr)

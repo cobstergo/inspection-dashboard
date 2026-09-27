@@ -42,6 +42,11 @@ public class InspectIngestController {
 
     private final InspectIngestService ingestService;
 
+    /**
+     * 构造控制器。
+     *
+     * @param ingestService 上报入库服务，负责幂等判重、巡检项占位登记与提交记录落库
+     */
     public InspectIngestController(InspectIngestService ingestService) {
         this.ingestService = ingestService;
     }

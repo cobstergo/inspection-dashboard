@@ -35,7 +35,7 @@ import java.util.Optional;
  * <p>因此上报只需「工号 + 巡检项ID + OMRP 链接」这几项关键信息即可完成入库；
  * 报文里其余字段（目标、分类、代码行数等）当前不落库，需要时从巡检项主数据取。</p>
  *
- * <h3>空值约定</h3>
+ * <p><b>空值约定</b></p>
  * <p>报文取值一律走 {@link Optional}：「第一段缺失就取第二段」这类回退链交给
  * {@link Texts#firstNonBlank}，缺失的必填段用 {@link BusinessException} 明确拒绝，
  * 而不是等着某处抛出 {@code NullPointerException} 变成 500。</p>
@@ -57,6 +57,12 @@ public class InspectIngestService {
     private final InspectIngestMapper ingestMapper;
     private final EmployeeSyncService employeeSyncService;
 
+    /**
+     * 构造服务。
+     *
+     * @param ingestMapper        提交记录与巡检项占位记录的写入 Mapper
+     * @param employeeSyncService 按工号补全员工资料的服务；数据源未接入时是空操作
+     */
     public InspectIngestService(InspectIngestMapper ingestMapper,
                                 EmployeeSyncService employeeSyncService) {
         this.ingestMapper = ingestMapper;
@@ -77,6 +83,9 @@ public class InspectIngestService {
      * @param requestId 上报请求 ID，用于幂等判重
      * @param request   上报报文
      * @return 入库结果（回执标识、记录时间、是否重复）
+     * @throws com.inspectstats.exception.BusinessException 报文缺少 {@code reporter}、
+     *         {@code inspect_item} 或 {@code generation} 三段之一时抛出（错误码 1001）；
+     *         正常请求已在控制器被 {@code @Valid} 拦下，这里是直接调用服务时的兜底
      */
     @Transactional
     public IngestResult ingest(String clientId, String requestId, ReportRequest request) {

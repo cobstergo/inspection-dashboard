@@ -8,13 +8,29 @@ import lombok.Getter;
 @Getter
 public class BusinessException extends RuntimeException {
 
+    /** 错误码；由 {@code GlobalExceptionHandler} 原样放进响应体的 {@code code} 字段 */
     private final int code;
 
+    /**
+     * Creates a business exception.
+     *
+     * @param code    error code returned to the caller; the codes already in use are
+     *                listed in {@code GlobalExceptionHandler} (1001 bad request,
+     *                1004 duplicate request, 2001 invalid type, 5000 internal error)
+     * @param message error message, surfaced verbatim in the response envelope
+     */
     public BusinessException(int code, String message) {
         super(message);
         this.code = code;
     }
 
+    /**
+     * Creates a business exception with a root cause.
+     *
+     * @param code    error code returned to the caller
+     * @param message error message, surfaced verbatim in the response envelope
+     * @param cause   underlying failure; kept for logging, never exposed to the caller
+     */
     public BusinessException(int code, String message, Throwable cause) {
         super(message, cause);
         this.code = code;

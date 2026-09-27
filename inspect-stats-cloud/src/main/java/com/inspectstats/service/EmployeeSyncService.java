@@ -35,6 +35,12 @@ public class EmployeeSyncService {
     private final EmployeeInfoService employeeInfoService;
     private final EmployeeMapper employeeMapper;
 
+    /**
+     * 构造服务。
+     *
+     * @param employeeInfoService 员工与部门基础信息的数据来源；默认注入的是永远返回空的占位实现
+     * @param employeeMapper      员工表与部门维度表的写入 Mapper
+     */
     public EmployeeSyncService(EmployeeInfoService employeeInfoService, EmployeeMapper employeeMapper) {
         this.employeeInfoService = employeeInfoService;
         this.employeeMapper = employeeMapper;

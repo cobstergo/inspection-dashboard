@@ -35,6 +35,19 @@ public class PageResult<T> {
     /** Data list */
     private List<T> records;
 
+    /**
+     * Creates a page of records.
+     *
+     * <p>Paging is applied in memory (see {@code InspectItemService}) so that a single code
+     * path serves both SQLite and PostgreSQL, whose LIMIT/OFFSET dialects differ.</p>
+     *
+     * @param total    total number of matching records before paging
+     * @param page     current page number, 1-based
+     * @param pageSize number of records per page
+     * @param records  records of the current page; empty when the page is out of range
+     * @param <T>      record type
+     * @return the page result
+     */
     public static <T> PageResult<T> of(long total, int page, int pageSize, List<T> records) {
         return new PageResult<>(total, page, pageSize, records);
     }

@@ -13,7 +13,7 @@ import java.util.*;
 import java.util.regex.Pattern;
 
 /**
- * SQL query service — security validation + execution.
+ * Custom SQL query service — security validation + execution.
  *
  * <p>Security rules:</p>
  * <ul>
@@ -25,11 +25,6 @@ import java.util.regex.Pattern;
  * </ul>
  */
 @Service
-/**
- * Custom SQL query service.
- *
- * <p>Executes restricted direct SQL queries, returns structured results.</p>
- */
 public class QueryService {
 
     private static final Logger log = LoggerFactory.getLogger(QueryService.class);
@@ -62,16 +57,19 @@ public class QueryService {
     }
 
     /**
-     * Execute query SQL.
-     */
-    @SuppressWarnings("DataFlowIssue")
-    /**
      * Execute SQL query.
      *
-     * @param sql     SQL statement
-     * @param maxRows max row count
+     * <p>The statement is validated by {@link #validate(String)} before it reaches the
+     * driver, and the row count is capped through {@code PreparedStatement.setMaxRows}
+     * so that no dialect-specific LIMIT clause is needed.</p>
+     *
+     * @param sql     SQL statement; must be a single SELECT / WITH statement
+     * @param maxRows max row count returned to the caller
      * @return query result (columns + rows + count + elapsed)
+     * @throws IllegalArgumentException when the statement is empty or violates any of the
+     *         security rules listed on this class
      */
+    @SuppressWarnings("DataFlowIssue")
     public QueryResponse execute(String sql, int maxRows) {
         validate(sql);
         long start = System.currentTimeMillis();

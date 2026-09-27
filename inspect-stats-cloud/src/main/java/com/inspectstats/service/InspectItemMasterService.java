@@ -56,6 +56,11 @@ public class InspectItemMasterService {
     @Value("${inspect.item-master.auto-load:false}")
     private boolean autoLoad;
 
+    /**
+     * 构造服务。
+     *
+     * @param dataSource 数据源；刷新时从它取一条独立连接来重放内置目录脚本
+     */
     public InspectItemMasterService(DataSource dataSource) {
         this.dataSource = dataSource;
     }

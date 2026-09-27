@@ -2,6 +2,7 @@ package com.inspectstats.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.io.ClassPathResource;
@@ -22,9 +23,14 @@ import java.sql.Statement;
  * <p><b>巡检项基本信息是随应用内置的</b>，不是由上报接口创建的。本服务把
  * {@code classpath:inspect-item-master.sql} 里的巡检项目录 UPSERT 进 {@code insp_item} 表：</p>
  * <ul>
- *   <li><b>启动时</b>执行一次（{@link ApplicationReadyEvent}）—— 保证新库/新版本一上线就有完整目录</li>
+ *   <li><b>启动时</b>执行一次（{@link ApplicationReadyEvent}）</li>
  *   <li><b>每天</b>再执行一次（默认 01:30，见 {@code inspect.schedule.item-refresh-cron}）</li>
  * </ul>
+ *
+ * <p><b>自动灌入默认关闭</b>（{@code inspect.item-master.auto-load: false}）：
+ * 目录文件当前为空，两个入口都会直接跳过。要启用内置目录，把该配置改为 {@code true}
+ * 并往 {@code inspect-item-master.sql} 里填数据即可；也可以随时手工执行那个脚本
+ * （{@link #refresh()} 保持 public，就是为了保留这条路径）。</p>
  *
  * <p>脚本是幂等的（{@code ON CONFLICT (item_id) DO UPDATE}），重复执行只会把已有巡检项
  * 刷新为主数据里的值，不会产生重复行，也不会动 {@code insp_submit_record}。</p>
@@ -41,25 +47,41 @@ public class InspectItemMasterService {
 
     private final DataSource dataSource;
 
+    /**
+     * 是否在启动时与每日任务中自动重放内置目录。
+     *
+     * <p>默认 {@code false} —— 目录文件为空时重放本来也是空操作，关掉是为了让意图明确：
+     * 不启用内置目录时，应用绝不会往 {@code insp_item} 写任何东西。</p>
+     */
+    @Value("${inspect.item-master.auto-load:false}")
+    private boolean autoLoad;
+
     public InspectItemMasterService(DataSource dataSource) {
         this.dataSource = dataSource;
     }
 
     /**
-     * 应用启动完成后灌入/刷新一次巡检项主数据。
+     * 应用启动完成后灌入/刷新一次巡检项主数据；自动灌入关闭时直接跳过。
      */
     @EventListener(ApplicationReadyEvent.class)
     public void loadOnStartup() {
+        if (!autoLoad) {
+            log.info("内置巡检项目录的自动灌入已关闭（inspect.item-master.auto-load=false），跳过启动加载");
+            return;
+        }
         refreshQuietly("启动");
     }
 
     /**
-     * 每日刷新巡检项主数据。
+     * 每日刷新巡检项主数据；自动灌入关闭时直接跳过。
      *
      * <p>默认 01:30 执行，可用 {@code inspect.schedule.item-refresh-cron} 覆盖。</p>
      */
     @Scheduled(cron = "${inspect.schedule.item-refresh-cron:0 30 1 * * *}")
     public void refreshDaily() {
+        if (!autoLoad) {
+            return;
+        }
         refreshQuietly("每日任务");
     }
 

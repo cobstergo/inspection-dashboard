@@ -54,6 +54,12 @@ mybatis:
 # 各 @Scheduled 上都写了同样的默认值，这里列出来是为了方便调整与查阅
 # ============================================================
 inspect:
+  # 内置巡检项目录（inspect-item-master.sql）的自动灌入
+  item-master:
+    # 目录文件当前为空；这里也保持 false，让意图明确：
+    # 不启用内置目录时，应用绝不会往 insp_item 写任何东西。
+    # 要启用：把这里改成 true，并往 src/main/resources/inspect-item-master.sql 里填巡检项数据。
+    auto-load: false
   schedule:
     # 巡检项主数据刷新（InspectItemMasterService）：重放内置的 inspect-item-master.sql
     item-refresh-cron: "0 30 1 * * *"

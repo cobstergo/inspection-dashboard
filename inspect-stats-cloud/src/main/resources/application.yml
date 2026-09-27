@@ -37,9 +37,11 @@ spring:
       encoding: UTF-8
       continue-on-error: true
       schema-locations: classpath:schema.sql
-      # 巡检项看板演示数据：每次启动重新灌入，日期基于当前时间反推。
-      # 如需关闭，删除下面这行即可（表结构仍会保留）。
-      data-locations: classpath:data-insp-demo.sql
+      # 巡检项看板演示数据：原本每次启动重新灌入（日期基于当前时间反推）。
+      # 已关闭，数据库启动后保持为空。需要演示数据时二选一：
+      #   1) 取消下面 data-locations 的注释
+      #   2) 手工执行：sqlite3 inspect_stats.db < src/main/resources/data-insp-demo.sql
+      # data-locations: classpath:data-insp-demo.sql
 
 mybatis:
   configuration:

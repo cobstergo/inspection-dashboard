@@ -1,7 +1,7 @@
 -- ============================================================================
 -- 巡检统计运营看板 —— 建表脚本（PostgreSQL）
 -- ============================================================================
--- 内容：看板所需的 7 张表（DDL + 字段中文注释 + 索引）
+-- 内容：看板所需的 6 张表（DDL + 字段中文注释 + 索引）
 -- 基线：PostgreSQL 12+
 -- 依据：docs/巡检统计数据库设计.md 第 2、3 章
 --
@@ -9,8 +9,7 @@
 --   insp_module         模块 / 产品领域维度
 --   department          部门维度（树形，一至六层）
 --   employee            员工（提交人员信息）
---   insp_item           巡检项主表（巡检项基本信息）
---   insp_item_version   巡检项版本
+--   insp_item           巡检项主表（巡检项基本信息，含 version_code 精确版本）
 --   insp_submit_record  提交记录
 --   op_report           运营对比分析报告
 --
@@ -102,6 +101,7 @@ CREATE TABLE insp_item (
     check_category     VARCHAR(64),
     item_category      VARCHAR(64),
     version_range      VARCHAR(128),
+    version_code       VARCHAR(64),
     product_model      VARCHAR(128),
     product_type       VARCHAR(32),
     omrp_link          VARCHAR(255),
@@ -122,7 +122,8 @@ COMMENT ON COLUMN insp_item.item_name_cn IS '检查项名称(中文)';
 COMMENT ON COLUMN insp_item.item_name_en IS '检查项名称(英文)';
 COMMENT ON COLUMN insp_item.check_category IS '检查分类（大类），如 网络质量/可靠性/性能/安全';
 COMMENT ON COLUMN insp_item.item_category IS '检查项分类（子类），如 覆盖类/链路类';
-COMMENT ON COLUMN insp_item.version_range IS '版本范围，如 V200R002-V220R001 或 V210R001+';
+COMMENT ON COLUMN insp_item.version_range IS '版本范围，如 V200R002-V220R001 或 V210R001+；上报报文不携带，由人工维护';
+COMMENT ON COLUMN insp_item.version_code IS '最近一次上报使用的精确模板版本，如 V200R002；「对应巡检项版本」分布图的来源';
 COMMENT ON COLUMN insp_item.product_model IS '适用产品型号';
 COMMENT ON COLUMN insp_item.product_type IS '产品类型：分布式/闪存/超融合/数据保护';
 COMMENT ON COLUMN insp_item.omrp_link IS 'OMRP 链接';
@@ -138,38 +139,11 @@ CREATE INDEX idx_item_module       ON insp_item (module_code);
 CREATE INDEX idx_item_category     ON insp_item (check_category);
 CREATE INDEX idx_item_active       ON insp_item (is_active);
 CREATE INDEX idx_item_product_type ON insp_item (product_type);
+CREATE INDEX idx_item_version_code ON insp_item (version_code);
 
 
 -- ============================================================================
--- 5. insp_item_version —— 巡检项版本
--- ============================================================================
-CREATE TABLE insp_item_version (
-    id                 BIGINT GENERATED ALWAYS AS IDENTITY,
-    item_id            VARCHAR(32) NOT NULL,
-    version_code       VARCHAR(64) NOT NULL,
-    code_lines         INTEGER     NOT NULL DEFAULT 0,
-    onnet_cost_seconds NUMERIC(6,2),
-    effective_time     TIMESTAMP,
-    created_time       TIMESTAMP,
-    CONSTRAINT pk_insp_item_version PRIMARY KEY (id),
-    CONSTRAINT uk_item_version UNIQUE (item_id, version_code)
-);
-
-COMMENT ON TABLE  insp_item_version IS '巡检项版本表';
-COMMENT ON COLUMN insp_item_version.id IS '自增主键';
-COMMENT ON COLUMN insp_item_version.item_id IS '巡检项ID，关联 insp_item.item_id';
-COMMENT ON COLUMN insp_item_version.version_code IS '对应巡检项版本，如 V200R002';
-COMMENT ON COLUMN insp_item_version.code_lines IS '该版本代码行数';
-COMMENT ON COLUMN insp_item_version.onnet_cost_seconds IS '该版本现网耗时（秒）';
-COMMENT ON COLUMN insp_item_version.effective_time IS '生效时间';
-COMMENT ON COLUMN insp_item_version.created_time IS '录入时间';
-
-CREATE INDEX idx_version_item ON insp_item_version (item_id);
-CREATE INDEX idx_version_code ON insp_item_version (version_code);
-
-
--- ============================================================================
--- 6. insp_submit_record —— 提交记录
+-- 5. insp_submit_record —— 提交记录
 -- ============================================================================
 CREATE TABLE insp_submit_record (
     submit_id    BIGINT GENERATED ALWAYS AS IDENTITY,
@@ -198,7 +172,7 @@ CREATE INDEX idx_submit_time      ON insp_submit_record (submit_time);
 
 
 -- ============================================================================
--- 7. op_report —— 运营对比分析报告
+-- 6. op_report —— 运营对比分析报告
 -- ============================================================================
 CREATE TABLE op_report (
     report_id           BIGINT GENERATED ALWAYS AS IDENTITY,
@@ -232,7 +206,6 @@ COMMENT ON COLUMN op_report.created_time IS '生成时间';
 -- 附：清理脚本（如需重建，按依赖倒序执行；默认注释，请确认后再放开）
 -- ============================================================================
 -- DROP TABLE IF EXISTS insp_submit_record;
--- DROP TABLE IF EXISTS insp_item_version;
 -- DROP TABLE IF EXISTS op_report;
 -- DROP TABLE IF EXISTS insp_item;
 -- DROP TABLE IF EXISTS employee;

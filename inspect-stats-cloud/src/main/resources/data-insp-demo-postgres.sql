@@ -10,7 +10,6 @@
 -- ============================================================
 
 DELETE FROM insp_submit_record;
-DELETE FROM insp_item_version;
 DELETE FROM op_report;
 DELETE FROM insp_item;
 DELETE FROM employee;
@@ -95,20 +94,15 @@ INSERT INTO insp_item (item_id, module_code, item_name_cn, item_name_en, check_c
 ('INS-TM-0033',  'MOD-TM',  '终端安全合规核查',       'Terminal Compliance Check',    '安全',     '合规类', 'V200R002+',         '5G CPE',       '数据保护', 'https://omrp.example.com/insp/INS-TM-0033',  1, 1.5, 1240, 1, 'active',     NOW() - make_interval(days => 320), NOW() - make_interval(days => 98));
 
 -- ============================================================
--- 巡检项版本表（每个巡检项取 version_range 的主版本）
+-- 版本号：从 version_range 推导出「精确版本」写回主表
+-- （原独立的 insp_item_version 表已并入 insp_item.version_code）
 -- ============================================================
-INSERT INTO insp_item_version (item_id, version_code, code_lines, onnet_cost_seconds, effective_time, created_time)
-SELECT i.item_id,
-       CASE
-         WHEN i.version_range LIKE '%-%' THEN SUBSTR(i.version_range, 1, STRPOS(i.version_range, '-') - 1)
-         WHEN i.version_range LIKE '%+'   THEN SUBSTR(i.version_range, 1, LENGTH(i.version_range) - 1)
-         ELSE i.version_range
-       END,
-       i.code_lines,
-       i.onnet_cost_seconds,
-       NOW() - make_interval(days => 200),
-       NOW() - make_interval(days => 200)
-FROM insp_item i;
+UPDATE insp_item
+SET version_code = CASE
+      WHEN version_range LIKE '%-%' THEN SUBSTR(version_range, 1, STRPOS(version_range, '-') - 1)
+      WHEN version_range LIKE '%+'   THEN SUBSTR(version_range, 1, LENGTH(version_range) - 1)
+      ELSE version_range
+    END;
 
 -- ============================================================
 -- 提交记录表（近 730 天，每天约 4 条，按 20 个巡检项轮转）

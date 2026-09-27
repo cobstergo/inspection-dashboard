@@ -33,6 +33,8 @@ VACUUM;
 -- 迁移后应只剩 7 张表：
 --   insp_module, department, employee, insp_item,
 --   insp_item_version, insp_submit_record, op_report
+-- （注：`insp_item_version` 后续已并入 `insp_item.version_code`，
+--   见 docs/数据库迁移-合并版本表.sql；本脚本执行后若已跑过合并脚本，则只剩 6 张表）
 --
 -- 校验：
 --   SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name;

@@ -132,17 +132,17 @@ public interface InspectItemMapper {
     /**
      * 按版本号分组的巡检项数量。
      *
-     * <p>版本表本身不带产品类型，筛选时才 JOIN 巡检项主表。</p>
+     * <p>版本号取自 {@code insp_item.version_code}（最近一次上报使用的模板版本）。
+     * 原 {@code insp_item_version} 表已并入主表，因此这里不再需要 JOIN。</p>
      *
      * @param productType 产品类型筛选；为 null 表示全部
      * @return 每行 name / cnt
      */
     @Select("<script>" +
-            "SELECT v.version_code AS name, COUNT(*) AS cnt " +
-            "FROM insp_item_version v " +
-            "<if test='productType != null'>JOIN insp_item i ON i.item_id = v.item_id </if>" +
-            "<where><if test='productType != null'>i.product_type = #{productType}</if></where>" +
-            "GROUP BY v.version_code " +
+            "SELECT COALESCE(version_code, 'unknown') AS name, COUNT(*) AS cnt " +
+            "FROM insp_item " +
+            "<where><if test='productType != null'>product_type = #{productType}</if></where>" +
+            "GROUP BY COALESCE(version_code, 'unknown') " +
             "ORDER BY cnt DESC" +
             "</script>")
     List<Map<String, Object>> statsByVersion(@Param("productType") String productType);
@@ -210,7 +210,9 @@ public interface InspectItemMapper {
      */
     @Select("<script>" +
             "SELECT i.item_id, i.module_code, m.module_name, i.item_name_cn, i.item_name_en, " +
-            "i.check_category, i.item_category, i.version_range, i.product_model, i.product_type, " +
+            "i.check_category, i.item_category, " +
+            "COALESCE(i.version_range, i.version_code) AS version_range, " +
+            "i.product_model, i.product_type, " +
             "i.omrp_link, i.is_push, i.onnet_cost_seconds, i.code_lines, i.is_active, " +
             "r.submit_time, e.emp_no, e.emp_name, d.dept_id, d.dept_name " +
             "FROM insp_item i " +
@@ -228,6 +230,7 @@ public interface InspectItemMapper {
             "OR LOWER(COALESCE(i.item_name_en, '')) LIKE #{keyword} " +
             "OR LOWER(COALESCE(i.product_model, '')) LIKE #{keyword} " +
             "OR LOWER(COALESCE(i.version_range, '')) LIKE #{keyword} " +
+            "OR LOWER(COALESCE(i.version_code, '')) LIKE #{keyword} " +
             "OR LOWER(COALESCE(i.product_type, '')) LIKE #{keyword} " +
             "OR LOWER(COALESCE(i.check_category, '')) LIKE #{keyword} " +
             "OR LOWER(COALESCE(i.item_category, '')) LIKE #{keyword} " +

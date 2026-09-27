@@ -25,7 +25,7 @@ import java.util.Map;
  * </ul>
  *
  * <p>入库目标是运营看板的业务模型
- * （{@code employee} / {@code insp_item} / {@code insp_item_version} / {@code insp_submit_record}），
+ * （{@code employee} / {@code insp_item} / {@code insp_submit_record}），
  * 使看板能直接展示真实上报数据。</p>
  *
  * <p>响应结构：单条返回 {@code track_id / recorded_at / is_duplicate}，

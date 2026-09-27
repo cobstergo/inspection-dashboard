@@ -22,8 +22,8 @@ import java.util.Map;
  * 使运营看板能展示真实上报数据：</p>
  * <ol>
  *   <li>{@code employee} —— 确保提交人存在（报文只有 user_id，故以 user_id 占位姓名）</li>
- *   <li>{@code insp_item} —— UPSERT 巡检项主记录；首次出现记为「新增」，否则「更新」</li>
- *   <li>{@code insp_item_version} —— UPSERT 版本记录</li>
+ *   <li>{@code insp_item} —— UPSERT 巡检项主记录；首次出现记为「新增」，否则「更新」，
+ *       并把本次模板版本写入 {@code version_code}</li>
  *   <li>{@code insp_submit_record} —— 追加一条提交记录，供「最新更新」「每日更新」「季度统计」聚合</li>
  * </ol>
  *
@@ -86,9 +86,8 @@ public class InspectIngestService {
 
         ingestMapper.upsertEmployee(empNo, empNo, now);
         ingestMapper.upsertItem(itemId, itemNameCn, item.getCategory(),
-                generation.getTemplateVersion(), item.getOmrpAddress(), codeLines, now);
-        ingestMapper.upsertVersion(itemId, versionCode, codeLines, now);
-        ingestMapper.insertSubmitRecord(itemId, empNo, generation.getTemplateVersion(),
+                versionCode, item.getOmrpAddress(), codeLines, now);
+        ingestMapper.insertSubmitRecord(itemId, empNo, versionCode,
                 submitType, submitTime, requestId);
 
         log.info("Report ingested: client={}, requestId={}, itemId={}, empNo={}, type={}, lines={}",

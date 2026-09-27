@@ -9,8 +9,8 @@ import org.apache.ibatis.annotations.Select;
  * 上报数据入库 Mapper（MyBatis，注解式 SQL）。
  *
  * <p>配合 {@link InspectItemMapper} 的「读」职责，本接口负责看板数据模型的「写」：
- * 把端上上报的巡检结果落到 {@code employee} / {@code insp_item} / {@code insp_item_version} /
- * {@code insp_submit_record} 四张表。</p>
+ * 把端上上报的巡检结果落到 {@code employee} / {@code insp_item} /
+ * {@code insp_submit_record} 三张表。</p>
  *
  * <p>UPSERT 统一使用 {@code INSERT ... ON CONFLICT ... DO UPDATE/DO NOTHING}，
  * 该语法在 SQLite 3.24+ 与 PostgreSQL 9.5+ 上均可执行，因此不需要方言分支。</p>
@@ -68,54 +68,32 @@ public interface InspectIngestMapper {
      * @param itemId        检查项ID
      * @param itemNameCn    检查项中文名，取 target_friendly_name，缺省回退 target
      * @param checkCategory 检查分类，取上报的 category
-     * @param versionRange  版本范围，取模板版本
+     * @param versionCode   本次上报使用的模板版本；报文缺省时由调用方填占位值以保证非空
      * @param omrpLink      OMRP 链接
      * @param codeLines     代码行数
      * @param now           当前时间（yyyy-MM-dd HH:mm:ss）
      * @return 受影响行数
      */
     @Insert("INSERT INTO insp_item (item_id, module_code, item_name_cn, item_name_en, check_category, " +
-            "item_category, version_range, product_model, product_type, omrp_link, is_push, " +
+            "item_category, version_range, version_code, product_model, product_type, omrp_link, is_push, " +
             "onnet_cost_seconds, code_lines, is_active, status, created_time, updated_time) " +
             "VALUES (#{itemId}, NULL, #{itemNameCn}, NULL, #{checkCategory}, " +
-            "NULL, #{versionRange}, NULL, NULL, #{omrpLink}, 0, " +
+            "NULL, NULL, #{versionCode}, NULL, NULL, #{omrpLink}, 0, " +
             "NULL, #{codeLines}, 1, 'active', #{now}, #{now}) " +
             "ON CONFLICT (item_id) DO UPDATE SET " +
             "item_name_cn = excluded.item_name_cn, " +
             "check_category = excluded.check_category, " +
-            "version_range = excluded.version_range, " +
+            "version_code = excluded.version_code, " +
             "omrp_link = excluded.omrp_link, " +
             "code_lines = excluded.code_lines, " +
             "updated_time = excluded.updated_time")
     int upsertItem(@Param("itemId") String itemId,
                    @Param("itemNameCn") String itemNameCn,
                    @Param("checkCategory") String checkCategory,
-                   @Param("versionRange") String versionRange,
+                   @Param("versionCode") String versionCode,
                    @Param("omrpLink") String omrpLink,
                    @Param("codeLines") int codeLines,
                    @Param("now") String now);
-
-    /**
-     * 新增或更新巡检项版本记录。
-     *
-     * <p>冲突目标是 {@code (item_id, version_code)} 上的唯一约束 {@code uk_item_version}。</p>
-     *
-     * @param itemId      检查项ID
-     * @param versionCode 版本号；报文缺省时由调用方填占位值以保证非空
-     * @param codeLines   该版本代码行数
-     * @param now         当前时间（yyyy-MM-dd HH:mm:ss）
-     * @return 受影响行数
-     */
-    @Insert("INSERT INTO insp_item_version (item_id, version_code, code_lines, onnet_cost_seconds, " +
-            "effective_time, created_time) " +
-            "VALUES (#{itemId}, #{versionCode}, #{codeLines}, NULL, #{now}, #{now}) " +
-            "ON CONFLICT (item_id, version_code) DO UPDATE SET " +
-            "code_lines = excluded.code_lines, " +
-            "created_time = excluded.created_time")
-    int upsertVersion(@Param("itemId") String itemId,
-                      @Param("versionCode") String versionCode,
-                      @Param("codeLines") int codeLines,
-                      @Param("now") String now);
 
     /**
      * 追加一条提交记录，是「最新更新的巡检项」「每日更新」「季度统计」的数据来源。

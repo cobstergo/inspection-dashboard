@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS insp_item (
     check_category     TEXT,
     item_category      TEXT,
     version_range      TEXT,
+    version_code       TEXT,
     product_model      TEXT,
     product_type       TEXT,
     omrp_link          TEXT,
@@ -79,26 +80,10 @@ CREATE INDEX IF NOT EXISTS idx_item_module       ON insp_item (module_code);
 CREATE INDEX IF NOT EXISTS idx_item_category     ON insp_item (check_category);
 CREATE INDEX IF NOT EXISTS idx_item_active       ON insp_item (is_active);
 CREATE INDEX IF NOT EXISTS idx_item_product_type ON insp_item (product_type);
+CREATE INDEX IF NOT EXISTS idx_item_version_code ON insp_item (version_code);
 
 -- ============================================================
--- 6.2.5 巡检项版本表
--- ============================================================
-CREATE TABLE IF NOT EXISTS insp_item_version (
-    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
-    item_id            TEXT    NOT NULL,
-    version_code       TEXT    NOT NULL,
-    code_lines         INTEGER NOT NULL DEFAULT 0,
-    onnet_cost_seconds REAL,
-    effective_time     TEXT,
-    created_time       TEXT,
-    CONSTRAINT uk_item_version UNIQUE (item_id, version_code)
-);
-
-CREATE INDEX IF NOT EXISTS idx_version_item ON insp_item_version (item_id);
-CREATE INDEX IF NOT EXISTS idx_version_code ON insp_item_version (version_code);
-
--- ============================================================
--- 6.2.6 提交记录表
+-- 6.2.5 提交记录表
 -- ============================================================
 CREATE TABLE IF NOT EXISTS insp_submit_record (
     submit_id    INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -115,7 +100,7 @@ CREATE INDEX IF NOT EXISTS idx_submit_emp       ON insp_submit_record (emp_no);
 CREATE INDEX IF NOT EXISTS idx_submit_time      ON insp_submit_record (submit_time);
 
 -- ============================================================
--- 6.2.7 运营对比分析报告表
+-- 6.2.6 运营对比分析报告表
 -- ============================================================
 CREATE TABLE IF NOT EXISTS op_report (
     report_id           INTEGER PRIMARY KEY AUTOINCREMENT,

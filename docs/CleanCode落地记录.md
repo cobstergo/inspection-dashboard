@@ -175,6 +175,21 @@ DEBUG c.i.m.I.insertSubmitRecord - ==> Parameters: INS-WL-0012(String), A10256(S
 **默认关闭** —— 删数据不可逆，是否保留取决于现场审计要求；
 保留天数小于 1 时抛错而不是静默清空整表。
 
+### 2.6 结构化日志
+
+- **默认**：文本格式，每行带 MDC 的 `requestId` / `clientId`（见 2.4）。
+- **可选**：`JsonLogLayout` + `logback-spring.xml`，激活 `json-logs` profile 后
+  一行一条 JSON（`time`/`level`/`logger`/`thread`/`requestId`/`clientId`/`message`/
+  `exception`/`stack_trace`），便于日志平台按字段检索。
+  刻意**不引入 logstash-logback-encoder**：本服务的技术栈约定是不加多余依赖，
+  需要的字段就这几个，自己实现约 150 行。
+- 落地过程中被闸门抓到两个真问题，都不是「格式不好看」而是会坏事的：
+  1. **XML 注释里不能出现 `--`**：我在注释里写了 `--spring.profiles.active=...`，
+     导致 `logback-spring.xml` 解析失败、**应用起不来**（上下文加载测试当场红灯）；
+  2. **日志格式器不能假设 MDC 一定取得到**：事件未挂到带 MDC 适配器的 LoggerContext 上时
+     `getMDCPropertyMap()` 直接抛 NPE —— 格式化器抛异常会**丢掉整条日志**，
+     比格式不对严重，已改为容错处理。
+
 ---
 
 ## 阶段 3 · 文档
@@ -195,7 +210,7 @@ DEBUG c.i.m.I.insertSubmitRecord - ==> Parameters: INS-WL-0012(String), A10256(S
 | --- | --- |
 | 前端单元测试 | 需要引入测试框架与组件测试基础设施，属于独立工程；目前以 `tsc` + ESLint + 构建为门槛，改数据映射时人工核对接口返回值 |
 | 前后端共享类型定义 | 目前靠 DTO 的 `@JsonProperty` 与前端手写接口类型对齐；引入 OpenAPI 代码生成是更大的改造 |
-| 结构化 JSON 日志 | 现有 `key=value` + MDC 关联 ID 已可检索；换 JSON encoder 要加依赖，收益（对接日志平台）尚未明确 |
+| 日志平台对接（JSON 之外的字段） | `JsonLogLayout` 只实现日志平台真正用到的能力：没有 MDC 全量透传、没有堆栈结构化。需要时换成 logstash-logback-encoder |
 | 集中式限流（Redis 等） | 服务当前是单体、无中间件依赖（技术栈约定）。`RateLimiter` 的类注释里写明了多实例部署时该换什么 |
 | 分布式追踪（OpenTelemetry） | 同上；MDC 的 requestId 已能串起单次上报的全过程 |
 | `components/ui.tsx`（335 行 / 6 个组件）拆分 | 它是内聚的设计系统原语集合，ESLint 无告警；拆成 6 个文件收益不抵改动面 |

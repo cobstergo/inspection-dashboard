@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ============================================================
+  日志配置
+
+  默认：沿用 Spring Boot 的标准控制台格式，并在每行带上 MDC 里的
+        requestId / clientId（格式由 application.yml 的 logging.pattern.console 指定）。
+
+  需要把日志收进采集平台时，额外激活 json-logs profile，
+  启动参数写成 spring.profiles.active=default,json-logs（注意要同时带上 default）。
+
+  为什么必须同时激活 default：default 是数据源等配置的载体，
+  只激活 json-logs 会让 spring.profiles.default 失效，应用起不来。
+  ============================================================
+-->
+<configuration>
+
+    <!-- Spring Boot 的默认日志属性（含 CONSOLE_LOG_PATTERN 等） -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <!-- 结构化日志：一行一条 JSON，字段见 JsonLogLayout -->
+    <springProfile name="json-logs">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
+                <charset>UTF-8</charset>
+                <layout class="com.inspectstats.common.JsonLogLayout"/>
+            </encoder>
+        </appender>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+    <!-- 默认文本格式：直接复用 Spring Boot 自带的控制台 appender -->
+    <springProfile name="!json-logs">
+        <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+
+</configuration>

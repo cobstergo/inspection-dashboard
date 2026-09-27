@@ -164,8 +164,6 @@ CREATE TABLE op_report (
     coverage_rate       NUMERIC(6,2),
     week_active_count   INTEGER,
     usage_freq          NUMERIC(6,2),
-    cumulative_feedback INTEGER,
-    closure_rate        NUMERIC(6,2),
     created_time        TIMESTAMP,
     CONSTRAINT pk_op_report PRIMARY KEY (report_id),
     CONSTRAINT uk_op_report_period UNIQUE (stat_period)
@@ -174,13 +172,11 @@ CREATE TABLE op_report (
 COMMENT ON TABLE  op_report IS '运营对比分析报告表（每期一行）';
 COMMENT ON COLUMN op_report.report_id IS '自增主键';
 COMMENT ON COLUMN op_report.stat_period IS '统计期间，形如 2026-Q3；唯一，用于取本期与上期做环比';
-COMMENT ON COLUMN op_report.target_user_count IS '目标人数；无法从提交记录推出，自动统计时写 NULL';
+COMMENT ON COLUMN op_report.target_user_count IS '目标人数；业务目标，无法从提交记录推出，可空；有值时覆盖率自动计算';
 COMMENT ON COLUMN op_report.covered_user_count IS '覆盖人数';
 COMMENT ON COLUMN op_report.coverage_rate IS '覆盖率（%）= 覆盖人数 / 目标人数';
 COMMENT ON COLUMN op_report.week_active_count IS '周活跃（人）：最近 7 天去重活跃人数';
 COMMENT ON COLUMN op_report.usage_freq IS '使用频次（次/人/周）= 活跃人次 / 周活跃人数';
-COMMENT ON COLUMN op_report.cumulative_feedback IS '累计反馈（条）';
-COMMENT ON COLUMN op_report.closure_rate IS '闭环率（%）= 闭环反馈数 / 累计反馈数';
 COMMENT ON COLUMN op_report.created_time IS '生成时间';
 
 

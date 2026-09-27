@@ -515,9 +515,7 @@ var OPS = [
   {name:"覆盖人数",now:"1,968",prev:"1,854",change:"+114",pct:"6.2%",up:1,note:"覆盖人数持续增长"},
   {name:"覆盖率",now:"82.0%",prev:"80.6%",change:"+1.4pt",pct:"1.7%",up:1,note:"覆盖率稳步提升"},
   {name:"周活跃",now:"1,412",prev:"1,348",change:"+64",pct:"4.8%",up:1,note:"周均活跃人数"},
-  {name:"使用频次",now:"6.5 次/人/周",prev:"6.1 次/人/周",change:"+0.4",pct:"6.6%",up:1,note:"活跃用户平均使用"},
-  {name:"累计反馈",now:"35,204",prev:"29,872",change:"+5,332",pct:"17.9%",up:1,note:"历史累计反馈条数"},
-  {name:"闭环率",now:"91.3%",prev:"89.2%",change:"+2.1pt",pct:"2.4%",up:1,note:"反馈闭环处理比例"}
+  {name:"使用频次",now:"6.5 次/人/周",prev:"6.1 次/人/周",change:"+0.4",pct:"6.6%",up:1,note:"活跃用户平均使用"}
 ];
 var PREV_PT = {分布式:5, 闪存:4, 超融合:3, 数据保护:7};
 
@@ -918,7 +916,7 @@ el("recentSearch").addEventListener("input", function(e){ state.recentQ=e.target
 function renderOps(){
   var cards=[
     {label:"目标人数",v:"2,400"},{label:"覆盖人数",v:"1,968"},{label:"覆盖率",v:"82.0%"},{label:"周活跃",v:"1,412"},
-    {label:"使用频次",v:"6.5",u:"次/人/周"},{label:"累计反馈",v:"35,204"},{label:"闭环率",v:"91.3%"}
+    {label:"使用频次",v:"6.5",u:"次/人/周"}
   ];
   el("opsKpis").innerHTML=cards.map(function(c,i){
     return "<div class='kpi'><div class='kpi-top'><span class='label'>"+esc(c.label)+"</span><span class='dot' style='background:"+COLORS[i%COLORS.length]+"'></span></div>"+

@@ -49,7 +49,7 @@ export interface InspectOverview {
 export interface OpsMetric {
   key: string;
   name: string;
-  /** 本期值；未知为 null（如目标人数、闭环率 —— 无法从提交记录推出，库里就是 NULL） */
+  /** 本期值；未知为 null（如目标人数 —— 业务目标，无法从提交记录推出，库里就是 NULL） */
   current: number | null;
   /** 上期值；无上期或未知为 null */
   previous: number | null;

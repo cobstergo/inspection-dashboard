@@ -93,7 +93,7 @@ CREATE INDEX IF NOT EXISTS idx_submit_time      ON insp_submit_record (submit_ti
 -- ============================================================
 -- 6.2.5 运营对比分析报告表
 -- 由 OpsReportService 按提交记录自动统计写入；
--- target_user_count / cumulative_feedback / closure_rate 无法从提交记录推出，留空
+-- target_user_count 是业务目标、推不出来，留空（覆盖率由它当分母）
 -- ============================================================
 CREATE TABLE IF NOT EXISTS op_report (
     report_id           INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -103,7 +103,5 @@ CREATE TABLE IF NOT EXISTS op_report (
     coverage_rate       REAL,
     week_active_count   INTEGER,
     usage_freq          REAL,
-    cumulative_feedback INTEGER,
-    closure_rate        REAL,
     created_time        TEXT
 );

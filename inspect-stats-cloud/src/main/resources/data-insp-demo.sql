@@ -146,11 +146,11 @@ WHERE ((seq.n * 37 + (seq.n / 6) * 13) % 100) < 72;
 -- 运营对比分析报告（本期 = 当前季度，上期 = 上一季度）
 -- ============================================================
 INSERT INTO op_report (stat_period, target_user_count, covered_user_count, coverage_rate,
-                       week_active_count, usage_freq, cumulative_feedback, closure_rate, created_time) VALUES
+                       week_active_count, usage_freq, created_time) VALUES
 (CAST(strftime('%Y','now') AS TEXT) || '-Q' ||
  CAST((CAST(strftime('%m','now') AS INTEGER) + 2) / 3 AS TEXT),
- 2400, 1968, 82.0, 1412, 6.5, 35204, 91.3, datetime('now')),
+ 2400, 1968, 82.0, 1412, 6.5, datetime('now')),
 
 (CAST(strftime('%Y', datetime('now','-3 month')) AS TEXT) || '-Q' ||
  CAST((CAST(strftime('%m', datetime('now','-3 month')) AS INTEGER) + 2) / 3 AS TEXT),
- 2300, 1854, 80.6, 1348, 6.1, 29872, 89.2, datetime('now','-3 month'));
+ 2300, 1854, 80.6, 1348, 6.1, datetime('now','-3 month'));

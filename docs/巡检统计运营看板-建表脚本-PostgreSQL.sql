@@ -4,6 +4,7 @@
 -- 内容：看板所需的 5 张表（DDL + 字段中文注释 + 索引）
 -- 基线：PostgreSQL 12+
 -- 依据：docs/巡检统计数据库设计.md 第 2、3 章
+-- 配套：docs/巡检统计运营看板-建表脚本-SQLite.sql（同构的 SQLite 版，默认 profile 用）
 --
 -- 表清单
 --   department          部门维度（树形，一至六层）；**叶子节点即「模块」**
@@ -187,5 +188,4 @@ COMMENT ON COLUMN op_report.created_time IS '生成时间';
 -- DROP TABLE IF EXISTS op_report;
 -- DROP TABLE IF EXISTS insp_item;
 -- DROP TABLE IF EXISTS employee;
--- DROP TABLE IF EXISTS department;
 -- DROP TABLE IF EXISTS department;

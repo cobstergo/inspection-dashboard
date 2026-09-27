@@ -32,13 +32,16 @@ import java.time.LocalDateTime;
  * <table border="1">
  *   <tr><th>指标</th><th>原因</th></tr>
  *   <tr><td>{@code target_user_count}</td><td>目标人数是业务目标，提交记录里没有</td></tr>
- *   <tr><td>{@code cumulative_feedback}</td><td>累计反馈条数来自反馈系统</td></tr>
- *   <tr><td>{@code closure_rate}</td><td>闭环率同样来自反馈系统</td></tr>
+ *   <tr><td>{@code cumulative_feedback}</td><td>累计反馈条数来自反馈系统（已不再展示）</td></tr>
+ *   <tr><td>{@code closure_rate}</td><td>闭环率同样来自反馈系统（已不再展示）</td></tr>
  * </table>
  *
  * <p>这三个值一旦由人工或外部导入填过，本服务**不会覆盖**它们
  * （UPSERT 的 UPDATE 分支里没有这三列）。{@code coverage_rate} 则是
  * 「算得出来就更新、算不出来就保留原值」—— 见 {@code OpReportMapper.upsertComputed}。</p>
+ *
+ * <p>注：「运营对比分析」页面现在只展示 5 个指标，累计反馈与闭环率已从接口去掉
+ * （它们恒为 NULL，没有展示价值）；表里的列保留，将来接入反馈系统时可直接写入。</p>
  *
  * <h3>触发时机</h3>
  * <ul>

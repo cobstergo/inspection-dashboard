@@ -23,10 +23,14 @@ public interface OpReportMapper {
     /**
      * All operation reports, newest period first.
      *
-     * @return rows of stat_period and the seven operation metrics
+     * <p>只取「运营对比分析」现用的 5 个指标。表里另外两个列
+     * （{@code cumulative_feedback}、{@code closure_rate}）依赖反馈系统、恒为 NULL，
+     * 已不再展示，因此不在这里查询。</p>
+     *
+     * @return rows of stat_period and the five operation metrics
      */
     @Select("SELECT stat_period, target_user_count, covered_user_count, coverage_rate, " +
-            "week_active_count, usage_freq, cumulative_feedback, closure_rate " +
+            "week_active_count, usage_freq " +
             "FROM op_report " +
             "ORDER BY stat_period DESC")
     List<Map<String, Object>> findAllNewestFirst();
@@ -80,12 +84,9 @@ public interface OpReportMapper {
      * {@code usage_freq} 全部来自提交记录；{@code coverage_rate} 只有在
      * {@code target_user_count} 已有值时才由调用方算出，否则传 null。</p>
      *
-     * <p><b>另外三个算不出来的</b>（{@code target_user_count}、{@code cumulative_feedback}、
-     * {@code closure_rate}）**不在语句里出现**：</p>
-     * <ul>
-     *   <li>插入时保持 NULL（目标人数需要业务目标，后两者需要反馈系统数据）</li>
-     *   <li>更新时**不会被覆盖** —— 人工或外部导入填过的值得以保留</li>
-     * </ul>
+     * <p><b>另外两列</b>（{@code cumulative_feedback}、{@code closure_rate}）**不在语句里出现**
+     * —— 它们依赖反馈系统、本库恒为 NULL，已不再展示；将来若接入反馈系统，
+     * 由外部导入直接写这两列即可，自动统计不会覆盖。</p>
      *
      * <p>{@code coverage_rate} 用 {@code COALESCE(excluded, 原值)}：算得出来就更新，
      * 算不出来（目标人数为空）就保留原值，不会把人工填的覆盖率冲成 NULL。</p>

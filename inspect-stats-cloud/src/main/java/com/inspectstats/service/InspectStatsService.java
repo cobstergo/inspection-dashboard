@@ -102,6 +102,12 @@ public class InspectStatsService {
     /**
      * 页签二「运营对比分析」：取最近两个统计期间做环比。
      *
+     * <p>指标共 5 项：目标人数、覆盖人数、覆盖率、周活跃、使用频次。
+     * 其中覆盖率依赖人工提供的目标人数（有值才算），另 4 项全部来自提交记录。</p>
+     *
+     * <p>原先还输出过「累计反馈」「闭环率」两项，但它们依赖反馈系统、在本库里恒为 NULL，
+     * 已按要求去掉。</p>
+     *
      * @return 期间对比结果；无数据时 metrics 为空列表
      */
     public OpsComparisonResponse opsComparison() {
@@ -118,8 +124,6 @@ public class InspectStatsService {
         metrics.add(metric("coverage_rate", "覆盖率", cur, prev, "%", "覆盖人数 / 目标人数"));
         metrics.add(metric("week_active_count", "周活跃", cur, prev, "", "最近 7 天去重活跃人数"));
         metrics.add(metric("usage_freq", "使用频次", cur, prev, "次/人/周", "活跃人次 / 周活跃人数"));
-        metrics.add(metric("cumulative_feedback", "累计反馈", cur, prev, "", "历史累计反馈条数"));
-        metrics.add(metric("closure_rate", "闭环率", cur, prev, "%", "反馈闭环处理比例"));
 
         return OpsComparisonResponse.builder()
                 .currentPeriod(mapStr(cur, "stat_period"))
@@ -300,7 +304,7 @@ public class InspectStatsService {
      * 组装一项期间对比指标。
      *
      * <p><b>NULL 会一路传下去，不会被折算成 0</b>：{@code op_report} 里那几个从提交记录
-     * 推不出来的指标（目标人数、覆盖率、累计反馈、闭环率）库里就是 NULL —— 0 表示「确实是 0」，
+     * 推不出来的指标（目标人数、覆盖率）库里就是 NULL —— 0 表示「确实是 0」，
      * null 表示「未知」，两者不能混为一谈。因此任一期为 null 时，变化量与环比也一并置 null。</p>
      */
     private OpsComparisonResponse.Metric metric(String key, String name,

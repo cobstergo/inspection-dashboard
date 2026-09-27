@@ -33,8 +33,8 @@ public class OpsComparisonResponse {
     /** 单项运营指标的期间对比。
      *
      * <p>数值字段用包装类型：{@code op_report} 里 {@code target_user_count}、
-     * {@code coverage_rate}、{@code cumulative_feedback}、{@code closure_rate}
-     * 无法从提交记录推出，**库里就是 NULL**。这里如实返回 null，
+     * {@code coverage_rate} 无法从提交记录推出（前者是业务目标，后者需要前者作分母），
+     * **库里可能就是 NULL**。这里如实返回 null，
      * 不做「NULL → 0」的转换 —— 0 是「真的是 0」，null 才是「未知」，前端据此显示 “-”。</p>
      */
     @Data

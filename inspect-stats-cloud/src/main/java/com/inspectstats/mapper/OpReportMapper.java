@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Select;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Operations comparison report Mapper (MyBatis, annotation SQL only).
@@ -70,11 +71,15 @@ public interface OpReportMapper {
      * <p>{@code target_user_count} 是业务目标，只能由人工或外部导入提供。
      * 自动统计时先读它：有值就顺手算出覆盖率，没有就继续留空。</p>
      *
+     * <p>返回 {@link Optional}：MyBatis 3.5+ 原生支持 Optional 返回类型，
+     * 「该期间还没有报告行」与「报告行里目标为空」都会被折叠成
+     * {@link Optional#empty()} —— 对调用方而言这两种情况本来就是一回事。</p>
+     *
      * @param statPeriod 统计期间，形如 2026-Q3
-     * @return 目标人数；该期间没有报告行或目标为空时返回 null
+     * @return 目标人数；没有报告行或目标为空时返回 {@link Optional#empty()}
      */
     @Select("SELECT target_user_count FROM op_report WHERE stat_period = #{statPeriod}")
-    Integer findTargetUserCount(@Param("statPeriod") String statPeriod);
+    Optional<Integer> findTargetUserCount(@Param("statPeriod") String statPeriod);
 
     /**
      * 按统计期间 UPSERT 一条运营报告。

@@ -1,8 +1,10 @@
 package com.inspectstats.service;
 
 import com.inspectstats.common.DateRanges;
+import com.inspectstats.common.Texts;
 import com.inspectstats.dto.BatchReportRequest;
 import com.inspectstats.dto.ReportRequest;
+import com.inspectstats.exception.BusinessException;
 import com.inspectstats.mapper.InspectIngestMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +16,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * 上报数据入库服务。
@@ -31,6 +34,11 @@ import java.util.Map;
  *
  * <p>因此上报只需「工号 + 巡检项ID + OMRP 链接」这几项关键信息即可完成入库；
  * 报文里其余字段（目标、分类、代码行数等）当前不落库，需要时从巡检项主数据取。</p>
+ *
+ * <h3>空值约定</h3>
+ * <p>报文取值一律走 {@link Optional}：「第一段缺失就取第二段」这类回退链交给
+ * {@link Texts#firstNonBlank}，缺失的必填段用 {@link BusinessException} 明确拒绝，
+ * 而不是等着某处抛出 {@code NullPointerException} 变成 500。</p>
  */
 @Service
 public class InspectIngestService {
@@ -77,16 +85,21 @@ public class InspectIngestService {
             return new IngestResult(trackIdOf(requestId), DateRanges.formatTimestamp(LocalDateTime.now()), true);
         }
 
-        ReportRequest.ReporterInfo reporter = request.getReporter();
-        ReportRequest.InspectItemInfo item = request.getInspectItem();
-        ReportRequest.GenerationInfo generation = request.getGeneration();
+        // 报文三段都是必填（DTO 上已有 @NotNull + @Valid）；这里再兜一次，
+        // 让「服务被直接调用」时也得到可解释的 1001，而不是 NPE 导致的 500
+        ReportRequest.ReporterInfo reporter = Optional.ofNullable(request.getReporter())
+                .orElseThrow(() -> BusinessException.missingParam("reporter"));
+        ReportRequest.InspectItemInfo item = Optional.ofNullable(request.getInspectItem())
+                .orElseThrow(() -> BusinessException.missingParam("inspect_item"));
+        ReportRequest.GenerationInfo generation = Optional.ofNullable(request.getGeneration())
+                .orElseThrow(() -> BusinessException.missingParam("generation"));
 
         String itemId = item.getInspectId();
         String empNo = reporter.getUserId();
         String omrpLink = item.getOmrpAddress();
         String now = DateRanges.formatTimestamp(LocalDateTime.now());
         String submitTime = DateRanges.formatTimestamp(DateRanges.parseIso8601(generation.getGeneratedAt()));
-        String versionCode = firstNonBlank(generation.getTemplateVersion(), UNKNOWN_VERSION);
+        String versionCode = Texts.firstNonBlank(generation.getTemplateVersion()).orElse(UNKNOWN_VERSION);
 
         // 口径：该巡检项的「首次提交」记为新增。巡检项主数据是内置的，
         // 因此不能再按「巡检项是否存在」判断。
@@ -97,7 +110,9 @@ public class InspectIngestService {
         // —— 那些查询是从 insp_item 出发的。占位只写上报带来的信息，
         // 且目录已有该巡检项时不做任何覆盖。
         if (ingestMapper.countItem(itemId) == 0) {
-            String placeholderName = firstNonBlank(item.getTargetFriendlyName(), item.getTarget(), itemId);
+            // 名称回退链：可读名称 → 巡检目标 → 巡检项ID（总会有一个可用值）
+            String placeholderName = Texts.firstNonBlank(item.getTargetFriendlyName(), item.getTarget())
+                    .orElse(itemId);
             ingestMapper.insertPlaceholderItem(itemId, placeholderName, versionCode, omrpLink, now);
             log.info("Inspection item not in catalogue, registered a placeholder: itemId={}, name={}",
                     itemId, placeholderName);
@@ -129,21 +144,25 @@ public class InspectIngestService {
      */
     @Transactional
     public BatchResult ingestBatch(String clientId, String requestId, BatchReportRequest batchRequest) {
-        List<ReportRequest> reports = batchRequest.getReports();
+        // reports 可能整个缺失，按「空批次」处理，避免在 size() 上抛 NPE
+        List<ReportRequest> reports = Optional.ofNullable(batchRequest.getReports()).orElseGet(List::of);
         int total = reports.size();
         int success = 0;
         List<Map<String, Object>> failures = new ArrayList<>();
 
         for (int i = 0; i < total; i++) {
             ReportRequest single = reports.get(i);
+            // 失败明细里回传巡检项ID；这一层取不到就算了（报文本身就残缺）
+            String itemId = Optional.ofNullable(single.getInspectItem())
+                    .map(ReportRequest.InspectItemInfo::getInspectId)
+                    .orElse(null);
             try {
                 ingest(clientId, requestId + "-" + i, single);
                 success++;
             } catch (Exception e) {
-                log.error("Batch item {} failed: itemId={}", i,
-                        single.getInspectItem() == null ? null : single.getInspectItem().getInspectId(), e);
+                log.error("Batch item {} failed: itemId={}", i, itemId, e);
                 Map<String, Object> failure = new LinkedHashMap<>();
-                failure.put("inspect_id", single.getInspectItem() == null ? null : single.getInspectItem().getInspectId());
+                failure.put("inspect_id", itemId);
                 failure.put("reason", e.getMessage());
                 failures.add(failure);
             }
@@ -164,21 +183,6 @@ public class InspectIngestService {
     private String trackIdOf(String requestId) {
         String trackId = TRACK_PREFIX + requestId;
         return trackId.length() <= TRACK_MAX_LEN ? trackId : trackId.substring(0, TRACK_MAX_LEN);
-    }
-
-    /**
-     * 返回第一个非空白字符串。
-     *
-     * @param candidates 候选值，按优先级排列
-     * @return 首个非空白值；全部为空时返回 null
-     */
-    private String firstNonBlank(String... candidates) {
-        for (String candidate : candidates) {
-            if (candidate != null && !candidate.isBlank()) {
-                return candidate;
-            }
-        }
-        return null;
     }
 
     /** 单条上报的入库结果 */

@@ -1,5 +1,6 @@
 package com.inspectstats.service;
 
+import com.inspectstats.common.Texts;
 import com.inspectstats.dto.QueryResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -103,9 +104,12 @@ public class QueryService {
 
     /**
      * Security validation.
+     *
+     * @param sql raw SQL from the request; null/blank is rejected
+     * @throws IllegalArgumentException when the statement is empty or violates any rule
      */
     void validate(String sql) {
-        if (sql == null || sql.isBlank()) {
+        if (Texts.trimmed(sql).isEmpty()) {
             throw new IllegalArgumentException("SQL must not be empty");
         }
         if (sql.length() > 10000) {

@@ -10,6 +10,12 @@ import lombok.NoArgsConstructor;
  * 巡检项明细行，供页签三「巡检项基本信息」与页签四「最新更新的巡检项」共用。
  *
  * <p>字段与数据库中英文字段映射见 docs/巡检统计运营看板设计文档.md 第 9 章。</p>
+ *
+ * <p><b>字段保持可空是有意的</b>：{@code insp_item} 的模块、产品类型、版本范围等列
+ * 本来就允许为空（上报占位登记的巡检项就是「只有ID和名称」），前端要靠 {@code null}
+ * 与空串的区别来决定显示空白还是 {@code -}。因此这里是 {@code Optional} 的落地边界 ——
+ * 服务层算完统一 {@code orElse(null)}，DTO 里不放 {@code Optional}
+ * （Jackson 会把它序列化成对象，破坏契约）。</p>
  */
 @Data
 @Builder

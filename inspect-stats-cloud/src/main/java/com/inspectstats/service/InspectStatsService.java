@@ -1,5 +1,6 @@
 package com.inspectstats.service;
 
+import com.inspectstats.common.Texts;
 import com.inspectstats.dto.InspectStatsOverviewResponse;
 import com.inspectstats.dto.OpsComparisonResponse;
 import com.inspectstats.dto.TopSubmittersResponse;
@@ -16,6 +17,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -23,6 +26,21 @@ import java.util.Set;
  *
  * <p>支撑页签一「巡检项统计」与页签二「运营对比分析」，
  * 口径见 docs/巡检统计运营看板设计文档.md 第 4、5、8 章。</p>
+ *
+ * <h3>空值约定</h3>
+ * <p>本类内部一律用 {@link Optional} 表达「没有这个值」，不再用 {@code null} 传递，
+ * 也不再散写 {@code x == null || x.isBlank()}（交给 {@link Texts}）。</p>
+ * <ul>
+ *   <li><b>查询结果取值</b>：行、列都可能缺失，统一由 {@link #optValue} 折叠成 Optional；
+ *       {@link #mapLong} 这类「缺失即 0」的聚合另有约定，见其注释</li>
+ *   <li><b>Unknown 与 0 必须分开</b>：运营指标里 {@code null} 表示「未知」、{@code 0} 表示
+ *       「确实是 0」，因此取指标用 {@link #optDouble} 而不是 {@link #mapDouble}</li>
+ *   <li><b>输出边界</b>：{@code InspectStatsOverviewResponse} 等 DTO 的字段必须是可空的
+ *       —— Jackson 要按 JSON 契约输出 {@code null}（前端据此显示 {@code -}），
+ *       所以在这一层显式写 {@code orElse(null)}，让「故意留空」一眼可见</li>
+ *   <li><b>MyBatis 边界</b>：{@code #{param}} 与 {@code <if test="x != null">} 都不认识
+ *       {@code Optional}，传给 Mapper 的字符串因此用 {@link Texts#trimmedOrNull} 落回 {@code null}</li>
+ * </ul>
  */
 @Service
 public class InspectStatsService {
@@ -65,11 +83,11 @@ public class InspectStatsService {
      * @return 聚合结果
      */
     public InspectStatsOverviewResponse overview(Integer rangeDays, String productType) {
-        int range = (rangeDays == null) ? DEFAULT_RANGE_DAYS : rangeDays;
+        int range = Optional.ofNullable(rangeDays).orElse(DEFAULT_RANGE_DAYS);
         if (!ALLOWED_RANGES.contains(range)) {
             throw new IllegalArgumentException("Invalid range: " + range + ". Allowed: 7, 14, 30, 90");
         }
-        String scope = (productType == null || productType.isBlank()) ? null : productType.trim();
+        String scope = Texts.trimmedOrNull(productType);
 
         Map<String, Object> totals = itemMapper.kpiTotals(scope);
         long total = mapLong(totals, "total_items");
@@ -112,22 +130,23 @@ public class InspectStatsService {
      */
     public OpsComparisonResponse opsComparison() {
         List<Map<String, Object>> rows = opReportMapper.findAllNewestFirst();
-        if (rows.isEmpty()) {
+        Optional<Map<String, Object>> cur = rows.stream().findFirst();
+        if (cur.isEmpty()) {
             return OpsComparisonResponse.builder().metrics(List.of()).build();
         }
-        Map<String, Object> cur = rows.get(0);
-        Map<String, Object> prev = rows.size() > 1 ? rows.get(1) : null;
+        // 环比需要最近两个期间；只有一期时上期为空，四项「上期/变化/环比」字段随之留空
+        Optional<Map<String, Object>> prev = rows.stream().skip(1).findFirst();
 
         List<OpsComparisonResponse.Metric> metrics = new ArrayList<>();
-        metrics.add(metric("target_user_count", "目标人数", cur, prev, "", "本期目标覆盖人员"));
-        metrics.add(metric("covered_user_count", "覆盖人数", cur, prev, "", "实际覆盖人员"));
-        metrics.add(metric("coverage_rate", "覆盖率", cur, prev, "%", "覆盖人数 / 目标人数"));
-        metrics.add(metric("week_active_count", "周活跃", cur, prev, "", "最近 7 天去重活跃人数"));
-        metrics.add(metric("usage_freq", "使用频次", cur, prev, "次/人/周", "活跃人次 / 周活跃人数"));
+        metrics.add(metric("target_user_count", "目标人数", cur.get(), prev, "", "本期目标覆盖人员"));
+        metrics.add(metric("covered_user_count", "覆盖人数", cur.get(), prev, "", "实际覆盖人员"));
+        metrics.add(metric("coverage_rate", "覆盖率", cur.get(), prev, "%", "覆盖人数 / 目标人数"));
+        metrics.add(metric("week_active_count", "周活跃", cur.get(), prev, "", "最近 7 天去重活跃人数"));
+        metrics.add(metric("usage_freq", "使用频次", cur.get(), prev, "次/人/周", "活跃人次 / 周活跃人数"));
 
         return OpsComparisonResponse.builder()
-                .currentPeriod(mapStr(cur, "stat_period"))
-                .previousPeriod(prev == null ? null : mapStr(prev, "stat_period"))
+                .currentPeriod(optStr(cur.get(), "stat_period").orElse(null))
+                .previousPeriod(prev.flatMap(row -> optStr(row, "stat_period")).orElse(null))
                 .metrics(metrics)
                 .build();
     }
@@ -147,7 +166,7 @@ public class InspectStatsService {
      * @return 周期信息与按提交量降序的提交人列表
      */
     public TopSubmittersResponse topSubmitters(String dim, String productType, Integer limit) {
-        String dimension = (dim == null || dim.isBlank()) ? "week" : dim.trim().toLowerCase();
+        String dimension = Texts.trimmed(dim).map(String::toLowerCase).orElse("week");
         if (!ALLOWED_DIMS.contains(dimension)) {
             throw new IllegalArgumentException(
                     "Invalid dim: " + dim + ". Allowed: week, month, quarter");
@@ -170,7 +189,7 @@ public class InspectStatsService {
                 break;
         }
 
-        String scope = (productType == null || productType.isBlank()) ? null : productType.trim();
+        String scope = Texts.trimmedOrNull(productType);
         List<Map<String, Object>> rows = itemMapper.topSubmitters(
                 start.atStartOfDay().format(TS_FMT),
                 today.plusDays(1).atStartOfDay().format(TS_FMT),
@@ -185,15 +204,16 @@ public class InspectStatsService {
         for (Map<String, Object> row : rows) {
             long count = mapLong(row, "cnt");
             all.add(TopSubmittersResponse.Submitter.builder()
-                    .empNo(mapStr(row, "emp_no"))
-                    .empName(mapStr(row, "emp_name"))
-                    .deptName(mapStr(row, "dept_name"))
+                    .empNo(optStr(row, "emp_no").orElse(null))
+                    .empName(optStr(row, "emp_name").orElse(null))
+                    .deptName(optStr(row, "dept_name").orElse(null))
                     .count(count)
                     .share(totalCount > 0 ? round1(count * 100.0 / totalCount) : 0.0)
                     .build());
         }
 
-        int max = (limit == null || limit <= 0) ? DEFAULT_SUBMITTER_LIMIT : limit;
+        // 缺省与非法值（0 / 负数）都退回默认条数
+        int max = Optional.ofNullable(limit).filter(value -> value > 0).orElse(DEFAULT_SUBMITTER_LIMIT);
         List<TopSubmittersResponse.Submitter> top = all.size() <= max
                 ? all
                 : new ArrayList<>(all.subList(0, max));
@@ -253,10 +273,8 @@ public class InspectStatsService {
     private Map<String, Long> toDateCountMap(List<Map<String, Object>> rows) {
         Map<String, Long> map = new HashMap<>();
         for (Map<String, Object> row : rows) {
-            String d = mapStr(row, "d");
-            if (d != null) {
-                map.merge(d, mapLong(row, "cnt"), Long::sum);
-            }
+            // 日期为空的聚合行直接跳过（理论上不会出现，两库都按日期分组）
+            optStr(row, "d").ifPresent(date -> map.merge(date, mapLong(row, "cnt"), Long::sum));
         }
         return map;
     }
@@ -277,16 +295,16 @@ public class InspectStatsService {
 
         Map<String, long[]> folded = new LinkedHashMap<>();
         for (Map<String, Object> row : rows) {
-            String ym = mapStr(row, "ym");
-            if (ym == null || ym.length() < 7) {
-                continue;
-            }
-            int year = Integer.parseInt(ym.substring(0, 4));
-            int month = Integer.parseInt(ym.substring(5, 7));
-            String key = year + "Q" + ((month + 2) / 3);
-            long[] agg = folded.computeIfAbsent(key, k -> new long[2]);
-            agg[0] += mapLong(row, "added");
-            agg[1] += mapLong(row, "active_cnt");
+            optStr(row, "ym")
+                    .filter(ym -> ym.length() >= 7)
+                    .ifPresent(ym -> {
+                        int year = Integer.parseInt(ym.substring(0, 4));
+                        int month = Integer.parseInt(ym.substring(5, 7));
+                        String key = year + "Q" + ((month + 2) / 3);
+                        long[] agg = folded.computeIfAbsent(key, k -> new long[2]);
+                        agg[0] += mapLong(row, "added");
+                        agg[1] += mapLong(row, "active_cnt");
+                    });
         }
 
         List<InspectStatsOverviewResponse.QuarterPoint> quarters = new ArrayList<>(folded.size());
@@ -303,30 +321,37 @@ public class InspectStatsService {
     /**
      * 组装一项期间对比指标。
      *
-     * <p><b>NULL 会一路传下去，不会被折算成 0</b>：{@code op_report} 里那几个从提交记录
+     * <p><b>「未知」与「真的是 0」必须分开表达</b>：{@code op_report} 里那几个从提交记录
      * 推不出来的指标（目标人数、覆盖率）库里就是 NULL —— 0 表示「确实是 0」，
-     * null 表示「未知」，两者不能混为一谈。因此任一期为 null 时，变化量与环比也一并置 null。</p>
+     * null 表示「未知」，两者不能混为一谈。因此这里全程用 {@link Optional} 传递：
+     * 任一期缺失，则变化量、环比、涨跌方向一并缺失，不会被折算成 0。</p>
+     *
+     * @param key  指标键（与 {@code op_report} 列名一致）
+     * @param name 指标显示名
+     * @param cur  本期行（调用方已保证存在）
+     * @param prev 上期行；只有一期数据时为 {@link Optional#empty()}
+     * @param unit 单位
+     * @param note 口径说明
      */
     private OpsComparisonResponse.Metric metric(String key, String name,
-                                                Map<String, Object> cur, Map<String, Object> prev,
+                                                Map<String, Object> cur, Optional<Map<String, Object>> prev,
                                                 String unit, String note) {
-        Double current = mapNullableDouble(cur, key);
-        Double previous = mapNullableDouble(prev, key);
+        Optional<Double> current = optDouble(cur, key);
+        Optional<Double> previous = prev.flatMap(row -> optDouble(row, key));
 
-        Double change = (current != null && previous != null) ? round1(current - previous) : null;
-        Double changePct = (change != null && previous != 0.0)
-                ? round1(change / previous * 100.0)
-                : null;
-        Boolean isUp = change == null ? null : change >= 0;
+        Optional<Double> change = current.flatMap(c -> previous.map(p -> round1(c - p)));
+        Optional<Double> changePct =
+                change.flatMap(ch -> previous.filter(p -> p != 0.0).map(p -> round1(ch / p * 100.0)));
+        Optional<Boolean> isUp = change.map(ch -> ch >= 0);
 
         return OpsComparisonResponse.Metric.builder()
                 .key(key)
                 .name(name)
-                .current(current == null ? null : round1(current))
-                .previous(previous == null ? null : round1(previous))
-                .change(change)
-                .changePct(changePct)
-                .isUp(isUp)
+                .current(current.map(InspectStatsService::round1).orElse(null))
+                .previous(previous.map(InspectStatsService::round1).orElse(null))
+                .change(change.orElse(null))
+                .changePct(changePct.orElse(null))
+                .isUp(isUp.orElse(null))
                 .unit(unit)
                 .note(note)
                 .build();
@@ -336,7 +361,7 @@ public class InspectStatsService {
         List<InspectStatsOverviewResponse.NameValue> list = new ArrayList<>(rows.size());
         for (Map<String, Object> row : rows) {
             list.add(InspectStatsOverviewResponse.NameValue.builder()
-                    .name(mapStr(row, "name"))
+                    .name(optStr(row, "name").orElse(null))
                     .value(mapLong(row, "cnt"))
                     .build());
         }
@@ -348,41 +373,50 @@ public class InspectStatsService {
     }
 
     // ---- 跨库取值辅助（PG 的 COUNT 返回 BigInteger，SQLite 返回 Integer） ----
+    //
+    // 两种取法对应两种语义，别混用：
+    //   mapLong              —— 聚合计数：缺了就按 0 算（COUNT 永远不会是 NULL）
+    //   optDouble / optStr   —— 普通列：缺失就是「未知」，必须能区分于 0 / 空串
 
-    static long mapLong(Map<String, Object> row, String key) {
-        if (row == null) {
-            return 0L;
-        }
-        Object v = row.get(key);
-        return v instanceof Number number ? number.longValue() : 0L;
-    }
-
-    static double mapDouble(Map<String, Object> row, String key) {
-        if (row == null) {
-            return 0.0;
-        }
-        Object v = row.get(key);
-        return v instanceof Number number ? number.doubleValue() : 0.0;
+    /**
+     * 取一行里的某一列，行或列缺失都折叠成 {@link Optional#empty()}。
+     *
+     * <p>行本身也可能为空：MyBatis 的 selectOne 在没有匹配行时返回 null，
+     * 聚合查询虽然总有一行，这里仍按「可能没有」统一处理。</p>
+     */
+    private static Optional<Object> optValue(Map<String, Object> row, String key) {
+        return Optional.ofNullable(row).map(r -> r.get(key)).filter(Objects::nonNull);
     }
 
     /**
-     * 与 {@link #mapDouble} 的区别：列值为 NULL 时返回 null 而不是 0，
-     * 用于「未知」与「真的是 0」需要区分的场景（见 {@code opsComparison}）。
+     * 取数值列；缺失或非数值返回 {@link Optional#empty()}（不折算成 0）。
+     *
+     * <p><b>同时适配两种数据库</b>：PostgreSQL 的 {@code COUNT} 返回 BigInteger，
+     * SQLite 返回 Integer，因此统一按 {@link Number} 取值。</p>
      */
-    static Double mapNullableDouble(Map<String, Object> row, String key) {
-        if (row == null) {
-            return null;
-        }
-        Object v = row.get(key);
-        return v instanceof Number number ? number.doubleValue() : null;
+    static Optional<Double> optDouble(Map<String, Object> row, String key) {
+        return optValue(row, key)
+                .filter(Number.class::isInstance)
+                .map(Number.class::cast)
+                .map(Number::doubleValue);
     }
 
-    static String mapStr(Map<String, Object> row, String key) {
-        if (row == null) {
-            return null;
-        }
-        Object v = row.get(key);
-        return v == null ? null : v.toString();
+    /**
+     * 取整数聚合列；缺失或非数值返回 0。
+     */
+    static long mapLong(Map<String, Object> row, String key) {
+        return optValue(row, key)
+                .filter(Number.class::isInstance)
+                .map(Number.class::cast)
+                .map(Number::longValue)
+                .orElse(0L);
+    }
+
+    /**
+     * 取文本列；缺失返回 {@link Optional#empty()}。
+     */
+    static Optional<String> optStr(Map<String, Object> row, String key) {
+        return optValue(row, key).map(Object::toString);
     }
 
     private static double round1(double value) {

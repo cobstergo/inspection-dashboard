@@ -1,6 +1,7 @@
 package com.inspectstats.controller;
 
 import com.inspectstats.common.ApiResponse;
+import com.inspectstats.common.Texts;
 import com.inspectstats.dto.BatchReportRequest;
 import com.inspectstats.dto.ReportRequest;
 import com.inspectstats.service.InspectIngestService;
@@ -13,7 +14,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * 巡检结果上报入库接口。
@@ -56,21 +59,17 @@ public class InspectIngestController {
             @Valid @RequestBody ReportRequest request,
             HttpServletRequest httpRequest) {
 
-        String requestId = httpRequest.getHeader("X-Request-ID");
-        if (requestId == null || requestId.isBlank()) {
+        Optional<String> requestId = requestIdOf(httpRequest);
+        if (requestId.isEmpty()) {
             return ApiResponse.fail(1001, "Missing required header: X-Request-ID");
         }
-
-        String clientId = httpRequest.getHeader("X-Client-ID");
-        if (clientId == null || clientId.isBlank()) {
-            clientId = httpRequest.getRemoteAddr();
-        }
+        String clientId = clientIdOf(httpRequest);
 
         log.info("Report received: client={}, requestId={}, userId={}, itemId={}, type={}",
-                clientId, requestId, request.getReporter().getUserId(),
+                clientId, requestId.get(), request.getReporter().getUserId(),
                 request.getInspectItem().getInspectId(), request.getInspectItem().getType());
 
-        InspectIngestService.IngestResult result = ingestService.ingest(clientId, requestId, request);
+        InspectIngestService.IngestResult result = ingestService.ingest(clientId, requestId.get(), request);
 
         return ApiResponse.ok(Map.of(
                 "track_id", result.trackId(),
@@ -93,19 +92,15 @@ public class InspectIngestController {
             @Valid @RequestBody BatchReportRequest batchRequest,
             HttpServletRequest httpRequest) {
 
-        String requestId = httpRequest.getHeader("X-Request-ID");
-        if (requestId == null || requestId.isBlank()) {
+        Optional<String> requestId = requestIdOf(httpRequest);
+        if (requestId.isEmpty()) {
             return ApiResponse.fail(1001, "Missing required header: X-Request-ID");
         }
+        String clientId = clientIdOf(httpRequest);
 
-        String clientId = httpRequest.getHeader("X-Client-ID");
-        if (clientId == null || clientId.isBlank()) {
-            clientId = httpRequest.getRemoteAddr();
-        }
+        log.info("Batch report received: client={}, count={}", clientId, reportsOf(batchRequest).size());
 
-        log.info("Batch report received: client={}, count={}", clientId, batchRequest.getReports().size());
-
-        InspectIngestService.BatchResult result = ingestService.ingestBatch(clientId, requestId, batchRequest);
+        InspectIngestService.BatchResult result = ingestService.ingestBatch(clientId, requestId.get(), batchRequest);
 
         return ApiResponse.ok(Map.of(
                 "total", result.total(),
@@ -113,5 +108,36 @@ public class InspectIngestController {
                 "failed", result.failed(),
                 "failures", result.failures()
         ));
+    }
+
+    /**
+     * 读取 {@code X-Request-ID}：缺失与全空白都视为「没有」，由调用方决定如何拒绝。
+     *
+     * @param httpRequest 当前请求
+     * @return 归一化后的请求 ID
+     */
+    private Optional<String> requestIdOf(HttpServletRequest httpRequest) {
+        return Texts.trimmed(httpRequest.getHeader("X-Request-ID"));
+    }
+
+    /**
+     * 读取 {@code X-Client-ID}；没带就退化为调用方 IP，保证日志里总有可辨识的来源。
+     *
+     * @param httpRequest 当前请求
+     * @return 客户端标识
+     */
+    private String clientIdOf(HttpServletRequest httpRequest) {
+        return Texts.trimmed(httpRequest.getHeader("X-Client-ID"))
+                .orElseGet(httpRequest::getRemoteAddr);
+    }
+
+    /**
+     * 批量报文的条目列表；{@code reports} 缺失时按空批次处理，避免在 size() 上抛 NPE。
+     *
+     * @param batchRequest 批量报文
+     * @return 条目列表，永不为 null
+     */
+    private List<ReportRequest> reportsOf(BatchReportRequest batchRequest) {
+        return Optional.ofNullable(batchRequest.getReports()).orElseGet(List::of);
     }
 }

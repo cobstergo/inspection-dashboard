@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.util.Optional;
+
 /**
  * Global exception handler.
  * <p>Catches all exceptions and returns standard  {@link ApiResponse} format.</p>
@@ -74,14 +76,17 @@ public class GlobalExceptionHandler {
 
     /**
      * Database unique constraint violation (idempotency fallback).
+     *
+     * @param e duplicate key exception; the cause message may be null on some drivers
+     * @return 1004 when a known unique key was hit, 5000 otherwise
      */
     @ExceptionHandler(DuplicateKeyException.class)
     public ApiResponse<Void> handleDuplicateKey(DuplicateKeyException e) {
-        String msg = e.getMostSpecificCause().getMessage();
-        if (msg != null && msg.contains("uk_request_id")) {
+        Optional<String> cause = Optional.ofNullable(e.getMostSpecificCause().getMessage());
+        if (cause.filter(msg -> msg.contains("uk_request_id")).isPresent()) {
             return ApiResponse.fail(1004, "Duplicate request (idempotent)");
         }
-        if (msg != null && msg.contains("uk_track_id")) {
+        if (cause.filter(msg -> msg.contains("uk_track_id")).isPresent()) {
             return ApiResponse.fail(1004, "Duplicate track ID");
         }
         log.error("Data integrity error", e);

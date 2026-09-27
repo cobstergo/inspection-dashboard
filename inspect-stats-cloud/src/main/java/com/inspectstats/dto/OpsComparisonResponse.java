@@ -12,6 +12,12 @@ import java.util.List;
  * 页签二「运营对比分析」响应：本期 / 上期 / 变化 / 环比 / 说明。
  *
  * <p>数据源为 {@code op_report} 表，取最近两个统计期间。</p>
+ *
+ * <p><b>DTO 是 JSON 的出口，因此字段一律用可空类型，而不是 {@code Optional}</b>：
+ * Jackson 会把 {@code Optional} 序列化成 {@code {"present":false}} 这样的对象，
+ * 破坏前端契约。服务层全程用 {@code Optional} 推导，只在这里用
+ * {@code orElse(null)} 落地成 {@code null} —— 由前端渲染成 {@code -}。
+ * 空值约定详见 {@code com.inspectstats.common.Texts} 的类注释。</p>
  */
 @Data
 @Builder

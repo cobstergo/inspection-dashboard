@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -16,6 +17,9 @@ import java.util.regex.Pattern;
  * serves both databases.</p>
  *
  * <p>Ranges are right-open: {@code [start, end)}.</p>
+ *
+ * <p>所有入参日期都可能缺省，因此一律用 {@link Optional} 表达「没传」：
+ * 缺省就走默认区间，而不是在方法里散写 {@code == null || isBlank()} 判断。</p>
  */
 public final class DateRanges {
 
@@ -28,39 +32,48 @@ public final class DateRanges {
     /**
      * Validates a {@code yyyy-MM-dd} date string.
      *
-     * @param dateStr date string, may be null
-     * @throws IllegalArgumentException when non-null and malformed
+     * @param dateStr date string, may be null/blank (meaning "not supplied")
+     * @throws IllegalArgumentException when supplied and malformed
      */
     public static void validate(String dateStr) {
-        if (dateStr != null && !dateStr.isBlank() && !DATE_PATTERN.matcher(dateStr).matches()) {
-            throw new IllegalArgumentException("Invalid date format: '" + dateStr + "'. Expected yyyy-MM-dd");
-        }
+        Texts.trimmed(dateStr)
+                .filter(text -> !DATE_PATTERN.matcher(text).matches())
+                .ifPresent(DateRanges::rejectFormat);
+    }
+
+    /**
+     * 拒绝非法日期格式。
+     *
+     * @param value 非法取值
+     */
+    private static void rejectFormat(String value) {
+        throw new IllegalArgumentException("Invalid date format: '" + value + "'. Expected yyyy-MM-dd");
     }
 
     /**
      * Inclusive lower bound as a timestamp string.
      *
-     * @param dateStr         user supplied date, may be null/blank
+     * @param dateStr         user supplied date (yyyy-MM-dd), may be null/blank
      * @param defaultDaysBack days to look back when {@code dateStr} is absent
      * @return timestamp string
      */
     public static String startBound(String dateStr, int defaultDaysBack) {
-        LocalDateTime from = (dateStr == null || dateStr.isBlank())
-                ? LocalDate.now().minusDays(defaultDaysBack).atStartOfDay()
-                : LocalDate.parse(dateStr, DateTimeFormatter.ISO_LOCAL_DATE).atStartOfDay();
-        return from.format(TS_FMT);
+        LocalDate from = Texts.trimmed(dateStr)
+                .map(LocalDate::parse)
+                .orElseGet(() -> LocalDate.now().minusDays(defaultDaysBack));
+        return from.atStartOfDay().format(TS_FMT);
     }
 
     /**
      * Exclusive upper bound as a timestamp string (user date + 1 day).
      *
-     * @param dateStr user supplied date, may be null/blank (defaults to tomorrow)
+     * @param dateStr user supplied date (yyyy-MM-dd), may be null/blank (defaults to tomorrow)
      * @return timestamp string
      */
     public static String endBound(String dateStr) {
-        LocalDate to = (dateStr == null || dateStr.isBlank())
-                ? LocalDate.now().plusDays(1)
-                : LocalDate.parse(dateStr, DateTimeFormatter.ISO_LOCAL_DATE).plusDays(1);
+        LocalDate to = Texts.trimmed(dateStr)
+                .map(text -> LocalDate.parse(text).plusDays(1))
+                .orElseGet(() -> LocalDate.now().plusDays(1));
         return to.atStartOfDay().format(TS_FMT);
     }
 
@@ -138,22 +151,43 @@ public final class DateRanges {
      * <p>依次尝试「带时区偏移」与「本地日期时间」两种形式（端上两种都可能上报），
      * 都解析失败或入参为空时退化为当前时间 —— 调用方据此可以无条件拿到一个可用值。</p>
      *
-     * @param isoStr ISO-8601 时间字符串，可为 null
+     * @param isoStr ISO-8601 时间字符串，可为 null / 空白
      * @return 解析结果；无法解析时为当前时间
      */
     public static LocalDateTime parseIso8601(String isoStr) {
-        if (isoStr == null || isoStr.isBlank()) {
-            return LocalDateTime.now();
-        }
+        Optional<String> text = Texts.trimmed(isoStr);
+        return text.flatMap(DateRanges::parseOffsetDateTime)
+                // 没有偏移量时，按本地时间再试一次
+                .or(() -> text.flatMap(DateRanges::parseLocalDateTime))
+                .orElseGet(LocalDateTime::now);
+    }
+
+    /**
+     * 按「带时区偏移」解析，失败就是没有值。
+     *
+     * @param value 非空时间字符串
+     * @return 解析结果；格式不匹配时返回 {@link Optional#empty()}
+     */
+    private static Optional<LocalDateTime> parseOffsetDateTime(String value) {
         try {
-            return OffsetDateTime.parse(isoStr, DateTimeFormatter.ISO_OFFSET_DATE_TIME).toLocalDateTime();
+            return Optional.of(OffsetDateTime.parse(value, DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+                    .toLocalDateTime());
         } catch (DateTimeParseException ignored) {
-            // 没有偏移量，按本地时间再试一次
+            return Optional.empty();
         }
+    }
+
+    /**
+     * 按「本地日期时间」解析，失败就是没有值。
+     *
+     * @param value 非空时间字符串
+     * @return 解析结果；格式不匹配时返回 {@link Optional#empty()}
+     */
+    private static Optional<LocalDateTime> parseLocalDateTime(String value) {
         try {
-            return LocalDateTime.parse(isoStr, DateTimeFormatter.ISO_LOCAL_DATE_TIME);
+            return Optional.of(LocalDateTime.parse(value, DateTimeFormatter.ISO_LOCAL_DATE_TIME));
         } catch (DateTimeParseException ignored) {
-            return LocalDateTime.now();
+            return Optional.empty();
         }
     }
 }

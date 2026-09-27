@@ -2,6 +2,7 @@ package com.inspectstats.service;
 
 import com.inspectstats.common.DateRanges;
 import com.inspectstats.common.PageResult;
+import com.inspectstats.common.Texts;
 import com.inspectstats.dto.InspectItemQueryRequest;
 import com.inspectstats.dto.InspectItemResponse;
 import com.inspectstats.mapper.InspectItemMapper;
@@ -14,12 +15,25 @@ import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 
 /**
  * 巡检项明细查询服务，支撑页签三「巡检项基本信息」与页签四「最新更新的巡检项」。
  *
  * <p>两个页签共用同一套查询与映射，区别仅在：页签四按提交时间过滤时间范围、
  * 默认按提交时间倒序。</p>
+ *
+ * <h3>空值约定</h3>
+ * <p>行数据的读取一律走 {@link #optStr} / {@link #optInt} / {@link #optDouble} /
+ * {@link #optTimestamp}，拿不到就是 {@link Optional#empty()}；只有两个地方显式落回
+ * {@code null}：</p>
+ * <ul>
+ *   <li><b>传给 MyBatis 的参数</b> —— {@code <if test="productType != null">} 判断的是
+ *       {@code null}，因此用 {@link Texts#trimmedOrNull} 归一化</li>
+ *   <li><b>DTO 字段</b> —— JSON 契约要求缺失字段输出 {@code null}（前端据此显示 {@code -}），
+ *       所以在这一层写 {@code orElse(null)}，把「故意留空」显式写出来</li>
+ * </ul>
  */
 @Service
 public class InspectItemService {
@@ -81,7 +95,8 @@ public class InspectItemService {
         String orderBy = resolveOrderBy(request.getSortBy(), recentOnly);
         String orderDir = "asc".equalsIgnoreCase(request.getSortDir()) ? "ASC" : "DESC";
 
-        String productType = blankToNull(request.getProductType());
+        // 下面两个值都会作为 MyBatis 参数（<if test="x != null">），因此必须显式落回 null
+        String productType = Texts.trimmedOrNull(request.getProductType());
         String keyword = buildKeyword(request.getKeyword());
 
         String startTime = null;
@@ -115,34 +130,42 @@ public class InspectItemService {
 
     /**
      * 解析排序字段；未指定时，页签三按检查项ID、页签四按提交时间。
+     *
+     * <p>白名单之外的取值直接报错而不是回退默认值 —— 静默回退会让调用方以为排序生效了。</p>
+     *
+     * @param sortBy     请求里的排序字段，可为 null / 空白
+     * @param recentOnly 是否为页签四（决定默认排序字段）
+     * @return 白名单里的 SQL 列表达式
+     * @throws IllegalArgumentException 取值不在白名单内
      */
     private String resolveOrderBy(String sortBy, boolean recentOnly) {
-        if (sortBy != null && !sortBy.isBlank()) {
-            String column = SORT_COLUMNS.get(sortBy.trim());
-            if (column == null) {
-                throw new IllegalArgumentException("Unsupported sort_by: '" + sortBy + "'. Allowed: "
-                        + String.join(", ", SORT_COLUMNS.keySet()));
-            }
-            return column;
+        Optional<String> requested = Texts.trimmed(sortBy);
+        if (requested.isEmpty()) {
+            return recentOnly ? DEFAULT_SORT_RECENT : DEFAULT_SORT_ITEMS;
         }
-        return recentOnly ? DEFAULT_SORT_RECENT : DEFAULT_SORT_ITEMS;
-    }
-
-    private String blankToNull(String value) {
-        return (value == null || value.isBlank()) ? null : value.trim();
+        return Optional.ofNullable(SORT_COLUMNS.get(requested.get()))
+                .orElseThrow(() -> new IllegalArgumentException("Unsupported sort_by: '"
+                        + requested.get() + "'. Allowed: " + String.join(", ", SORT_COLUMNS.keySet())));
     }
 
     /**
      * 关键字统一转小写并包 %，SQL 侧用 LOWER(...) LIKE 匹配（两库通用）。
+     *
+     * @param keyword 原始关键字，可为 null / 空白
+     * @return 通配串；没有关键字时返回 null（MyBatis 据此跳过该条件）
      */
     private String buildKeyword(String keyword) {
-        String trimmed = blankToNull(keyword);
-        return trimmed == null ? null : "%" + trimmed.toLowerCase() + "%";
+        return Texts.trimmed(keyword)
+                .map(trimmed -> "%" + trimmed.toLowerCase() + "%")
+                .orElse(null);
     }
 
     /**
      * 读取部门表并在 Java 侧重建一至六层路径，避免使用递归 CTE
      * （设计文档 4.8 的递归写法依赖 PostgreSQL 专有语法）。
+     *
+     * <p>只有「有编码且有名称」的部门才进入路径计算：缺名称的节点会让路径断在这里，
+     * 而不是拼出一个带 {@code null} 的层级串。</p>
      *
      * @return dept_id -> 「一层 > 二层 > ...」路径
      */
@@ -151,22 +174,28 @@ public class InspectItemService {
         Map<String, String> parentOf = new HashMap<>();
         Map<String, String> nameOf = new HashMap<>();
         for (Map<String, Object> dept : depts) {
-            String id = InspectStatsService.mapStr(dept, "dept_id");
-            if (id == null) {
+            Optional<String> id = optStr(dept, "dept_id");
+            Optional<String> name = optStr(dept, "dept_name");
+            if (id.isEmpty() || name.isEmpty()) {
                 continue;
             }
-            parentOf.put(id, InspectStatsService.mapStr(dept, "parent_id"));
-            nameOf.put(id, InspectStatsService.mapStr(dept, "dept_name"));
+            // 根节点没有上级，这里不写进 parentOf —— 取不到就是 Optional.empty()，路径自然到头
+            optStr(dept, "parent_id").ifPresent(parentId -> parentOf.put(id.get(), parentId));
+            nameOf.put(id.get(), name.get());
         }
 
         Map<String, String> paths = new HashMap<>(nameOf.size());
         for (String id : nameOf.keySet()) {
             LinkedList<String> segments = new LinkedList<>();
-            String cursor = id;
+            Optional<String> cursor = Optional.of(id);
             int guard = 0;
-            while (cursor != null && nameOf.containsKey(cursor) && guard++ < MAX_DEPT_DEPTH) {
-                segments.addFirst(nameOf.get(cursor));
-                cursor = parentOf.get(cursor);
+            while (cursor.isPresent() && guard++ < MAX_DEPT_DEPTH) {
+                Optional<String> name = cursor.map(nameOf::get);
+                if (name.isEmpty()) {
+                    break;
+                }
+                segments.addFirst(name.get());
+                cursor = cursor.map(parentOf::get);
             }
             paths.put(id, String.join(" > ", segments));
         }
@@ -176,68 +205,88 @@ public class InspectItemService {
     /**
      * 行列 -> DTO。注意 PostgreSQL 返回 {@link Timestamp}，SQLite 返回 TEXT，
      * 此处统一格式化为 yyyy-MM-dd HH:mm:ss。
+     *
+     * <p>DTO 字段保持可空：前端需要靠 {@code null} 区分「没有这个值」，
+     * 因此每个字段都在这里显式 {@code orElse(null)}。</p>
      */
     private InspectItemResponse toItem(Map<String, Object> row, Map<String, String> deptPaths) {
-        String deptId = InspectStatsService.mapStr(row, "dept_id");
-        String deptPathFull = deptId == null ? null : deptPaths.get(deptId);
+        Optional<String> deptPathFull = optStr(row, "dept_id")
+                .map(deptPaths::get)
+                .filter(path -> Texts.trimmed(path).isPresent());
 
         return InspectItemResponse.builder()
-                .itemId(InspectStatsService.mapStr(row, "item_id"))
-                .moduleCode(InspectStatsService.mapStr(row, "module_code"))
-                .moduleName(InspectStatsService.mapStr(row, "module_name"))
-                .itemNameCn(InspectStatsService.mapStr(row, "item_name_cn"))
-                .itemNameEn(InspectStatsService.mapStr(row, "item_name_en"))
-                .checkCategory(InspectStatsService.mapStr(row, "check_category"))
-                .itemCategory(InspectStatsService.mapStr(row, "item_category"))
-                .versionRange(InspectStatsService.mapStr(row, "version_range"))
-                .productModel(InspectStatsService.mapStr(row, "product_model"))
-                .productType(InspectStatsService.mapStr(row, "product_type"))
-                .omrpLink(InspectStatsService.mapStr(row, "omrp_link"))
-                .isPush(mapInt(row, "is_push"))
-                .onnetCostSeconds(mapDouble(row, "onnet_cost_seconds"))
-                .codeLines(mapInt(row, "code_lines"))
-                .isActive(mapInt(row, "is_active"))
-                .empNo(InspectStatsService.mapStr(row, "emp_no"))
-                .empName(InspectStatsService.mapStr(row, "emp_name"))
-                .deptName(InspectStatsService.mapStr(row, "dept_name"))
-                .deptPath(shortenPath(deptPathFull))
-                .deptPathFull(deptPathFull)
-                .submitTime(mapTimestamp(row, "submit_time"))
+                .itemId(optStr(row, "item_id").orElse(null))
+                .moduleCode(optStr(row, "module_code").orElse(null))
+                .moduleName(optStr(row, "module_name").orElse(null))
+                .itemNameCn(optStr(row, "item_name_cn").orElse(null))
+                .itemNameEn(optStr(row, "item_name_en").orElse(null))
+                .checkCategory(optStr(row, "check_category").orElse(null))
+                .itemCategory(optStr(row, "item_category").orElse(null))
+                .versionRange(optStr(row, "version_range").orElse(null))
+                .productModel(optStr(row, "product_model").orElse(null))
+                .productType(optStr(row, "product_type").orElse(null))
+                .omrpLink(optStr(row, "omrp_link").orElse(null))
+                .isPush(optInt(row, "is_push").orElse(null))
+                .onnetCostSeconds(optDouble(row, "onnet_cost_seconds").orElse(null))
+                .codeLines(optInt(row, "code_lines").orElse(null))
+                .isActive(optInt(row, "is_active").orElse(null))
+                .empNo(optStr(row, "emp_no").orElse(null))
+                .empName(optStr(row, "emp_name").orElse(null))
+                .deptName(optStr(row, "dept_name").orElse(null))
+                .deptPath(shortenPath(deptPathFull).orElse(null))
+                .deptPathFull(deptPathFull.orElse(null))
+                .submitTime(optTimestamp(row, "submit_time").orElse(null))
                 .build();
     }
 
     /** 截取部门路径的前三层，与设计文档 6.2「提交人部门：一至三层路径」一致。 */
-    private String shortenPath(String fullPath) {
-        if (fullPath == null || fullPath.isBlank()) {
-            return null;
-        }
-        String[] segments = fullPath.split(" > ");
-        if (segments.length <= DEPT_PATH_SEGMENTS) {
-            return fullPath;
-        }
-        return String.join(" > ", List.of(segments).subList(0, DEPT_PATH_SEGMENTS));
+    private Optional<String> shortenPath(Optional<String> fullPath) {
+        return fullPath.map(path -> {
+            String[] segments = path.split(" > ");
+            return segments.length <= DEPT_PATH_SEGMENTS
+                    ? path
+                    : String.join(" > ", List.of(segments).subList(0, DEPT_PATH_SEGMENTS));
+        });
     }
 
-    private Integer mapInt(Map<String, Object> row, String key) {
-        Object v = row.get(key);
-        return v instanceof Number number ? number.intValue() : null;
+    // ---- 行列取值：行与列都可能缺失，统一折叠成 Optional ----
+
+    private Optional<Object> optValue(Map<String, Object> row, String key) {
+        return Optional.ofNullable(row).map(r -> r.get(key)).filter(Objects::nonNull);
     }
 
-    private Double mapDouble(Map<String, Object> row, String key) {
-        Object v = row.get(key);
-        return v instanceof Number number ? number.doubleValue() : null;
+    private Optional<String> optStr(Map<String, Object> row, String key) {
+        return optValue(row, key).map(Object::toString);
     }
 
-    private String mapTimestamp(Map<String, Object> row, String key) {
-        Object v = row.get(key);
-        if (v == null) {
-            return null;
-        }
-        if (v instanceof Timestamp ts) {
-            return ts.toLocalDateTime().format(TS_FMT);
-        }
-        String text = v.toString();
-        int dot = text.indexOf('.');
-        return dot > 0 ? text.substring(0, dot) : text;
+    private Optional<Integer> optInt(Map<String, Object> row, String key) {
+        return optValue(row, key)
+                .filter(Number.class::isInstance)
+                .map(Number.class::cast)
+                .map(Number::intValue);
+    }
+
+    private Optional<Double> optDouble(Map<String, Object> row, String key) {
+        return optValue(row, key)
+                .filter(Number.class::isInstance)
+                .map(Number.class::cast)
+                .map(Number::doubleValue);
+    }
+
+    /**
+     * 取时间列并统一格式化。
+     *
+     * <p>PostgreSQL 返回 {@link Timestamp}，SQLite 返回 TEXT（可能带小数秒），
+     * 两者都归一到 {@code yyyy-MM-dd HH:mm:ss}。</p>
+     */
+    private Optional<String> optTimestamp(Map<String, Object> row, String key) {
+        return optValue(row, key).map(value -> {
+            if (value instanceof Timestamp ts) {
+                return ts.toLocalDateTime().format(TS_FMT);
+            }
+            String text = value.toString();
+            int dot = text.indexOf('.');
+            return dot > 0 ? text.substring(0, dot) : text;
+        });
     }
 }

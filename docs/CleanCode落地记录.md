@@ -175,20 +175,28 @@ DEBUG c.i.m.I.insertSubmitRecord - ==> Parameters: INS-WL-0012(String), A10256(S
 **默认关闭** —— 删数据不可逆，是否保留取决于现场审计要求；
 保留天数小于 1 时抛错而不是静默清空整表。
 
-### 2.6 结构化日志
+### 2.6 结构化日志：实现了，评估后又撤掉
 
-- **默认**：文本格式，每行带 MDC 的 `requestId` / `clientId`（见 2.4）。
-- **可选**：`JsonLogLayout` + `logback-spring.xml`，激活 `json-logs` profile 后
-  一行一条 JSON（`time`/`level`/`logger`/`thread`/`requestId`/`clientId`/`message`/
-  `exception`/`stack_trace`），便于日志平台按字段检索。
-  刻意**不引入 logstash-logback-encoder**：本服务的技术栈约定是不加多余依赖，
-  需要的字段就这几个，自己实现约 150 行。
-- 落地过程中被闸门抓到两个真问题，都不是「格式不好看」而是会坏事的：
-  1. **XML 注释里不能出现 `--`**：我在注释里写了 `--spring.profiles.active=...`，
-     导致 `logback-spring.xml` 解析失败、**应用起不来**（上下文加载测试当场红灯）；
-  2. **日志格式器不能假设 MDC 一定取得到**：事件未挂到带 MDC 适配器的 LoggerContext 上时
-     `getMDCPropertyMap()` 直接抛 NPE —— 格式化器抛异常会**丢掉整条日志**，
-     比格式不对严重，已改为容错处理。
+按清单做了 `JsonLogLayout`（一行一条 JSON，零依赖）+ `logback-spring.xml`，
+构建与测试都过了。但复查时判断**不该留**，已整体删除（见本节末尾的提交）：
+
+| 维度 | 结论 |
+| --- | --- |
+| 有没有人在用 | 默认关闭，要手动加 profile 才生效 —— 属于「写了但没人开」的功能 |
+| 有没有真实需求 | 仓库里没有任何日志采集平台的部署配置；「现场往往收进 ELK/Loki」是推测，不是需求 |
+| 有没有替代 | MDC 已把 `requestId` / `clientId` 打在每行文本日志上，配上 `key=value` 正文已可检索 |
+| **引入的代价** | **只要 `logback-spring.xml` 存在，Spring Boot 就不再套用自己的默认日志配置**，改为依赖该文件正确 include `defaults.xml` / `console-appender.xml` |
+
+最后一条是关键：为一个没人启用的可选功能，把「应用能否启动」押在一个新配置文件上，不划算 ——
+**这个失效面已经真实发生过一次**：注释里出现 `--` 导致 XML 解析失败、应用起不来
+（由上下文加载测试当场拦住）。
+
+留下的部分：MDC 关联（`WebConfig` + `logging.pattern.console`）与脱敏。
+将来真要接日志平台，两条更省事的路是引入 `logstash-logback-encoder`，
+或把 Spring Boot 升到 ≥3.4（内置结构化日志）。
+
+> 这一节保留「做了又删」的记录，而不是直接抹掉：**判断「不需要」的过程本身，
+> 比一个静默消失的文件更有参考价值。**
 
 ---
 
@@ -210,7 +218,7 @@ DEBUG c.i.m.I.insertSubmitRecord - ==> Parameters: INS-WL-0012(String), A10256(S
 | --- | --- |
 | 前端单元测试 | 需要引入测试框架与组件测试基础设施，属于独立工程；目前以 `tsc` + ESLint + 构建为门槛，改数据映射时人工核对接口返回值 |
 | 前后端共享类型定义 | 目前靠 DTO 的 `@JsonProperty` 与前端手写接口类型对齐；引入 OpenAPI 代码生成是更大的改造 |
-| 日志平台对接（JSON 之外的字段） | `JsonLogLayout` 只实现日志平台真正用到的能力：没有 MDC 全量透传、没有堆栈结构化。需要时换成 logstash-logback-encoder |
+| 结构化 JSON 日志 | 做过又撤掉，理由见 2.6 节 —— 没有采集平台需求，却要让 `logback-spring.xml` 接管 Boot 的默认日志配置 |
 | 集中式限流（Redis 等） | 服务当前是单体、无中间件依赖（技术栈约定）。`RateLimiter` 的类注释里写明了多实例部署时该换什么 |
 | 分布式追踪（OpenTelemetry） | 同上；MDC 的 requestId 已能串起单次上报的全过程 |
 | `components/ui.tsx`（335 行 / 6 个组件）拆分 | 它是内聚的设计系统原语集合，ESLint 无告警；拆成 6 个文件收益不抵改动面 |
@@ -227,6 +235,8 @@ DEBUG c.i.m.I.insertSubmitRecord - ==> Parameters: INS-WL-0012(String), A10256(S
 | `699fd86` | 阶段 1b：前端拆分、指标数据化、重写 `CLAUDE.md` |
 | `78e1dac` | 阶段 2a：UTC 时间契约、离线队列上限、重试策略、脱敏、入参边界 |
 | `cb81bb2` | 阶段 2b：上报限流、日志关联 ID、数据保留、清理死配置 |
+| `b055dae` | 结构化 JSON 日志（**已在下一提交中撤掉**，理由见 2.6 节） |
+| 见 `git log` | 最终提交：删除 JSON 日志实现与其配置、更新文档 |
 
 新增文件（规范与基础设施）：
 
@@ -243,4 +253,12 @@ inspect-stats-cloud/src/main/java/com/inspectstats/service/DataRetentionService.
 inspect-cli/inspect_cli/codegen.py
 inspect-dashboard/src/components/{theme.ts,toast.ts}  inspect-dashboard/src/utils/datetime.ts
 docs/代码规范.md                    docs/CleanCode落地记录.md
+```
+
+被删除的文件（曾经存在过）：
+
+```
+inspect-stats-cloud/src/main/java/com/inspectstats/common/JsonLogLayout.java
+inspect-stats-cloud/src/test/java/com/inspectstats/common/JsonLogLayoutTest.java
+inspect-stats-cloud/src/main/resources/logback-spring.xml      ← 见 2.6 节
 ```

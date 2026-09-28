@@ -122,15 +122,16 @@ public class InspectIngestService {
             // 名称回退链：可读名称 → 巡检目标 → 巡检项ID（总会有一个可用值）
             String placeholderName = Texts.firstNonBlank(item.getTargetFriendlyName(), item.getTarget())
                     .orElse(itemId);
-            ingestMapper.insertPlaceholderItem(
-                    itemId, placeholderName, versionCode, omrpLink, InspectVocabulary.ITEM_STATUS_UNREGISTERED, now);
+            ingestMapper.insertPlaceholderItem(new InspectIngestMapper.PlaceholderItemParam(
+                    itemId, placeholderName, versionCode, omrpLink, InspectVocabulary.ITEM_STATUS_UNREGISTERED, now));
             log.info(
                     "Inspection item not in catalogue, registered a placeholder: itemId={}, name={}",
                     itemId,
                     placeholderName);
         }
 
-        ingestMapper.insertSubmitRecord(itemId, empNo, omrpLink, versionCode, submitType, submitTime, requestId);
+        ingestMapper.insertSubmitRecord(new InspectIngestMapper.SubmitRecordParam(
+                itemId, empNo, omrpLink, versionCode, submitType, submitTime, requestId));
 
         // 按工号补全员工资料：数据源未接入时是空操作，且任何异常都不应让上报失败
         try {

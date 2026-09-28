@@ -113,8 +113,8 @@ public class InspectItemService {
             endTime = DateRanges.endBound(request.getEndDate());
         }
 
-        List<Map<String, Object>> rows =
-                itemMapper.queryItems(productType, keyword, startTime, endTime, orderBy, orderDir);
+        List<Map<String, Object>> rows = itemMapper.queryItems(
+                new InspectItemMapper.ItemQueryParam(productType, keyword, startTime, endTime, orderBy, orderDir));
 
         Map<String, String> deptPaths = buildDepartmentPaths();
         List<InspectItemResponse> all = new ArrayList<>(rows.size());

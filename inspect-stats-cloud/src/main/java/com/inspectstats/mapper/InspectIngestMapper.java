@@ -75,12 +75,7 @@ public interface InspectIngestMapper {
      * <p>{@code ON CONFLICT DO NOTHING}：目录里已有该巡检项时**绝不覆盖**，
      * 占位只是兜底，永远不会盖掉主数据里维护好的字段。</p>
      *
-     * @param itemId      检查项ID
-     * @param itemNameCn  名称，取报文的 target_friendly_name，缺省回退 target，再回退 itemId
-     * @param versionCode 本次上报的模板版本
-     * @param omrpLink    上报携带的 OMRP 链接
-     * @param status      占位记录的巡检项状态，取值见 {@code InspectVocabulary}
-     * @param now         当前时间（yyyy-MM-dd HH:mm:ss）
+     * @param placeholder 占位记录，字段含义见 {@link PlaceholderItemParam}
      * @return 受影响行数；目录中已有该巡检项时为 0
      */
     @Insert("INSERT INTO insp_item (item_id, module_code, item_name_cn, item_name_en, check_category, "
@@ -90,39 +85,20 @@ public interface InspectIngestMapper {
             + "NULL, NULL, #{versionCode}, NULL, NULL, #{omrpLink}, 0, "
             + "NULL, 0, 1, #{status}, #{now}, #{now}) "
             + "ON CONFLICT (item_id) DO NOTHING")
-    int insertPlaceholderItem(
-            @Param("itemId") String itemId,
-            @Param("itemNameCn") String itemNameCn,
-            @Param("versionCode") String versionCode,
-            @Param("omrpLink") String omrpLink,
-            @Param("status") String status,
-            @Param("now") String now);
+    int insertPlaceholderItem(PlaceholderItemParam placeholder);
 
     /**
      * 追加一条提交记录，是「最新更新的巡检项」「每日更新」「季度统计」的数据来源。
      *
      * <p>主键 {@code submit_id} 由数据库生成，不在此显式写入。</p>
      *
-     * @param itemId      检查项ID
-     * @param empNo       提交人工号
-     * @param omrpLink    上报携带的 OMRP 链接，按原值留痕
-     * @param versionCode 提交时对应的模板版本
-     * @param submitType  提交类型：新增 / 更新
-     * @param submitTime  提交时间（yyyy-MM-dd HH:mm:ss），取报文的 generated_at
-     * @param remark      备注，写入上报的 X-Request-ID 以支撑幂等判重
+     * @param record 提交记录，字段含义见 {@link SubmitRecordParam}
      * @return 受影响行数，成功为 1
      */
     @Insert(
             "INSERT INTO insp_submit_record (item_id, emp_no, omrp_link, version_code, submit_type, submit_time, remark) "
                     + "VALUES (#{itemId}, #{empNo}, #{omrpLink}, #{versionCode}, #{submitType}, #{submitTime}, #{remark})")
-    int insertSubmitRecord(
-            @Param("itemId") String itemId,
-            @Param("empNo") String empNo,
-            @Param("omrpLink") String omrpLink,
-            @Param("versionCode") String versionCode,
-            @Param("submitType") String submitType,
-            @Param("submitTime") String submitTime,
-            @Param("remark") String remark);
+    int insertSubmitRecord(SubmitRecordParam record);
 
     /**
      * 删除早于指定时刻的提交记录（历史数据保留策略）。
@@ -138,4 +114,37 @@ public interface InspectIngestMapper {
      */
     @Delete("DELETE FROM insp_submit_record WHERE submit_time < #{boundary}")
     int deleteSubmitRecordsBefore(@Param("boundary") String boundary);
+
+    /**
+     * {@code insp_item} 占位记录的一次写入。
+     *
+     * @param itemId      检查项ID
+     * @param itemNameCn  名称，取报文的 target_friendly_name，缺省回退 target，再回退 itemId
+     * @param versionCode 本次上报的模板版本
+     * @param omrpLink    上报携带的 OMRP 链接
+     * @param status      占位记录的巡检项状态，取值见 {@code InspectVocabulary}
+     * @param now         当前时间（yyyy-MM-dd HH:mm:ss，UTC）
+     */
+    record PlaceholderItemParam(
+            String itemId, String itemNameCn, String versionCode, String omrpLink, String status, String now) {}
+
+    /**
+     * {@code insp_submit_record} 的一条待写入记录。
+     *
+     * @param itemId      检查项ID
+     * @param empNo       提交人工号
+     * @param omrpLink    上报携带的 OMRP 链接，按原值留痕
+     * @param versionCode 提交时对应的模板版本
+     * @param submitType  提交类型：新增 / 更新
+     * @param submitTime  提交时间（yyyy-MM-dd HH:mm:ss，UTC），取报文的 generated_at
+     * @param remark      备注，写入上报的 X-Request-ID 以支撑幂等判重
+     */
+    record SubmitRecordParam(
+            String itemId,
+            String empNo,
+            String omrpLink,
+            String versionCode,
+            String submitType,
+            String submitTime,
+            String remark) {}
 }

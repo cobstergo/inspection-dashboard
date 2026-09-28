@@ -9,6 +9,8 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import com.inspectstats.common.TimeRange;
+
 /**
  * Operations comparison report Mapper (MyBatis, annotation SQL only).
  *
@@ -37,23 +39,21 @@ public interface OpReportMapper {
     /**
      * 区间内去重后的提交人数 —— 「覆盖人数」与「周活跃」都用它统计。
      *
-     * @param start 区间下界（yyyy-MM-dd HH:mm:ss，闭区间）
-     * @param end   区间上界（yyyy-MM-dd HH:mm:ss，开区间）
+     * @param range 统计区间（右开），见 {@link TimeRange}
      * @return 去重后的 emp_no 数量
      */
     @Select("SELECT COUNT(DISTINCT emp_no) FROM insp_submit_record "
             + "WHERE submit_time >= #{start} AND submit_time < #{end}")
-    int countDistinctUsers(@Param("start") String start, @Param("end") String end);
+    int countDistinctUsers(TimeRange range);
 
     /**
      * 区间内的提交总次数，用于折算「使用频次」。
      *
-     * @param start 区间下界（闭区间）
-     * @param end   区间上界（开区间）
+     * @param range 统计区间（右开），见 {@link TimeRange}
      * @return 提交记录条数
      */
     @Select("SELECT COUNT(*) FROM insp_submit_record " + "WHERE submit_time >= #{start} AND submit_time < #{end}")
-    int countSubmits(@Param("start") String start, @Param("end") String end);
+    int countSubmits(TimeRange range);
 
     /**
      * 提交记录总数，用于判断是否值得生成报告。
@@ -98,12 +98,7 @@ public interface OpReportMapper {
      * <p>{@code coverage_rate} 用 {@code COALESCE(excluded, 原值)}：算得出来就更新，
      * 算不出来（目标人数为空）就保留原值，不会把人工填的覆盖率冲成 NULL。</p>
      *
-     * @param statPeriod       统计期间，形如 2026-Q3
-     * @param coveredUserCount 区间内去重提交人数（NOT NULL 列，必填）
-     * @param weekActiveCount  近 7 天去重活跃人数
-     * @param usageFreq        使用频次（次/人/周），周活跃为 0 时传 null
-     * @param coverageRate     覆盖率（%）= 覆盖人数 / 目标人数；目标为空时传 null
-     * @param createdTime      本次统计时间（yyyy-MM-dd HH:mm:ss）
+     * @param report 本期统计结果，字段含义见 {@link OpsReportParam}
      * @return 受影响行数
      */
     @Insert("INSERT INTO op_report (stat_period, covered_user_count, week_active_count, usage_freq, "
@@ -116,11 +111,23 @@ public interface OpReportMapper {
             + "usage_freq         = excluded.usage_freq, "
             + "coverage_rate      = COALESCE(excluded.coverage_rate, op_report.coverage_rate), "
             + "created_time       = excluded.created_time")
-    int upsertComputed(
-            @Param("statPeriod") String statPeriod,
-            @Param("coveredUserCount") int coveredUserCount,
-            @Param("weekActiveCount") int weekActiveCount,
-            @Param("usageFreq") Double usageFreq,
-            @Param("coverageRate") Double coverageRate,
-            @Param("createdTime") String createdTime);
+    int upsertComputed(OpsReportParam report);
+
+    /**
+     * {@code op_report} 的一次自动统计结果（UPSERT 入参）。
+     *
+     * @param statPeriod       统计期间，形如 2026-Q3
+     * @param coveredUserCount 区间内去重提交人数（NOT NULL 列，必填）
+     * @param weekActiveCount  近 7 天去重活跃人数
+     * @param usageFreq        使用频次（次/人/周）；周活跃为 0 时传 null
+     * @param coverageRate     覆盖率（%）= 覆盖人数 / 目标人数；目标人数为空时传 null
+     * @param createdTime      本次统计时间（yyyy-MM-dd HH:mm:ss，UTC）
+     */
+    record OpsReportParam(
+            String statPeriod,
+            int coveredUserCount,
+            int weekActiveCount,
+            Double usageFreq,
+            Double coverageRate,
+            String createdTime) {}
 }

@@ -4,6 +4,11 @@ spring:
   datasource:
     url: "jdbc:sqlite::memory:"
     driver-class-name: org.sqlite.JDBC
+    hikari:
+      # 内存库随「连接」存在：连接一断，库就没了。因此必须全程复用同一条连接，
+      # 否则 schema.sql 建在 A 连接上、查询走到 B 连接就会报 "no such table"。
+      maximum-pool-size: 1
+      minimum-idle: 1
   sql:
     init:
       mode: always
@@ -11,17 +16,3 @@ spring:
 mybatis:
   configuration:
     map-underscore-to-camel-case: true
-
-cache:
-  rate-limiter:
-    window-seconds: 60
-    max-requests: 5
-    max-clients: 100
-  idempotency:
-    ttl-seconds: 5
-    max-size: 1000
-  type-dict:
-    ttl-seconds: 5
-  stats-query:
-    ttl-seconds: 1
-    max-size: 100

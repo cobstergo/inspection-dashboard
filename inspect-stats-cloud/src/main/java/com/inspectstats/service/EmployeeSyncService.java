@@ -75,8 +75,8 @@ public class EmployeeSyncService {
      * @return 恒为 true，便于在 Optional 链上表达「确实写入了」
      */
     private boolean upsertProfile(EmployeeInfoService.EmployeeInfo info) {
-        employeeMapper.upsertEmployee(
-                info.empNo(), info.empName(), info.deptId(), info.email(), info.status(), DateRanges.nowTimestamp());
+        employeeMapper.upsertEmployee(new EmployeeMapper.EmployeeParam(
+                info.empNo(), info.empName(), info.deptId(), info.email(), info.status(), DateRanges.nowTimestamp()));
         log.info(
                 "Employee profile filled: empNo={}, empName={}, deptId={}",
                 info.empNo(),
@@ -102,7 +102,8 @@ public class EmployeeSyncService {
         }
         int count = 0;
         for (EmployeeInfoService.DepartmentInfo dept : departments) {
-            employeeMapper.upsertDepartment(dept.deptId(), dept.parentId(), dept.deptName(), dept.deptLevel());
+            employeeMapper.upsertDepartment(new EmployeeMapper.DepartmentParam(
+                    dept.deptId(), dept.parentId(), dept.deptName(), dept.deptLevel()));
             count++;
         }
         log.info(

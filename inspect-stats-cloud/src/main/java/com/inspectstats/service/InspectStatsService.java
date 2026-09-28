@@ -223,8 +223,8 @@ public class InspectStatsService {
         }
 
         String scope = Texts.trimmedOrNull(productType);
-        List<Map<String, Object>> rows =
-                itemMapper.topSubmitters(DateRanges.startOfDay(start), DateRanges.endOfDayExclusive(today), scope);
+        List<Map<String, Object>> rows = itemMapper.topSubmitters(new InspectItemMapper.StatsRangeParam(
+                DateRanges.startOfDay(start), DateRanges.endOfDayExclusive(today), scope));
 
         long totalCount = 0L;
         for (Map<String, Object> row : rows) {
@@ -267,10 +267,10 @@ public class InspectStatsService {
         LocalDate curStart = today.minusDays(rangeDays - 1L);
         LocalDate prevStart = curStart.minusDays(rangeDays);
 
-        Map<String, Long> curMap = toDateCountMap(itemMapper.dailyUpdates(
-                DateRanges.startOfDay(curStart), DateRanges.endOfDayExclusive(today), productType));
-        Map<String, Long> prevMap = toDateCountMap(itemMapper.dailyUpdates(
-                DateRanges.startOfDay(prevStart), DateRanges.startOfDay(curStart), productType));
+        Map<String, Long> curMap = toDateCountMap(itemMapper.dailyUpdates(new InspectItemMapper.StatsRangeParam(
+                DateRanges.startOfDay(curStart), DateRanges.endOfDayExclusive(today), productType)));
+        Map<String, Long> prevMap = toDateCountMap(itemMapper.dailyUpdates(new InspectItemMapper.StatsRangeParam(
+                DateRanges.startOfDay(prevStart), DateRanges.startOfDay(curStart), productType)));
 
         List<InspectStatsOverviewResponse.DailyPoint> current = new ArrayList<>(rangeDays);
         List<InspectStatsOverviewResponse.DailyPoint> previous = new ArrayList<>(rangeDays);
@@ -317,10 +317,10 @@ public class InspectStatsService {
      */
     private List<InspectStatsOverviewResponse.QuarterPoint> buildQuarters(long totalItems, String productType) {
         LocalDate today = DateRanges.todayUtc();
-        List<Map<String, Object>> rows = itemMapper.monthlyUpdates(
+        List<Map<String, Object>> rows = itemMapper.monthlyUpdates(new InspectItemMapper.StatsRangeParam(
                 DateRanges.startOfDay(today.minusDays(QUARTER_LOOKBACK_DAYS - 1L)),
                 DateRanges.endOfDayExclusive(today),
-                productType);
+                productType));
 
         Map<String, long[]> folded = new LinkedHashMap<>();
         for (Map<String, Object> row : rows) {

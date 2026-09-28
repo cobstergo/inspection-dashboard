@@ -152,7 +152,7 @@ public interface InspectItemMapper {
      *
      * @param start       区间下界（yyyy-MM-dd HH:mm:ss，闭区间）
      * @param end         区间上界（yyyy-MM-dd HH:mm:ss，开区间）
-     * @param productType 产品类型筛选；为 null 表示全部
+     * @param range 统计区间与产品类型筛选，见 {@link StatsRangeParam}
      * @return 每行 d（yyyy-MM-dd）/ cnt
      */
     @Select("<script>" + "SELECT SUBSTR(CAST(r.submit_time AS TEXT), 1, 10) AS d, COUNT(*) AS cnt "
@@ -163,16 +163,13 @@ public interface InspectItemMapper {
             + "GROUP BY SUBSTR(CAST(r.submit_time AS TEXT), 1, 10) "
             + "ORDER BY d"
             + "</script>")
-    List<Map<String, Object>> dailyUpdates(
-            @Param("start") String start, @Param("end") String end, @Param("productType") String productType);
+    List<Map<String, Object>> dailyUpdates(StatsRangeParam range);
 
     /**
      * 区间内每月提交次数；季度折算在 Service 侧完成，
      * 因为季度提取在 SQLite / PostgreSQL 之间不可移植。
      *
-     * @param start       区间下界（yyyy-MM-dd HH:mm:ss，闭区间）
-     * @param end         区间上界（yyyy-MM-dd HH:mm:ss，开区间）
-     * @param productType 产品类型筛选；为 null 表示全部
+     * @param range 统计区间与产品类型筛选，见 {@link StatsRangeParam}
      * @return 每行 ym（yyyy-MM）/ added（新增条数）/ active_cnt（去重巡检项数）
      */
     @Select("<script>" + "SELECT SUBSTR(CAST(r.submit_time AS TEXT), 1, 7) AS ym, "
@@ -185,8 +182,7 @@ public interface InspectItemMapper {
             + "GROUP BY SUBSTR(CAST(r.submit_time AS TEXT), 1, 7) "
             + "ORDER BY ym"
             + "</script>")
-    List<Map<String, Object>> monthlyUpdates(
-            @Param("start") String start, @Param("end") String end, @Param("productType") String productType);
+    List<Map<String, Object>> monthlyUpdates(StatsRangeParam range);
 
     // ---- 明细查询 ----
 
@@ -196,12 +192,7 @@ public interface InspectItemMapper {
      * <p>Filtering and ordering are dynamic; {@code orderBy} must already be resolved
      * against a whitelist by the service before it reaches this mapper.</p>
      *
-     * @param productType optional product type filter
-     * @param keyword     optional lowercase LIKE pattern (already wrapped with %)
-     * @param startTime   optional inclusive lower bound on submit time
-     * @param endTime     optional exclusive upper bound on submit time
-     * @param orderBy     resolved ORDER BY column expression
-     * @param orderDir    ASC or DESC
+     * @param query 查询条件，字段含义见 {@link ItemQueryParam}
      * @return detail rows keyed by column alias
      */
     @Select("<script>" + "SELECT i.item_id, i.module_code, COALESCE(md.dept_name, i.module_code) AS module_name, "
@@ -240,13 +231,7 @@ public interface InspectItemMapper {
             + "</where>"
             + "ORDER BY ${orderBy} ${orderDir}, i.item_id ASC"
             + "</script>")
-    List<Map<String, Object>> queryItems(
-            @Param("productType") String productType,
-            @Param("keyword") String keyword,
-            @Param("startTime") String startTime,
-            @Param("endTime") String endTime,
-            @Param("orderBy") String orderBy,
-            @Param("orderDir") String orderDir);
+    List<Map<String, Object>> queryItems(ItemQueryParam query);
 
     /**
      * 统计区间内各提交人的提交次数（对应 demo 的「提交人排行」卡片）。
@@ -260,9 +245,7 @@ public interface InspectItemMapper {
      * <p>按产品类型筛选时才 JOIN {@code insp_item} —— 提交记录本身不带产品类型，
      * 不加筛选时不做这个 JOIN，避免巡检项被删除后其提交记录一并被过滤掉。</p>
      *
-     * @param start       区间下界（yyyy-MM-dd HH:mm:ss，闭区间）
-     * @param end         区间上界（yyyy-MM-dd HH:mm:ss，开区间）
-     * @param productType 产品类型筛选；为 null 表示不筛选
+     * @param range 统计区间与产品类型筛选，见 {@link StatsRangeParam}
      * @return 每个提交人一行，含 emp_no / emp_name / dept_name / cnt，按 cnt 降序
      */
     @Select("<script>" + "SELECT r.emp_no AS emp_no, "
@@ -278,8 +261,7 @@ public interface InspectItemMapper {
             + "GROUP BY r.emp_no, COALESCE(e.emp_name, r.emp_no), d.dept_name "
             + "ORDER BY cnt DESC, r.emp_no ASC"
             + "</script>")
-    List<Map<String, Object>> topSubmitters(
-            @Param("start") String start, @Param("end") String end, @Param("productType") String productType);
+    List<Map<String, Object>> topSubmitters(StatsRangeParam range);
 
     /**
      * All departments (flat), used by the service to rebuild the 1..6 level path in Java
@@ -289,4 +271,29 @@ public interface InspectItemMapper {
      */
     @Select("SELECT dept_id, parent_id, dept_name, dept_level FROM department")
     List<Map<String, Object>> findAllDepartments();
+
+    /**
+     * 「日 / 月 / 提交人排行」三个统计查询共用的入参：一个时间区间加一个产品类型筛选。
+     *
+     * <p>这三个查询此前各自摊开成 {@code (start, end, productType)} 三个 {@code @Param}，
+     * 调用点无法一眼看出谁是起、谁是止；收成对象后新增统计查询也不必再重复一遍。</p>
+     *
+     * @param start       区间下界（含），yyyy-MM-dd HH:mm:ss（UTC）
+     * @param end         区间上界（不含），格式同上
+     * @param productType 产品类型筛选；为 null 表示全部
+     */
+    record StatsRangeParam(String start, String end, String productType) {}
+
+    /**
+     * 明细查询（页签三 / 四）的入参。
+     *
+     * @param productType 产品类型筛选；为 null 表示全部
+     * @param keyword     关键字 LIKE 模式（已转小写并包好 %）；为 null 表示不筛选
+     * @param startTime   提交时间下界（含）；为 null 表示不限
+     * @param endTime     提交时间上界（不含）；为 null 表示不限
+     * @param orderBy     已按白名单解析过的 ORDER BY 列表达式（注意是 SQL 片段，不能来自用户输入）
+     * @param orderDir    排序方向：ASC / DESC
+     */
+    record ItemQueryParam(
+            String productType, String keyword, String startTime, String endTime, String orderBy, String orderDir) {}
 }

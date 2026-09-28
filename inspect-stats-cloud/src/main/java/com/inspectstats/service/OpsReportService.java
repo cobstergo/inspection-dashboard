@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.inspectstats.common.DateRanges;
+import com.inspectstats.common.TimeRange;
 import com.inspectstats.mapper.OpReportMapper;
 
 /**
@@ -98,9 +99,9 @@ public class OpsReportService {
         String weekStart = DateRanges.startOfDay(today.minusDays(WEEK_DAYS - 1L));
         String weekEnd = DateRanges.endOfDayExclusive(today);
 
-        int covered = opReportMapper.countDistinctUsers(periodStart, periodEnd);
-        int weekActive = opReportMapper.countDistinctUsers(weekStart, weekEnd);
-        int weekSubmits = opReportMapper.countSubmits(weekStart, weekEnd);
+        int covered = opReportMapper.countDistinctUsers(new TimeRange(periodStart, periodEnd));
+        int weekActive = opReportMapper.countDistinctUsers(new TimeRange(weekStart, weekEnd));
+        int weekSubmits = opReportMapper.countSubmits(new TimeRange(weekStart, weekEnd));
 
         // 使用频次 = 活跃人次 / 周活跃人数；分母为 0 时无法定义，留空而不是写 0
         OptionalDouble usageFreq = weekActive > 0
@@ -119,13 +120,13 @@ public class OpsReportService {
                 : OptionalDouble.empty();
 
         // 两个 Optional 在这里落到数据库参数上：表里允许 NULL，且「未知」必须与 0 分开
-        opReportMapper.upsertComputed(
+        opReportMapper.upsertComputed(new OpReportMapper.OpsReportParam(
                 statPeriod,
                 covered,
                 weekActive,
                 nullable(usageFreq),
                 nullable(coverageRate),
-                DateRanges.nowTimestamp());
+                DateRanges.nowTimestamp()));
 
         log.info(
                 "Ops report computed: period={}, coveredUsers={}, weekActive={}, usageFreq={}, "

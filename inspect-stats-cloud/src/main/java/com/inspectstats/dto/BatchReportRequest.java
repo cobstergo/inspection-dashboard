@@ -12,7 +12,6 @@ import lombok.Data;
  */
 @Data
 public class BatchReportRequest {
-
     /**
      * 批量上报条目列表，至少一条；每个元素的结构与单条上报报文完全一致。
      *

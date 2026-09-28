@@ -1,7 +1,8 @@
 package com.inspectstats.service;
 
 import java.time.LocalDate;
-import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,7 +49,6 @@ import com.inspectstats.mapper.OpReportMapper;
  */
 @Service
 public class OpsReportService {
-
     private static final Logger log = LoggerFactory.getLogger(OpsReportService.class);
 
     /** 「周活跃」的回看天数 */
@@ -103,23 +103,28 @@ public class OpsReportService {
         int weekSubmits = opReportMapper.countSubmits(weekStart, weekEnd);
 
         // 使用频次 = 活跃人次 / 周活跃人数；分母为 0 时无法定义，留空而不是写 0
-        Optional<Double> usageFreq = Optional.of(weekActive)
-                .filter(active -> active > 0)
-                .map(active -> Math.round(weekSubmits * 10.0 / active) / 10.0);
+        OptionalDouble usageFreq = weekActive > 0
+                ? OptionalDouble.of(Math.round(weekSubmits * 10.0 / weekActive) / 10.0)
+                : OptionalDouble.empty();
 
         // 覆盖率 = 覆盖人数 / 目标人数。目标人数只能由人工或外部导入提供，
         // 因此先读当期已有的值：有值就顺手算出来，没有就继续留空（不编造分母）。
-        Optional<Integer> targetUsers = opReportMapper.findTargetUserCount(statPeriod);
-        Optional<Double> coverageRate =
-                targetUsers.filter(target -> target > 0).map(target -> Math.round(covered * 1000.0 / target) / 10.0);
+        // Mapper 返回的是 java.util.Optional（MyBatis 只认它，见 OpReportMapper 注释），
+        // 这里立刻转成 OptionalInt —— 服务内部的数值缺失一律用原始类型 Optional。
+        OptionalInt targetUsers = opReportMapper.findTargetUserCount(statPeriod).stream()
+                .mapToInt(Integer::intValue)
+                .findFirst();
+        OptionalDouble coverageRate = targetUsers.isPresent() && targetUsers.getAsInt() > 0
+                ? OptionalDouble.of(Math.round(covered * 1000.0 / targetUsers.getAsInt()) / 10.0)
+                : OptionalDouble.empty();
 
         // 两个 Optional 在这里落到数据库参数上：表里允许 NULL，且「未知」必须与 0 分开
         opReportMapper.upsertComputed(
                 statPeriod,
                 covered,
                 weekActive,
-                usageFreq.orElse(null),
-                coverageRate.orElse(null),
+                nullable(usageFreq),
+                nullable(coverageRate),
                 DateRanges.nowTimestamp());
 
         log.info(
@@ -128,10 +133,33 @@ public class OpsReportService {
                 statPeriod,
                 covered,
                 weekActive,
-                usageFreq.orElse(null),
-                targetUsers.orElse(null),
-                coverageRate.orElse(null));
-        return new OpsReportResult(statPeriod, covered, weekActive, usageFreq.orElse(null));
+                nullable(usageFreq),
+                nullable(targetUsers),
+                nullable(coverageRate));
+        return new OpsReportResult(statPeriod, covered, weekActive, nullable(usageFreq));
+    }
+
+    /**
+     * 把原始类型 Optional 转成可空的装箱值。
+     *
+     * <p>两个去处需要装箱：数据库参数（列允许 NULL）与 DTO / record 字段（JSON 契约要求
+     * 用 null 表达「未知」）。</p>
+     *
+     * @param value 原始值
+     * @return 装箱后的小数值；缺失时为 null
+     */
+    private static Double nullable(OptionalDouble value) {
+        return value.isPresent() ? value.getAsDouble() : null;
+    }
+
+    /**
+     * 把原始类型 Optional 转成可空的装箱值。
+     *
+     * @param value 原始值
+     * @return 装箱后的整数值；缺失时为 null
+     */
+    private static Integer nullable(OptionalInt value) {
+        return value.isPresent() ? value.getAsInt() : null;
     }
 
     /**

@@ -16,7 +16,6 @@ import org.apache.ibatis.annotations.Select;
  */
 @Mapper
 public interface EmployeeMapper {
-
     /**
      * 新增或刷新一条员工记录。已存在时**整条更新**（姓名、部门、邮箱、状态），
      * 因为本 Mapper 的语义就是「用最新资料覆盖旧资料」。

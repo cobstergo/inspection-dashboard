@@ -14,7 +14,6 @@ import lombok.Data;
  */
 @Data
 public class QueryRequest {
-
     /**
      * 待执行的 SQL 语句，必填，长度不超过 10000 字符。
      *

@@ -24,7 +24,6 @@ import com.inspectstats.common.ErrorCodes;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**

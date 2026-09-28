@@ -24,7 +24,6 @@ import com.inspectstats.service.InspectItemService;
 @RestController
 @RequestMapping("/api/v1/items")
 public class InspectItemController {
-
     private final InspectItemService itemService;
 
     /**
@@ -55,7 +54,6 @@ public class InspectItemController {
             @RequestParam(name = "sort_dir", required = false) String sortDir,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(name = "page_size", defaultValue = "20") int pageSize) {
-
         InspectItemQueryRequest request = InspectItemQueryRequest.builder()
                 .productType(productType)
                 .keyword(keyword)
@@ -90,7 +88,6 @@ public class InspectItemController {
             @RequestParam(name = "sort_dir", required = false) String sortDir,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(name = "page_size", defaultValue = "20") int pageSize) {
-
         InspectItemQueryRequest request = InspectItemQueryRequest.builder()
                 .productType(productType)
                 .keyword(keyword)

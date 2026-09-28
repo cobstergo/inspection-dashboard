@@ -24,7 +24,6 @@ import org.apache.ibatis.annotations.Select;
  */
 @Mapper
 public interface InspectIngestMapper {
-
     /**
      * 判断同一 X-Request-ID 是否已入库，用于幂等。
      *

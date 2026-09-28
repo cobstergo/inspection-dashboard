@@ -35,7 +35,6 @@ import com.inspectstats.common.Texts;
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
-
     /** 受保护的路径前缀 */
     private static final String INGEST_PATH_PATTERN = "/api/v1/inspect/**";
 
@@ -69,7 +68,6 @@ public class WebConfig implements WebMvcConfigurer {
      * 上报入口的防护拦截器：先记日志上下文，再限流。
      */
     private final class IngestGuardInterceptor implements HandlerInterceptor {
-
         /**
          * 请求进入业务逻辑之前执行。
          *

@@ -25,7 +25,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OpsComparisonResponse {
-
     /** 本期统计期间，如 2026-Q3 */
     @JsonProperty("current_period")
     private String currentPeriod;
@@ -49,7 +48,6 @@ public class OpsComparisonResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class Metric {
-
         /** 指标键，供前端定位 */
         private String key;
 

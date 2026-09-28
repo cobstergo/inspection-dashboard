@@ -3,6 +3,8 @@ package com.inspectstats.common;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.OptionalInt;
 
 /**
  * MyBatis 结果行的取值助手。
@@ -15,10 +17,13 @@ import java.util.Optional;
  *       返回 BigInteger，SQLite 返回 Integer，直接强转会 ClassCastException。</li>
  * </ol>
  *
- * <p>本类把这两件事收口到一处，并提供两种语义明确的取法：</p>
+ * <p>本类把这两件事收口到一处，并提供三种语义明确的取法：</p>
  * <ul>
  *   <li>{@link #optStr} / {@link #optInt} / {@link #optDouble} —— 普通列：
- *       「缺失」与「0 / 空串」是两回事，用 {@link Optional} 表达缺失；</li>
+ *       「缺失」与「0 / 空串」是两回事，用 {@link Optional} / {@link OptionalInt} /
+ *       {@link OptionalDouble} 表达缺失（数值列用原始类型版本，免去装箱）；</li>
+ *   <li>{@link #intOrNull} / {@link #doubleOrNull} —— DTO 字段边界：把「缺失」装箱成
+ *       {@code null}，因为 JSON 契约里必须有 null；</li>
  *   <li>{@link #longOrZero} —— 聚合计数：COUNT 永远不会是 NULL，缺失即按 0 处理。</li>
  * </ul>
  *
@@ -26,7 +31,6 @@ import java.util.Optional;
  * 行为已经开始漂移，这里统一。</p>
  */
 public final class RowValues {
-
     private RowValues() {}
 
     /**
@@ -52,28 +56,57 @@ public final class RowValues {
     }
 
     /**
-     * 取整数列；缺失或非数值返回 {@link Optional#empty()}。
+     * 取整数列；缺失或非数值返回 {@link OptionalInt#empty()}。
      *
      * @param row 结果行，可为 null
      * @param key 列名
-     * @return 整数值；没有值或类型不是数值时返回 {@link Optional#empty()}
+     * @return 整数值；没有值或类型不是数值时返回 {@link OptionalInt#empty()}
      */
-    public static Optional<Integer> optInt(Map<String, Object> row, String key) {
-        return optNumber(row, key).map(Number::intValue);
+    public static OptionalInt optInt(Map<String, Object> row, String key) {
+        return optNumber(row, key).stream().mapToInt(Number::intValue).findFirst();
     }
 
     /**
-     * 取小数列；缺失或非数值返回 {@link Optional#empty()}。
+     * 取小数列；缺失或非数值返回 {@link OptionalDouble#empty()}。
      *
      * <p><b>不要用 0 代替缺失</b>：运营指标里 0 表示「确实是 0」，缺失表示「未知」，
      * 前端对两者显示不同。</p>
      *
      * @param row 结果行，可为 null
      * @param key 列名
-     * @return 小数值；没有值或类型不是数值时返回 {@link Optional#empty()}
+     * @return 小数值；没有值或类型不是数值时返回 {@link OptionalDouble#empty()}
      */
-    public static Optional<Double> optDouble(Map<String, Object> row, String key) {
-        return optNumber(row, key).map(Number::doubleValue);
+    public static OptionalDouble optDouble(Map<String, Object> row, String key) {
+        return optNumber(row, key).stream().mapToDouble(Number::doubleValue).findFirst();
+    }
+
+    /**
+     * 取整数列并装箱，缺失时给出 {@code null}。
+     *
+     * <p>专供 <b>DTO 字段</b>这类必须可空的边界：前端要靠 {@code null} 与 {@code 0} 的
+     * 区别决定显示空白还是 0。需要区分「未知」与「0」时用 {@link #optInt}。</p>
+     *
+     * @param row 结果行，可为 null
+     * @param key 列名
+     * @return 装箱后的整数值；缺失时为 null
+     */
+    public static Integer intOrNull(Map<String, Object> row, String key) {
+        OptionalInt value = optInt(row, key);
+        return value.isPresent() ? value.getAsInt() : null;
+    }
+
+    /**
+     * 取小数列并装箱，缺失时给出 {@code null}。
+     *
+     * <p>与 {@link #intOrNull} 同理，供 DTO 字段边界使用。</p>
+     *
+     * @param row 结果行，可为 null
+     * @param key 列名
+     * @return 装箱后的小数值；缺失时为 null
+     */
+    public static Double doubleOrNull(Map<String, Object> row, String key) {
+        OptionalDouble value = optDouble(row, key);
+        return value.isPresent() ? value.getAsDouble() : null;
     }
 
     /**

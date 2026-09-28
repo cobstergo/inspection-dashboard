@@ -7,7 +7,6 @@ import org.springframework.test.context.ActiveProfiles;
 @SpringBootTest
 @ActiveProfiles("test")
 class InspectStatsApplicationTests {
-
     @Test
     void contextLoads() {
         // 验证 Spring 上下文加载成功

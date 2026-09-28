@@ -210,6 +210,28 @@ DEBUG c.i.m.I.insertSubmitRecord - ==> Parameters: INS-WL-0012(String), A10256(S
 
 ---
 
+## 复查轮次 · 五条细化要求
+
+上线后又按评审意见做了一轮细化，全部落进规范并由工具固化：
+
+| 要求 | 处理 | 固化方式 |
+| --- | --- | --- |
+| 1. 有的参数没在 Javadoc 里说明 | 用脚本按「形参 ↔ `@param`」逐一对账，查出 **5 处**（都是 private 方法：`toItem` / `shortenPath` / `optTimestamp` / `buildQuarters` / `extractColumnNames`），已补齐 | Checkstyle 只管「public 成员是否有 Javadoc」，标签完整性靠评审 + 脚本；规范里写明 private 也要成对 |
+| 2. `Optional<Integer>` → `OptionalInt`、`Optional<Double>` → `OptionalDouble` | `RowValues` 的 `optInt/optDouble` 换成原始类型版本；`InspectStatsService.metric()`、`OpsReportService` 的整条链路改成 `OptionalDouble` / `OptionalInt`；新增 `intOrNull/doubleOrNull` 供 DTO 边界装箱 | 规范新增取法表（四族取法各自用途）；**Mapper 返回值是唯一例外** —— MyBatis 只识别 `java.util.Optional`，已在 `OpReportMapper` 注释里写明并在服务层立刻转成 `OptionalInt` |
+| 3. 浮点判等不要用 `==` | 全仓只查出 1 处（`metric()` 里的 `previous.filter(p -> p != 0.0)`），改为 `Math.abs(value) >= RATIO_EPSILON`（1e-9）并抽出 `isNotZero` | 规范新增「浮点数」小节；前端与 CLI 复查后无同类比较 |
+| 4. 减少不必要的空行 | 删掉 **65 处**「开括号后紧跟空行」（类体 / 方法体首行），覆盖 51 个文件 | Checkstyle 新增 `RegexpMultiline` 规则（`\{\r?\n[ \t]*\r?\n`）防回归 —— 规则上线后当场抓到我自己新写的测试文件 |
+| 5. `else if` 链要有 `else` | Java 侧只有 `QueryService.stripStringLiterals` 两处状态机分支缺终结 `else`，已补上并写明「这里刻意不处理」 | 规范新增「分支」小节；Checkstyle 的 `MissingSwitchDefault` 已覆盖 switch 的同理要求 |
+
+顺带补了 `RowValuesTest`（5 个用例）：两种数据库的数值类型（Integer/BigInteger、
+Double/BigDecimal）、「缺失 vs 真的是 0」、DTO 边界装箱、聚合计数缺失即 0、类型不对不抛异常。
+后端用例 59 → **64**。
+
+验证方式：`scripts/verify.ps1` 三端全绿；另外起真实服务实测
+`/api/v1/stats/ops-comparison`，并用 SQL 按同一口径手工复算，
+确认重构前后数值完全一致（覆盖 7 人、周活跃 7 人、周提交 27 次、频次 3.9、覆盖率 70.0）。
+
+---
+
 ## 有意没做的事
 
 写清楚「不做什么」和「做了什么」同样重要：

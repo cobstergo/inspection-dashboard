@@ -16,7 +16,6 @@ import com.inspectstats.dto.QueryResponse;
  * QueryService 安全校验测试。
  */
 class QueryServiceTest {
-
     private QueryService service;
 
     @BeforeEach

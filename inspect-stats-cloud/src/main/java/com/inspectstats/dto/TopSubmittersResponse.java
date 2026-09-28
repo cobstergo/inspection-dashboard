@@ -20,7 +20,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TopSubmittersResponse {
-
     /** 统计维度：week / month / quarter */
     private String dimension;
 
@@ -45,7 +44,6 @@ public class TopSubmittersResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class Submitter {
-
         /** 提交人工号 */
         @JsonProperty("emp_no")
         private String empNo;

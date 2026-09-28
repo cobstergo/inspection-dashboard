@@ -29,7 +29,6 @@ import com.inspectstats.mapper.EmployeeMapper;
  */
 @Service
 public class EmployeeSyncService {
-
     private static final Logger log = LoggerFactory.getLogger(EmployeeSyncService.class);
 
     private final EmployeeInfoService employeeInfoService;

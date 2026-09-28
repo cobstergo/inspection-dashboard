@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Test;
  * 只有口令出现在日志里。因此这里把边界钉死。</p>
  */
 class LogsTest {
-
     @Test
     @DisplayName("maskUrl：隐去 user:password@，保留主机与路径")
     void shouldMaskUrlCredentials() {

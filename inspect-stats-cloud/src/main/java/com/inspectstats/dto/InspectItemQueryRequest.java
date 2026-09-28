@@ -15,7 +15,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class InspectItemQueryRequest {
-
     /** 产品类型筛选：全部时不传 */
     @JsonProperty("product_type")
     private String productType;

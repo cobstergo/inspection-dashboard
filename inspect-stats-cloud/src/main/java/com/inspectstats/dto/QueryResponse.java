@@ -14,7 +14,6 @@ import lombok.Data;
 @Data
 @Builder
 public class QueryResponse {
-
     /** Column name list (in SELECT order) */
     private List<String> columns;
 

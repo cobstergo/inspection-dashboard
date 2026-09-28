@@ -23,7 +23,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class InspectItemResponse {
-
     /** 检查项ID，如 INS-WL-0012 */
     @JsonProperty("item_id")
     private String itemId;

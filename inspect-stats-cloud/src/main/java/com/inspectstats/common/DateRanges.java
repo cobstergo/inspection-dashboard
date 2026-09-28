@@ -35,7 +35,6 @@ import java.util.regex.Pattern;
  * 缺省就走默认区间，而不是在方法里散写 {@code == null || isBlank()} 判断。</p>
  */
 public final class DateRanges {
-
     /** 全局时区约定：UTC。改这里等于改数据契约，必须同步迁移历史数据与前端展示。 */
     private static final ZoneOffset ZONE = ZoneOffset.UTC;
 

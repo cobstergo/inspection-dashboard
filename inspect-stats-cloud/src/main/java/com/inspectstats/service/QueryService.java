@@ -30,7 +30,6 @@ import com.inspectstats.dto.QueryResponse;
  */
 @Service
 public class QueryService {
-
     private static final Logger log = LoggerFactory.getLogger(QueryService.class);
 
     /** Must start with SELECT or WITH */
@@ -160,12 +159,18 @@ public class QueryService {
                     i++;
                 } else if (c == SINGLE_QUOTE) {
                     inSingle = false;
+                } else {
+                    // 单引号字符串内部的普通字符：本方法的目的就是剥掉字符串内容，
+                    // 这里刻意不处理。写出 else 是为了让「有这个分支」而不是「漏了」
+                    // 一眼可见 —— 状态机的空分支最容易被误读成遗漏。
                 }
             } else {
                 if (c == BACKSLASH && i + 1 < sql.length()) {
                     i++;
                 } else if (c == DOUBLE_QUOTE) {
                     inDouble = false;
+                } else {
+                    // 双引号字符串内部的普通字符：同上，刻意不处理
                 }
             }
         }
@@ -173,7 +178,14 @@ public class QueryService {
     }
 
     /**
-     * Extract column names from SQL (fallback for empty results).
+     * 从 SQL 文本里粗略提取列名，用于结果集为空时仍能给出表头。
+     *
+     * <p>只做字符串解析，不解析 SQL 语法：取 {@code FROM} 之前的投影部分，
+     * 有 {@code AS} 取别名，否则取最后一个点号之后的名字。解析不出时返回空列表，
+     * 由调用方决定展示什么 —— 这里不抛异常，表头缺失不该让查询失败。</p>
+     *
+     * @param sql 已通过安全校验的查询语句
+     * @return 列名列表；无法解析时为空的列表（不是 null）
      */
     private List<String> extractColumnNames(String sql) {
         List<String> columns = new ArrayList<>();

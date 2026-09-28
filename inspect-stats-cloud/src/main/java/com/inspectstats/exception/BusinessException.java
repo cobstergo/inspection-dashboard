@@ -9,7 +9,6 @@ import lombok.Getter;
  */
 @Getter
 public class BusinessException extends RuntimeException {
-
     /** 错误码；由 {@code GlobalExceptionHandler} 原样放进响应体的 {@code code} 字段 */
     private final int code;
 

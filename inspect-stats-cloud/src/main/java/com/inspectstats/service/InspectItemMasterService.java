@@ -40,7 +40,6 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class InspectItemMasterService {
-
     private static final Logger log = LoggerFactory.getLogger(InspectItemMasterService.class);
 
     /** 内置巡检项目录脚本（classpath 相对路径） */

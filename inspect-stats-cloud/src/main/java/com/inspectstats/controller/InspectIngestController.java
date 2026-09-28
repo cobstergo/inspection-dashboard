@@ -40,7 +40,6 @@ import com.inspectstats.service.InspectIngestService;
 @RestController
 @RequestMapping("/api/v1/inspect")
 public class InspectIngestController {
-
     private static final Logger log = LoggerFactory.getLogger(InspectIngestController.class);
 
     /**
@@ -78,7 +77,6 @@ public class InspectIngestController {
     @PostMapping("/report")
     public ApiResponse<Map<String, Object>> report(
             @Valid @RequestBody ReportRequest request, HttpServletRequest httpRequest) {
-
         Optional<String> requestId = requestIdOf(httpRequest);
         if (requestId.isEmpty()) {
             return ApiResponse.fail(ErrorCodes.BAD_REQUEST, "Missing required header: X-Request-ID");
@@ -116,7 +114,6 @@ public class InspectIngestController {
     @PostMapping("/report/batch")
     public ApiResponse<Map<String, Object>> batchReport(
             @Valid @RequestBody BatchReportRequest batchRequest, HttpServletRequest httpRequest) {
-
         Optional<String> requestId = requestIdOf(httpRequest);
         if (requestId.isEmpty()) {
             return ApiResponse.fail(ErrorCodes.BAD_REQUEST, "Missing required header: X-Request-ID");

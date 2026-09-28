@@ -11,7 +11,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication
 @EnableScheduling
 public class InspectStatsApplication {
-
     /**
      * Boots the Spring application.
      *

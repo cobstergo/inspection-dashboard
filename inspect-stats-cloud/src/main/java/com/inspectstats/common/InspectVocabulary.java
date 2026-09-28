@@ -11,7 +11,6 @@ package com.inspectstats.common;
  * 的字段说明、以及前端对取值的中文映射。</p>
  */
 public final class InspectVocabulary {
-
     /** 提交类型：该巡检项的**首次**提交（看板「季度巡检项统计」统计的就是它）。 */
     public static final String SUBMIT_TYPE_NEW = "新增";
 

@@ -49,6 +49,13 @@
         <property name="message" value="连续空行：请删掉多余的空行"/>
     </module>
 
+    <!-- 开括号后不留空行：紧接声明体的第一行才是有信息量的地方。
+         只匹配「{ 之后那一行确实是空行」的情况；注释里的续行以 * 开头，不会误伤。 -->
+    <module name="RegexpMultiline">
+        <property name="format" value="\{\r?\n[ \t]*\r?\n"/>
+        <property name="message" value="开括号后不要留空行"/>
+    </module>
+
     <!--
       例外：Spring Boot 启动类只有一个 static main，会被 HideUtilityClassConstructor
       判为「工具类」。但它的公开构造器是 Spring 的契约（组件扫描会实例化配置类），

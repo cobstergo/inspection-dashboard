@@ -25,7 +25,6 @@ import com.inspectstats.mapper.InspectIngestMapper;
  * 边界算的是 UTC 的「今天 - 保留天数」、配置写错时宁可报错也不静默全删。</p>
  */
 class DataRetentionServiceTest {
-
     /** 用反射塞私有 @Value 字段太重，这里直接构造成员可读的形式 */
     private static DataRetentionService service(InspectIngestMapper mapper, boolean enabled, int days)
             throws Exception {

@@ -20,7 +20,6 @@ import org.apache.ibatis.annotations.Select;
  */
 @Mapper
 public interface OpReportMapper {
-
     /**
      * All operation reports, newest period first.
      *
@@ -73,6 +72,12 @@ public interface OpReportMapper {
      * <p>返回 {@link Optional}：MyBatis 3.5+ 原生支持 Optional 返回类型，
      * 「该期间还没有报告行」与「报告行里目标为空」都会被折叠成
      * {@link Optional#empty()} —— 对调用方而言这两种情况本来就是一回事。</p>
+     *
+     * <p><b>这一处刻意保留 {@code Optional<Integer>} 而不换成 {@code OptionalInt}</b>：
+     * MyBatis 只识别 {@code java.util.Optional}（{@code MapperMethod.MethodSignature}
+     * 里判断的就是这个类），换成原始类型版本取不到结果。调用方
+     * （{@code OpsReportService}）拿到后立即转成 {@code OptionalInt}，
+     * 所以「服务内部一律用原始类型 Optional」的约定并不受影响。</p>
      *
      * @param statPeriod 统计期间，形如 2026-Q3
      * @return 目标人数；没有报告行或目标为空时返回 {@link Optional#empty()}

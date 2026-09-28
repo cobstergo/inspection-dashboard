@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
  * 后者把正常设备挡在门外。这里把窗口内、窗口外、按 key 隔离三种情况钉住。</p>
  */
 class RateLimiterTest {
-
     @Test
     @DisplayName("窗口内放行到上限，之后拒绝")
     void shouldAllowUpToLimit() {

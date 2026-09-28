@@ -14,7 +14,6 @@ package com.inspectstats.common;
  * </ul>
  */
 public final class ErrorCodes {
-
     /** 请求不合法：参数缺失、取值越界、报文格式错误。 */
     public static final int BAD_REQUEST = 1001;
 

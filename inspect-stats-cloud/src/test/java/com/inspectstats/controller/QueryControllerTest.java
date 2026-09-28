@@ -30,7 +30,6 @@ import com.inspectstats.service.QueryService;
  */
 @ExtendWith(MockitoExtension.class)
 class QueryControllerTest {
-
     @Mock
     private QueryService queryService;
 

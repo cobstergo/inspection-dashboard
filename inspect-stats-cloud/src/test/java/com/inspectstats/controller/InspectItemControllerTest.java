@@ -31,7 +31,6 @@ import com.inspectstats.service.InspectItemService;
  */
 @ExtendWith(MockitoExtension.class)
 class InspectItemControllerTest {
-
     @Mock
     private InspectItemService itemService;
 

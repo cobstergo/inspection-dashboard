@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test;
  * 是明确契约 —— 一旦破坏，会出现「响应体与日志不一致」这类很难排查的问题。</p>
  */
 class InspectIngestServiceTest {
-
     @Test
     @DisplayName("BatchResult 会对失败明细做防御性拷贝：外部改原列表不影响结果")
     void batchResultShouldBeImmutable() {

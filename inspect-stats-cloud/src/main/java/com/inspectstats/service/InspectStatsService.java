@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
@@ -35,7 +36,7 @@ import com.inspectstats.mapper.OpReportMapper;
  *   <li><b>查询结果取值</b>：行、列都可能缺失，统一交给 {@link RowValues} 折叠成 Optional；
  *       {@link RowValues#longOrZero} 这类「缺失即 0」的聚合另有约定，见其注释</li>
  *   <li><b>Unknown 与 0 必须分开</b>：运营指标里 {@code null} 表示「未知」、{@code 0} 表示
- *       「确实是 0」，因此取指标一律用 {@code optDouble}，绝不用「缺失即 0」的取法</li>
+ *       「确实是 0」，因此取指标一律用 {@code optDouble}（返回 OptionalDouble），绝不用「缺失即 0」的取法</li>
  *   <li><b>输出边界</b>：{@code InspectStatsOverviewResponse} 等 DTO 的字段必须是可空的
  *       —— Jackson 要按 JSON 契约输出 {@code null}（前端据此显示 {@code -}），
  *       所以在这一层显式写 {@code orElse(null)}，让「故意留空」一眼可见</li>
@@ -45,7 +46,6 @@ import com.inspectstats.mapper.OpReportMapper;
  */
 @Service
 public class InspectStatsService {
-
     /** 允许的时间范围（天） */
     private static final Set<Integer> ALLOWED_RANGES = Set.of(7, 14, 30, 90);
 
@@ -63,6 +63,15 @@ public class InspectStatsService {
 
     /** 提交人排行默认返回条数 */
     private static final int DEFAULT_SUBMITTER_LIMIT = 10;
+
+    /**
+     * 浮点「视为 0」的阈值。
+     *
+     * <p>浮点数不要用 {@code ==} / {@code !=} 判等：{@code 0.1 + 0.2 != 0.3} 这种结果
+     * 在业务数据里随处可见。环比的分母判断尤其危险 —— 上期是 1e-300 时直接相除会得到
+     * 天文数字，比判等失败更难排查。1e-9 远小于业务上的任何有效比例（覆盖率、频次都保留一位小数）。</p>
+     */
+    private static final double RATIO_EPSILON = 1e-9;
 
     /**
      * 「运营对比分析」展示的指标清单。
@@ -301,6 +310,10 @@ public class InspectStatsService {
      *
      * <p>「活跃巡检项数」按月去重数累加后再以巡检项总数封顶 —— 月度去重数之和是季度
      * 去重数的上界，封顶后即得该季度有更新的巡检项数。</p>
+     *
+     * @param totalItems  巡检项总数，用作活跃项数的封顶值
+     * @param productType 产品类型筛选；为 null 表示全部
+     * @return 按季度升序的统计点（added = 该季度新增巡检项数）
      */
     private List<InspectStatsOverviewResponse.QuarterPoint> buildQuarters(long totalItems, String productType) {
         LocalDate today = DateRanges.todayUtc();
@@ -337,34 +350,72 @@ public class InspectStatsService {
      *
      * <p><b>「未知」与「真的是 0」必须分开表达</b>：{@code op_report} 里那几个从提交记录
      * 推不出来的指标（目标人数、覆盖率）库里就是 NULL —— 0 表示「确实是 0」，
-     * null 表示「未知」，两者不能混为一谈。因此这里全程用 {@link Optional} 传递：
+     * null 表示「未知」，两者不能混为一谈。因此这里全程用 {@link OptionalDouble} 传递：
      * 任一期缺失，则变化量、环比、涨跌方向一并缺失，不会被折算成 0。</p>
+     *
+     * <p>环比的分母用 {@link #RATIO_EPSILON} 判断「是否等于 0」，不做浮点 {@code ==} 比较 ——
+     * 上期是个 1e-300 这种极小数时，直接相除会得到天文数字，比判 0 失败更难排查。</p>
      *
      * @param definition 指标定义（键 / 名称 / 单位 / 口径说明）
      * @param cur        本期行（调用方已保证存在）
      * @param prev       上期行；只有一期数据时为 {@link Optional#empty()}
+     * @return 期间对比指标；未知项以 null 输出（DTO 是 JSON 出口，必须可空）
      */
     private OpsComparisonResponse.Metric metric(
             OpsMetricDefinition definition, Map<String, Object> cur, Optional<Map<String, Object>> prev) {
-        Optional<Double> current = RowValues.optDouble(cur, definition.key());
-        Optional<Double> previous = prev.flatMap(row -> RowValues.optDouble(row, definition.key()));
+        OptionalDouble current = RowValues.optDouble(cur, definition.key());
+        OptionalDouble previous =
+                prev.isPresent() ? RowValues.optDouble(prev.get(), definition.key()) : OptionalDouble.empty();
 
-        Optional<Double> change = current.flatMap(c -> previous.map(p -> round1(c - p)));
-        Optional<Double> changePct =
-                change.flatMap(ch -> previous.filter(p -> p != 0.0).map(p -> round1(ch / p * 100.0)));
-        Optional<Boolean> isUp = change.map(ch -> ch >= 0);
+        OptionalDouble change = (current.isPresent() && previous.isPresent())
+                ? OptionalDouble.of(round1(current.getAsDouble() - previous.getAsDouble()))
+                : OptionalDouble.empty();
+        OptionalDouble changePct = (change.isPresent() && isNotZero(previous.getAsDouble()))
+                ? OptionalDouble.of(round1(change.getAsDouble() / previous.getAsDouble() * 100.0))
+                : OptionalDouble.empty();
+        Optional<Boolean> isUp = change.isPresent() ? Optional.of(change.getAsDouble() >= 0) : Optional.empty();
 
         return OpsComparisonResponse.Metric.builder()
                 .key(definition.key())
                 .name(definition.name())
-                .current(current.map(InspectStatsService::round1).orElse(null))
-                .previous(previous.map(InspectStatsService::round1).orElse(null))
-                .change(change.orElse(null))
-                .changePct(changePct.orElse(null))
+                .current(nullable(round1(current)))
+                .previous(nullable(round1(previous)))
+                .change(nullable(change))
+                .changePct(nullable(changePct))
                 .isUp(isUp.orElse(null))
                 .unit(definition.unit())
                 .note(definition.note())
                 .build();
+    }
+
+    /**
+     * 判断一个浮点数在本业务的精度下是否可视为非 0。
+     *
+     * @param value 待判断的值
+     * @return true 表示其绝对值不小于 {@link #RATIO_EPSILON}
+     */
+    private static boolean isNotZero(double value) {
+        return Math.abs(value) >= RATIO_EPSILON;
+    }
+
+    /**
+     * 保留一位小数；入参缺失时原样返回 {@link OptionalDouble#empty()}。
+     *
+     * @param value 原始值
+     * @return 四舍五入到一位小数后的值
+     */
+    private static OptionalDouble round1(OptionalDouble value) {
+        return value.isPresent() ? OptionalDouble.of(round1(value.getAsDouble())) : OptionalDouble.empty();
+    }
+
+    /**
+     * 把原始类型 Optional 转成可空的装箱值，供 DTO 字段使用。
+     *
+     * @param value 原始值
+     * @return 装箱后的值；缺失时为 null
+     */
+    private static Double nullable(OptionalDouble value) {
+        return value.isPresent() ? value.getAsDouble() : null;
     }
 
     /**

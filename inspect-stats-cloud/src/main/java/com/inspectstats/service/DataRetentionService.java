@@ -33,7 +33,6 @@ import com.inspectstats.mapper.InspectIngestMapper;
  */
 @Service
 public class DataRetentionService {
-
     private static final Logger log = LoggerFactory.getLogger(DataRetentionService.class);
 
     private final InspectIngestMapper ingestMapper;

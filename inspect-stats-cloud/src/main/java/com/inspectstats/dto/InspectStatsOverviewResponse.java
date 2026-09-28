@@ -19,7 +19,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class InspectStatsOverviewResponse {
-
     /** KPI 卡片 */
     private Kpi kpi;
 
@@ -48,7 +47,6 @@ public class InspectStatsOverviewResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class Kpi {
-
         @JsonProperty("total_items")
         private long totalItems;
 
@@ -78,7 +76,6 @@ public class InspectStatsOverviewResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class NameValue {
-
         private String name;
 
         private long value;
@@ -90,7 +87,6 @@ public class InspectStatsOverviewResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class DailyPoint {
-
         /** yyyy-MM-dd */
         private String date;
 
@@ -106,7 +102,6 @@ public class InspectStatsOverviewResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class DailySeries {
-
         @JsonProperty("range_days")
         private int rangeDays;
 
@@ -121,7 +116,6 @@ public class InspectStatsOverviewResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     public static class QuarterPoint {
-
         /** 形如 2026Q3 */
         private String quarter;
 

@@ -16,7 +16,6 @@ import java.util.Optional;
  * {@link EmployeeSyncService} 无需改动。</p>
  */
 public interface EmployeeInfoService {
-
     /**
      * 按工号查询员工基本信息。
      *

@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test;
  * 否则 MyBatis 的 {@code <if test="x != null">} 会漏掉 {@code "  "} 这种入参。</p>
  */
 class TextsTest {
-
     @Test
     @DisplayName("trimmed：null / 空串 / 全空白都视为「没有值」，其余去首尾空白")
     void shouldNormalizeBlankToEmpty() {

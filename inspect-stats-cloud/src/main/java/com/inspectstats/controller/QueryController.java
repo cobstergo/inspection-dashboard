@@ -24,7 +24,6 @@ import com.inspectstats.service.QueryService;
 @RestController
 @RequestMapping("/api/v1/query")
 public class QueryController {
-
     private static final Logger log = LoggerFactory.getLogger(QueryController.class);
 
     private final QueryService queryService;

@@ -18,7 +18,6 @@ import java.util.Optional;
  * 这样写出来的是**有意的空值**，而不是顺手漏掉的判空。</p>
  */
 public final class Texts {
-
     private Texts() {}
 
     /**

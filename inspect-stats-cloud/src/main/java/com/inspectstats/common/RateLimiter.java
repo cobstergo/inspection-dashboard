@@ -21,7 +21,6 @@ import java.util.concurrent.atomic.AtomicInteger;
  * 对精确计费的场景不够。</p>
  */
 public class RateLimiter {
-
     /** 每个 key 的计数器 */
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
 
@@ -91,7 +90,6 @@ public class RateLimiter {
 
     /** 一个固定窗口内的计数器 */
     private static final class Window {
-
         /** 窗口起始时间（毫秒） */
         private final long startMillis;
 

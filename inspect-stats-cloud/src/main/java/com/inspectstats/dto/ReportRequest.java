@@ -38,7 +38,6 @@ import lombok.Data;
  */
 @Data
 public class ReportRequest {
-
     /** 上报人信息，必填 */
     @Valid
     @NotNull(message = "reporter must not be null")

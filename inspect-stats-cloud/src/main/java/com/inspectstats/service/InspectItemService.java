@@ -37,7 +37,6 @@ import com.inspectstats.mapper.InspectItemMapper;
  */
 @Service
 public class InspectItemService {
-
     /** 排序字段白名单：请求参数 -> SQL 列表达式，避免 ORDER BY 注入 */
     private static final Map<String, String> SORT_COLUMNS = Map.ofEntries(
             Map.entry("item_id", "i.item_id"),
@@ -209,11 +208,18 @@ public class InspectItemService {
     }
 
     /**
-     * 行列 -> DTO。注意 PostgreSQL 返回 {@link Timestamp}，SQLite 返回 TEXT，
-     * 此处统一格式化为 yyyy-MM-dd HH:mm:ss。
+     * 行列 -> DTO。
      *
-     * <p>DTO 字段保持可空：前端需要靠 {@code null} 区分「没有这个值」，
-     * 因此每个字段都在这里显式 {@code orElse(null)}。</p>
+     * <p>数值列用 {@link RowValues#intOrNull} / {@link RowValues#doubleOrNull}：DTO 是 JSON 的
+     * 出口，字段必须可空（前端靠 {@code null} 与 {@code 0} 的区别决定显示空白还是 0），
+     * 所以在这里显式装箱，而不是让 {@code OptionalInt} 一路上浮到 DTO。</p>
+     *
+     * <p>时间列注意 PostgreSQL 返回 {@link Timestamp}、SQLite 返回 TEXT，
+     * 统一格式化为 {@code yyyy-MM-dd HH:mm:ss}。</p>
+     *
+     * @param row       结果行
+     * @param deptPaths dept_id → 「一层 &gt; 二层 &gt; …」路径，用于填充部门路径字段
+     * @return 明细行 DTO；字段缺失时为 null
      */
     private InspectItemResponse toItem(Map<String, Object> row, Map<String, String> deptPaths) {
         Optional<String> deptPathFull = RowValues.optStr(row, "dept_id")
@@ -232,10 +238,10 @@ public class InspectItemService {
                 .productModel(RowValues.optStr(row, "product_model").orElse(null))
                 .productType(RowValues.optStr(row, "product_type").orElse(null))
                 .omrpLink(RowValues.optStr(row, "omrp_link").orElse(null))
-                .isPush(RowValues.optInt(row, "is_push").orElse(null))
-                .onnetCostSeconds(RowValues.optDouble(row, "onnet_cost_seconds").orElse(null))
-                .codeLines(RowValues.optInt(row, "code_lines").orElse(null))
-                .isActive(RowValues.optInt(row, "is_active").orElse(null))
+                .isPush(RowValues.intOrNull(row, "is_push"))
+                .onnetCostSeconds(RowValues.doubleOrNull(row, "onnet_cost_seconds"))
+                .codeLines(RowValues.intOrNull(row, "code_lines"))
+                .isActive(RowValues.intOrNull(row, "is_active"))
                 .empNo(RowValues.optStr(row, "emp_no").orElse(null))
                 .empName(RowValues.optStr(row, "emp_name").orElse(null))
                 .deptName(RowValues.optStr(row, "dept_name").orElse(null))
@@ -245,7 +251,12 @@ public class InspectItemService {
                 .build();
     }
 
-    /** 截取部门路径的前三层，与设计文档 6.2「提交人部门：一至三层路径」一致。 */
+    /**
+     * 截取部门路径的前三层，与设计文档 6.2「提交人部门：一至三层路径」一致。
+     *
+     * @param fullPath 完整路径（一层 &gt; 二层 &gt; …），可为空
+     * @return 截断后的路径；入参为空时返回 {@link Optional#empty()}
+     */
     private Optional<String> shortenPath(Optional<String> fullPath) {
         return fullPath.map(path -> {
             String[] segments = path.split(" > ");
@@ -260,6 +271,10 @@ public class InspectItemService {
      *
      * <p>PostgreSQL 返回 {@link Timestamp}，SQLite 返回 TEXT（可能带小数秒），
      * 两者都归一到 {@code yyyy-MM-dd HH:mm:ss}。</p>
+     *
+     * @param row 结果行
+     * @param key 列名
+     * @return 格式化后的时间字符串；缺失时为 {@link Optional#empty()}
      */
     private Optional<String> optTimestamp(Map<String, Object> row, String key) {
         return RowValues.opt(row, key).map(value -> {

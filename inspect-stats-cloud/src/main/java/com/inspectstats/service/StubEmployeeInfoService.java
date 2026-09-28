@@ -19,7 +19,6 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class StubEmployeeInfoService implements EmployeeInfoService {
-
     private static final Logger log = LoggerFactory.getLogger(StubEmployeeInfoService.class);
 
     /** 只在首次调用时提示一次，避免每次上报都刷日志 */

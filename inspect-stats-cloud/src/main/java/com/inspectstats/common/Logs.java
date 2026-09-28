@@ -13,7 +13,6 @@ import java.util.Optional;
  * {@code http://user:password@10.0.1.50:8080/omrp}，直接打印就把口令写进日志了。</p>
  */
 public final class Logs {
-
     /** 掩码占位符 */
     private static final String MASK = "***";
 

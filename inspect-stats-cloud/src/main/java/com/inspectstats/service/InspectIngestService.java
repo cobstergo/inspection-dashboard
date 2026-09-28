@@ -44,7 +44,6 @@ import com.inspectstats.mapper.InspectIngestMapper;
  */
 @Service
 public class InspectIngestService {
-
     private static final Logger log = LoggerFactory.getLogger(InspectIngestService.class);
 
     /** track_id 前缀，保持与 V1 回执一致的风格 */
@@ -226,7 +225,6 @@ public class InspectIngestService {
      * @param failures 失败明细，每项含 {@code inspect_id} 与 {@code reason}
      */
     public record BatchResult(int total, int success, int failed, List<Map<String, Object>> failures) {
-
         /**
          * 显式写出规范构造器（而不是紧凑构造器）并做防御性拷贝：
          * 结果对象一旦交回调用方，其失败明细就不可再被外部改动，

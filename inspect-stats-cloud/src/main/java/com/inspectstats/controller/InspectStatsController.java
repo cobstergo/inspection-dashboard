@@ -24,7 +24,6 @@ import com.inspectstats.service.InspectStatsService;
 @RestController
 @RequestMapping("/api/v1/stats")
 public class InspectStatsController {
-
     private final InspectStatsService statsService;
 
     /**

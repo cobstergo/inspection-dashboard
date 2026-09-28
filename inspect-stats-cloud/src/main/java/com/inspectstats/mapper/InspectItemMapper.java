@@ -27,7 +27,6 @@ import org.apache.ibatis.annotations.Select;
  */
 @Mapper
 public interface InspectItemMapper {
-
     // ---- KPI 汇总 ----
 
     /**

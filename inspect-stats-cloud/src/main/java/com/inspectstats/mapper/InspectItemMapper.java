@@ -150,8 +150,6 @@ public interface InspectItemMapper {
     /**
      * 区间内每日提交次数。
      *
-     * @param start       区间下界（yyyy-MM-dd HH:mm:ss，闭区间）
-     * @param end         区间上界（yyyy-MM-dd HH:mm:ss，开区间）
      * @param range 统计区间与产品类型筛选，见 {@link StatsRangeParam}
      * @return 每行 d（yyyy-MM-dd）/ cnt
      */

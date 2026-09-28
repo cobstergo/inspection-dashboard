@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 /**
  * Date range helpers for the inspection-item dashboard.
  *
- * <h3>时间契约：库里存的一律是 UTC</h3>
+ * <p><b>时间契约：库里存的一律是 UTC</b></p>
  * <p>地端巡检脚本可能跑在任何时区的机器上（现场设备、海外机房），如果各写各的本地时间，
  * 「最近 7 天活跃」「季度统计」这类按时间过滤的口径就会静默错位若干小时。因此：</p>
  * <ul>
@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
  * </ul>
  * <p>前端展示时再把 UTC 换算成本地时间（见 {@code inspect-dashboard/src/utils/datetime.ts}）。</p>
  *
- * <h3>为什么用字符串</h3>
+ * <p><b>为什么用字符串</b></p>
  * <p>查询边界刻意用 {@code yyyy-MM-dd HH:mm:ss} 字符串：SQLite 把时间存成 TEXT
  * （字典序比较即时间序），PostgreSQL 会把字面量隐式转成 TIMESTAMP —— 一套参数格式同时服务两种库。</p>
  *

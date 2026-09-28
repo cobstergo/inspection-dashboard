@@ -142,6 +142,15 @@
             <property name="allowedAnnotations" value="Override"/>
         </module>
         <module name="JavadocType"/>
+        <!-- 只要写了 Javadoc，就必须与签名一致：每个形参有 @param、非 void 有 @return。
+             「注释漏了一半」比「没有注释」更危险 —— 读者会以为看到的就是全部。
+             覆盖到 private：本仓库的私有方法同样承载业务口径。 -->
+        <module name="JavadocMethod">
+            <property name="accessModifiers" value="private"/>
+            <property name="allowMissingParamTags" value="false"/>
+            <property name="allowMissingReturnTag" value="false"/>
+            <property name="allowedAnnotations" value="Override"/>
+        </module>
 
         <!-- ==================== 结构 ==================== -->
         <!-- 工具类（只有静态方法）必须有私有构造器 -->

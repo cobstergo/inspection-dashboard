@@ -261,6 +261,7 @@ public class InspectStatsService {
      *
      * @param rangeDays   本期天数
      * @param productType 产品类型筛选；为 null 表示全部
+     * @return 本期与上期的每日点位；两段长度都是 {@code rangeDays}，缺数据的日期计 0
      */
     private InspectStatsOverviewResponse.DailySeries buildDailySeries(int rangeDays, String productType) {
         LocalDate today = DateRanges.todayUtc();

@@ -166,7 +166,12 @@ class InspectIngestControllerTest {
         assertEquals(85, captured.getGeneration().getCodeLines());
     }
 
-    /** 构造一份合法的上报报文 */
+    /**
+     * 构造一份合法的上报报文（字段值固定，只让 {@code type} 可变以便区分用例）。
+     *
+     * @param type 巡检类型编码，同时用作 {@code inspect_id} 的后缀
+     * @return 可直接作为请求体序列化的上报报文
+     */
     private ReportRequest buildRequest(String type) {
         ReportRequest.ReporterInfo reporter = new ReportRequest.ReporterInfo();
         reporter.setUserId("zhang.san");

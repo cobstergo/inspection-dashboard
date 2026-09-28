@@ -44,7 +44,14 @@ class MapperParameterBindingTest {
     @Autowired
     private OpReportMapper opReportMapper;
 
-    /** 每个用例用独立 ID，避免相互干扰（内存库在同一次 Spring 上下文内是共享的） */
+    /**
+     * 生成一个带前缀的唯一 ID。
+     *
+     * <p>每个用例用独立 ID，避免相互干扰（内存库在同一次 Spring 上下文内是共享的）。</p>
+     *
+     * @param prefix ID 前缀，用于在断言失败时看出是哪类数据
+     * @return 形如 {@code E-1a2b3c4d} 的唯一标识
+     */
     private static String uniqueId(String prefix) {
         return prefix + "-" + UUID.randomUUID().toString().substring(0, 8);
     }

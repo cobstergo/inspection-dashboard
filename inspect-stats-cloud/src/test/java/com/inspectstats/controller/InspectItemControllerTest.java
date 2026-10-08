@@ -117,6 +117,21 @@ class InspectItemControllerTest {
     }
 
     @Test
+    @DisplayName("GET /items — 不传分页参数时沿用默认值 1 / 20，不会被绑成 0")
+    void shouldKeepDefaultPagingWhenNotProvided() throws Exception {
+        when(itemService.queryItems(any(InspectItemQueryRequest.class))).thenReturn(PageResult.of(0, 1, 20, List.of()));
+
+        mockMvc.perform(get("/api/v1/items")).andExpect(status().isOk());
+
+        ArgumentCaptor<InspectItemQueryRequest> captor = ArgumentCaptor.forClass(InspectItemQueryRequest.class);
+        verify(itemService).queryItems(captor.capture());
+        // 参数对象里的分页是包装类型，没传就是 null；若直接当成基本类型用会变成 0，
+        // 而页码 0、每页 0 条都没有意义 —— 这里钉住「沿用 DTO 默认值」
+        assertEquals(1, captor.getValue().getPage());
+        assertEquals(20, captor.getValue().getPageSize());
+    }
+
+    @Test
     @DisplayName("GET /items/recent — 时间范围与排序传入 Service")
     void shouldReturnRecentItems() throws Exception {
         when(itemService.queryRecent(any(InspectItemQueryRequest.class)))

@@ -895,8 +895,23 @@ el("itemSearch").addEventListener("input", function(e){ state.itemQ=e.target.val
 /* ================= 最新更新 ================= */
 var RECENT_COLS=[
   {k:"id",t:"检查项ID"},{k:"mod",t:"所属模块"},{k:"cn",t:"检查项名称(中文)"},{k:"ver",t:"版本范围"},{k:"model",t:"产品型号"},
-  {k:"pt",t:"产品类型"},{k:"loc",t:"代码行数"},{k:"submitter",t:"最新提交人"},{k:"t",t:"提交时间"}
+  {k:"pt",t:"产品类型"},{k:"loc",t:"代码行数"},{k:"submitter",t:"最新提交人"},{k:"dept",t:"提交人部门"},{k:"t",t:"提交时间"}
 ];
+/**
+ * 提交人部门（一至三层路径）。
+ *
+ * 与后端同一口径：明细接口返回的 dept_path 就是「提交人所在部门的一至三层路径」，
+ * 这里由 SUBMITTERS 的 d1/d2/d3 拼出同样形状，保证 demo 与真实页面看到的一致。
+ */
+function deptPath(sub){
+  var s=SUBMITTERS[sub]||{};
+  return [s.d1,s.d2,s.d3].filter(function(x){ return x && x!=="-"; }).join(" > ")||"-";
+}
+/** 提交人部门的完整一至六层路径，用于悬停提示（与页签三的 data-tip 一致） */
+function deptFullPath(sub){
+  var s=SUBMITTERS[sub]||{};
+  return [s.d1,s.d2,s.d3,s.d4,s.d5,s.d6].filter(function(x){ return x && x!=="-"; }).join(" > ")||"-";
+}
 function renderRecent(){
   var list=recentItems();
   el("recentHead").innerHTML=RECENT_COLS.map(function(c){ return "<th>"+esc(c.t)+"</th>"; }).join("");
@@ -906,6 +921,7 @@ function renderRecent(){
     return "<tr><td class='mono'>"+esc(it.id)+"</td><td>"+esc(it.mod)+"</td><td>"+esc(it.cn)+"</td><td>"+esc(it.ver)+"</td><td>"+esc(it.model)+"</td>"+
       "<td><span class='badge pt'>"+esc(it.pt)+"</span></td><td>"+it.loc.toLocaleString()+"</td>"+
       "<td><span class='sub'><span class='avatar'>"+esc((s.name||"?").charAt(0))+"</span>"+esc(s.name||"-")+"</span> <span class='mono' style='color:var(--muted)'>"+esc(it.sub)+"</span></td>"+
+      "<td><div class='dept' data-tip='"+esc(deptFullPath(it.sub))+"'>"+esc(deptPath(it.sub))+"</div></td>"+
       "<td class='mono'>"+esc(parts[0])+" <span style='color:var(--muted)'>"+esc(parts[1]||"")+"</span></td></tr>";
   }).join("") : "<tr><td colspan='"+RECENT_COLS.length+"'><div class='empty'><div class='big'>▤</div>该时间范围内没有巡检项更新</div></td></tr>";
   el("recentCount").textContent="共 "+list.length+" 项";
@@ -1033,6 +1049,7 @@ function csv(rows, cols){
   var body=rows.map(function(it){
     return cols.map(function(c){
       var v = c.k==="submitter" ? ((SUBMITTERS[it.sub]||{}).name||"")+"("+it.sub+")"
+        : c.k==="dept" ? deptPath(it.sub)
         : c.k==="push" ? (it.push?"推送":"非推送")
         : c.k==="cost" ? it.cost.toFixed(1)
         : it[c.k];

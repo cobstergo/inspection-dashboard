@@ -1,6 +1,5 @@
 package com.inspectstats.service;
 
-import java.util.List;
 import java.util.Optional;
 
 import org.slf4j.Logger;
@@ -10,7 +9,7 @@ import org.springframework.stereotype.Service;
 /**
  * {@link EmployeeInfoService} 的**占位实现**（预留）。
  *
- * <p>链路已接通，但数据源尚未接入，因此永远返回空：按工号查不到员工，也拉不到部门数据。
+ * <p>链路已接通，但数据源尚未接入，因此永远返回空：按工号查不到员工，也就拿不到部门。
  * 效果是 —— 看板的「提交人姓名」回退为工号、「部门」一列为空，
  * 其余统计不受影响，且**不会报错**。</p>
  *
@@ -36,21 +35,6 @@ public class StubEmployeeInfoService implements EmployeeInfoService {
     public Optional<EmployeeInfo> findByEmpNo(String empNo) {
         warnOnce();
         return Optional.empty();
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>占位实现：数据源尚未接入，因此恒返回空列表；调用方
-     * （{@link EmployeeSyncService#refreshDepartments()}）据此保持
-     * {@code department} 表不变，而不是清空它。</p>
-     *
-     * @return 恒为空列表
-     */
-    @Override
-    public List<DepartmentInfo> fetchDepartments() {
-        warnOnce();
-        return List.of();
     }
 
     private void warnOnce() {

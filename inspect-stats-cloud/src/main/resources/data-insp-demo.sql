@@ -13,75 +13,47 @@ DELETE FROM insp_submit_record;
 DELETE FROM op_report;
 DELETE FROM insp_item;
 DELETE FROM employee;
-DELETE FROM department;
-
--- ============================================================
--- 部门维度表（树形，一至六层）
--- 「模块」即本表的**叶子节点**（dept_level 最深、无子部门的那层），不再单设模块表
--- ============================================================
-INSERT INTO department (dept_id, parent_id, dept_name, dept_level) VALUES
-('D1-NET',   NULL,      '网络产品线',     1),
-('D2-WL',    'D1-NET',  '无线产品部',     2),
-('D3-WL',    'D2-WL',   '无线研发中心',   3),
-('D4-WL',    'D3-WL',   '无线接入二部',   4),
-('D5-WL',    'D4-WL',   '覆盖优化组',     5),
-('D2-CN',    'D1-NET',  '核心网产品部',   2),
-('D3-CN',    'D2-CN',   '核心网研发中心', 3),
-('D4-CN',    'D3-CN',   '信令组',         4),
-('D2-OPS',   'D1-NET',  '网络运维部',     2),
-('D3-OPS',   'D2-OPS',  '运维支持中心',   3),
-('D4-OPS',   'D3-OPS',  '现场运维组',     4),
-('D5-OPS',   'D4-OPS',  '华南片区',       5),
-('D2-SEC',   'D1-NET',  '网络安全部',     2),
-('D3-SEC',   'D2-SEC',  '安全研究中心',   3),
-('D4-SEC',   'D3-SEC',  '漏洞挖掘组',     4),
-('D1-CLOUD', NULL,      '云与计算产品线', 1),
-('D2-CLOUD', 'D1-CLOUD','云平台部',       2),
-('D3-CLOUD', 'D2-CLOUD','云数据库中心',   3),
-('D4-CLOUD', 'D3-CLOUD','数据库组',       4),
-('D1-TERM',  NULL,      '终端产品线',     1),
-('D2-TERM',  'D1-TERM', '终端技术部',     2),
-('D3-TERM',  'D2-TERM', '终端协议中心',   3),
-('D4-TERM',  'D3-TERM', '协议栈组',       4);
 
 -- ============================================================
 -- 员工表（提交人员信息）
+-- dept_name 是员工所在部门名称，「提交人部门」列直接取它
 -- ============================================================
-INSERT INTO employee (emp_no, emp_name, dept_id, email, status, created_time) VALUES
-('A10256', '张伟', 'D5-WL',    'zhangwei@example.com', 'active', datetime('now','-520 day')),
-('A10412', '李娜', 'D4-CN',    'lina@example.com',     'active', datetime('now','-480 day')),
-('A10788', '王强', 'D4-CLOUD', 'wangqiang@example.com','active', datetime('now','-450 day')),
-('A10933', '赵敏', 'D5-OPS',   'zhaomin@example.com',  'active', datetime('now','-410 day')),
-('A11201', '陈晨', 'D4-TERM',  'chenchen@example.com', 'active', datetime('now','-360 day')),
-('A11475', '刘洋', 'D4-SEC',   'liuyang@example.com',  'active', datetime('now','-300 day'));
+INSERT INTO employee (emp_no, emp_name, dept_id, dept_name, email, status, created_time) VALUES
+('A10256', '张伟', 'D5-WL',    '覆盖优化组', 'zhangwei@example.com', 'active', datetime('now','-520 day')),
+('A10412', '李娜', 'D4-CN',    '信令组',     'lina@example.com',     'active', datetime('now','-480 day')),
+('A10788', '王强', 'D4-CLOUD', '数据库组',   'wangqiang@example.com','active', datetime('now','-450 day')),
+('A10933', '赵敏', 'D5-OPS',   '华南片区',   'zhaomin@example.com',  'active', datetime('now','-410 day')),
+('A11201', '陈晨', 'D4-TERM',  '协议栈组',   'chenchen@example.com', 'active', datetime('now','-360 day')),
+('A11475', '刘洋', 'D4-SEC',   '漏洞挖掘组', 'liuyang@example.com',  'active', datetime('now','-300 day'));
 
 -- ============================================================
 -- 巡检项主表（巡检项基本信息）
--- module_code 存的是**叶子部门**的 dept_id：模块即部门树的叶子节点
+-- dept_id / dept_name 是巡检项**自己的**所属部门，来源是上报人的部门：
+-- 演示数据里每个巡检项只有一位负责人上报，因此所属部门 = 该负责人的部门
 -- ============================================================
-INSERT INTO insp_item (item_id, module_code, item_name_cn, item_name_en, check_category, item_category,
+INSERT INTO insp_item (item_id, dept_id, dept_name, item_name_cn, item_name_en, check_category, item_category,
                        version_range, product_model, product_type, omrp_link, is_push,
                        onnet_cost_seconds, code_lines, is_active, status, created_time, updated_time) VALUES
-('INS-WL-0012',  'D5-WL',  '小区覆盖质量核查',       'Cell Coverage Check',          '网络质量', '覆盖类', 'V200R002-V220R001', 'NR800/NR2600', '分布式',   'https://omrp.example.com/insp/INS-WL-0012',  1, 2.6, 2840, 1, 'active',     datetime('now','-700 day'), datetime('now','-3 day')),
-('INS-CN-0033',  'D4-CN',  '信令链路状态核查',       'Signaling Link Check',         '可靠性',   '链路类', 'V210R001+',         'CloudCore',    '分布式',   'https://omrp.example.com/insp/INS-CN-0033',  1, 3.1, 3620, 1, 'active',     datetime('now','-690 day'), datetime('now','-8 day')),
-('INS-TR-0018',  'D5-OPS',  '光功率劣化检测',         'Optical Power Degrade',        '性能',     '光路类', 'V200R001+',         'OTN/PTN',      '闪存',     'https://omrp.example.com/insp/INS-TR-0018',  1, 1.9, 1980, 1, 'active',     datetime('now','-660 day'), datetime('now','-13 day')),
-('INS-DC-0007',  'D4-CLOUD',  '虚拟机资源利用率核查',   'VM Utilization Check',         '资源',     '容量类', 'V220R001+',         'FusionCloud',  '超融合',   'https://omrp.example.com/insp/INS-DC-0007',  0, 4.2, 4210, 1, 'active',     datetime('now','-640 day'), datetime('now','-18 day')),
-('INS-TM-0021',  'D4-TERM',  '终端协议栈一致性',       'Terminal Stack Conformance',   '一致性',   '协议类', 'V200R002-V210R002', '5G CPE',       '分布式',   'https://omrp.example.com/insp/INS-TM-0021',  0, 1.4, 1450, 0, 'deprecated', datetime('now','-620 day'), datetime('now','-23 day')),
-('INS-SEC-0009', 'D4-SEC', '高危漏洞暴露核查',       'Vuln Exposure Check',          '安全',     '漏洞类', 'V210R001+',         'All',          '数据保护', 'https://omrp.example.com/insp/INS-SEC-0009', 1, 2.2, 2360, 1, 'active',     datetime('now','-600 day'), datetime('now','-28 day')),
-('INS-WL-0027',  'D5-WL',  '干扰源定位分析',         'Interference Localization',    '性能',     '干扰类', 'V210R001+',         'NR800',        '分布式',   'https://omrp.example.com/insp/INS-WL-0027',  1, 2.9, 3120, 1, 'active',     datetime('now','-580 day'), datetime('now','-33 day')),
-('INS-CN-0045',  'D4-CN',  '用户面时延基线核查',     'UserPlane Latency Baseline',   '性能',     '时延类', 'V210R002+',         'CloudCore',    '超融合',   'https://omrp.example.com/insp/INS-CN-0045',  1, 3.4, 2680, 1, 'active',     datetime('now','-560 day'), datetime('now','-38 day')),
-('INS-DC-0015',  'D4-CLOUD',  '存储存活扇区巡检',       'Storage Bad Sector Inspect',   '可靠性',   '硬件类', 'V220R001+',         'OceanStor',    '闪存',     'https://omrp.example.com/insp/INS-DC-0015',  0, 1.8, 1740, 1, 'active',     datetime('now','-540 day'), datetime('now','-43 day')),
-('INS-TR-0034',  'D5-OPS',  '时钟同步偏差检测',       'Clock Sync Deviation',         '可靠性',   '同步类', 'V200R001+',         'PTN',          '数据保护', 'https://omrp.example.com/insp/INS-TR-0034',  1, 2.5, 2210, 1, 'active',     datetime('now','-520 day'), datetime('now','-48 day')),
-('INS-WL-0031',  'D5-WL',  '邻区关系一致性核查',     'Neighbor Relation Check',      '网络质量', '邻区类', 'V200R002+',         'NR800',        '闪存',     'https://omrp.example.com/insp/INS-WL-0031',  1, 2.1, 1980, 1, 'active',     datetime('now','-500 day'), datetime('now','-53 day')),
-('INS-CN-0052',  'D4-CN',  '网元心跳连通性检测',     'NE Heartbeat Check',           '可靠性',   '连通类', 'V210R001+',         'CloudCore',    '分布式',   'https://omrp.example.com/insp/INS-CN-0052',  0, 1.6, 1320, 0, 'deprecated', datetime('now','-480 day'), datetime('now','-58 day')),
-('INS-DC-0022',  'D4-CLOUD',  '分布式存储副本一致性',   'Replica Consistency',          '可靠性',   '副本类', 'V220R001+',         'FusionStorage','分布式',   'https://omrp.example.com/insp/INS-DC-0022',  0, 3.8, 3860, 1, 'active',     datetime('now','-460 day'), datetime('now','-63 day')),
-('INS-SEC-0017', 'D4-SEC', '弱口令基线核查',         'Weak Password Baseline',       '安全',     '基线类', 'V210R001+',         'All',          '数据保护', 'https://omrp.example.com/insp/INS-SEC-0017', 1, 1.2,  980, 0, 'deprecated', datetime('now','-440 day'), datetime('now','-68 day')),
-('INS-TM-0028',  'D4-TERM',  '终端能耗基线核查',       'Terminal Power Baseline',      '性能',     '能耗类', 'V200R002+',         '5G CPE',       '超融合',   'https://omrp.example.com/insp/INS-TM-0028',  0, 1.3, 1120, 0, 'deprecated', datetime('now','-420 day'), datetime('now','-73 day')),
-('INS-CN-0039',  'D4-CN',  '信令风暴防护核查',       'Signaling Storm Guard',        '安全',     '防护类', 'V210R002+',         'CloudCore',    '数据保护', 'https://omrp.example.com/insp/INS-CN-0039',  1, 2.8, 2540, 1, 'active',     datetime('now','-400 day'), datetime('now','-78 day')),
-('INS-WL-0040',  'D5-WL',  '上行底噪检测',           'Uplink Noise Floor Check',     '性能',     '底噪类', 'V210R001+',         'NR2600',       '分布式',   'https://omrp.example.com/insp/INS-WL-0040',  1, 1.9, 1560, 1, 'active',     datetime('now','-380 day'), datetime('now','-83 day')),
-('INS-DC-0031',  'D4-CLOUD',  '超融合节点健康巡检',     'HCI Node Health Check',        '可靠性',   '节点类', 'V220R001+',         'FusionCube',   '超融合',   'https://omrp.example.com/insp/INS-DC-0031',  1, 3.2, 3040, 1, 'active',     datetime('now','-360 day'), datetime('now','-88 day')),
-('INS-SEC-0024', 'D4-SEC', '数据备份完整性核查',     'Backup Integrity Check',       '数据保护', '备份类', 'V210R002+',         'All',          '数据保护', 'https://omrp.example.com/insp/INS-SEC-0024', 0, 2.4, 1880, 1, 'active',     datetime('now','-340 day'), datetime('now','-93 day')),
-('INS-TM-0033',  'D4-TERM',  '终端安全合规核查',       'Terminal Compliance Check',    '安全',     '合规类', 'V200R002+',         '5G CPE',       '数据保护', 'https://omrp.example.com/insp/INS-TM-0033',  1, 1.5, 1240, 1, 'active',     datetime('now','-320 day'), datetime('now','-98 day'));
+('INS-WL-0012', 'D5-WL',    '覆盖优化组', '小区覆盖质量核查',       'Cell Coverage Check',          '网络质量', '覆盖类', 'V200R002-V220R001', 'NR800/NR2600', '分布式',   'https://omrp.example.com/insp/INS-WL-0012',  1, 2.6, 2840, 1, 'active',     datetime('now','-700 day'), datetime('now','-3 day')),
+('INS-CN-0033', 'D4-CN',    '信令组',     '信令链路状态核查',       'Signaling Link Check',         '可靠性',   '链路类', 'V210R001+',         'CloudCore',    '分布式',   'https://omrp.example.com/insp/INS-CN-0033',  1, 3.1, 3620, 1, 'active',     datetime('now','-690 day'), datetime('now','-8 day')),
+('INS-TR-0018', 'D5-OPS',   '华南片区',   '光功率劣化检测',         'Optical Power Degrade',        '性能',     '光路类', 'V200R001+',         'OTN/PTN',      '闪存',     'https://omrp.example.com/insp/INS-TR-0018',  1, 1.9, 1980, 1, 'active',     datetime('now','-660 day'), datetime('now','-13 day')),
+('INS-DC-0007', 'D4-CLOUD', '数据库组',   '虚拟机资源利用率核查',   'VM Utilization Check',         '资源',     '容量类', 'V220R001+',         'FusionCloud',  '超融合',   'https://omrp.example.com/insp/INS-DC-0007',  0, 4.2, 4210, 1, 'active',     datetime('now','-640 day'), datetime('now','-18 day')),
+('INS-TM-0021', 'D4-TERM',  '协议栈组',   '终端协议栈一致性',       'Terminal Stack Conformance',   '一致性',   '协议类', 'V200R002-V210R002', '5G CPE',       '分布式',   'https://omrp.example.com/insp/INS-TM-0021',  0, 1.4, 1450, 0, 'deprecated', datetime('now','-620 day'), datetime('now','-23 day')),
+('INS-SEC-0009', 'D4-SEC',   '漏洞挖掘组', '高危漏洞暴露核查',       'Vuln Exposure Check',          '安全',     '漏洞类', 'V210R001+',         'All',          '数据保护', 'https://omrp.example.com/insp/INS-SEC-0009', 1, 2.2, 2360, 1, 'active',     datetime('now','-600 day'), datetime('now','-28 day')),
+('INS-WL-0027', 'D5-WL',    '覆盖优化组', '干扰源定位分析',         'Interference Localization',    '性能',     '干扰类', 'V210R001+',         'NR800',        '分布式',   'https://omrp.example.com/insp/INS-WL-0027',  1, 2.9, 3120, 1, 'active',     datetime('now','-580 day'), datetime('now','-33 day')),
+('INS-CN-0045', 'D4-CN',    '信令组',     '用户面时延基线核查',     'UserPlane Latency Baseline',   '性能',     '时延类', 'V210R002+',         'CloudCore',    '超融合',   'https://omrp.example.com/insp/INS-CN-0045',  1, 3.4, 2680, 1, 'active',     datetime('now','-560 day'), datetime('now','-38 day')),
+('INS-DC-0015', 'D4-CLOUD', '数据库组',   '存储存活扇区巡检',       'Storage Bad Sector Inspect',   '可靠性',   '硬件类', 'V220R001+',         'OceanStor',    '闪存',     'https://omrp.example.com/insp/INS-DC-0015',  0, 1.8, 1740, 1, 'active',     datetime('now','-540 day'), datetime('now','-43 day')),
+('INS-TR-0034', 'D5-OPS',   '华南片区',   '时钟同步偏差检测',       'Clock Sync Deviation',         '可靠性',   '同步类', 'V200R001+',         'PTN',          '数据保护', 'https://omrp.example.com/insp/INS-TR-0034',  1, 2.5, 2210, 1, 'active',     datetime('now','-520 day'), datetime('now','-48 day')),
+('INS-WL-0031', 'D5-WL',    '覆盖优化组', '邻区关系一致性核查',     'Neighbor Relation Check',      '网络质量', '邻区类', 'V200R002+',         'NR800',        '闪存',     'https://omrp.example.com/insp/INS-WL-0031',  1, 2.1, 1980, 1, 'active',     datetime('now','-500 day'), datetime('now','-53 day')),
+('INS-CN-0052', 'D4-CN',    '信令组',     '网元心跳连通性检测',     'NE Heartbeat Check',           '可靠性',   '连通类', 'V210R001+',         'CloudCore',    '分布式',   'https://omrp.example.com/insp/INS-CN-0052',  0, 1.6, 1320, 0, 'deprecated', datetime('now','-480 day'), datetime('now','-58 day')),
+('INS-DC-0022', 'D4-CLOUD', '数据库组',   '分布式存储副本一致性',   'Replica Consistency',          '可靠性',   '副本类', 'V220R001+',         'FusionStorage','分布式',   'https://omrp.example.com/insp/INS-DC-0022',  0, 3.8, 3860, 1, 'active',     datetime('now','-460 day'), datetime('now','-63 day')),
+('INS-SEC-0017', 'D4-SEC',   '漏洞挖掘组', '弱口令基线核查',         'Weak Password Baseline',       '安全',     '基线类', 'V210R001+',         'All',          '数据保护', 'https://omrp.example.com/insp/INS-SEC-0017', 1, 1.2,  980, 0, 'deprecated', datetime('now','-440 day'), datetime('now','-68 day')),
+('INS-TM-0028', 'D4-TERM',  '协议栈组',   '终端能耗基线核查',       'Terminal Power Baseline',      '性能',     '能耗类', 'V200R002+',         '5G CPE',       '超融合',   'https://omrp.example.com/insp/INS-TM-0028',  0, 1.3, 1120, 0, 'deprecated', datetime('now','-420 day'), datetime('now','-73 day')),
+('INS-CN-0039', 'D4-CN',    '信令组',     '信令风暴防护核查',       'Signaling Storm Guard',        '安全',     '防护类', 'V210R002+',         'CloudCore',    '数据保护', 'https://omrp.example.com/insp/INS-CN-0039',  1, 2.8, 2540, 1, 'active',     datetime('now','-400 day'), datetime('now','-78 day')),
+('INS-WL-0040', 'D5-WL',    '覆盖优化组', '上行底噪检测',           'Uplink Noise Floor Check',     '性能',     '底噪类', 'V210R001+',         'NR2600',       '分布式',   'https://omrp.example.com/insp/INS-WL-0040',  1, 1.9, 1560, 1, 'active',     datetime('now','-380 day'), datetime('now','-83 day')),
+('INS-DC-0031', 'D4-CLOUD', '数据库组',   '超融合节点健康巡检',     'HCI Node Health Check',        '可靠性',   '节点类', 'V220R001+',         'FusionCube',   '超融合',   'https://omrp.example.com/insp/INS-DC-0031',  1, 3.2, 3040, 1, 'active',     datetime('now','-360 day'), datetime('now','-88 day')),
+('INS-SEC-0024', 'D4-SEC',   '漏洞挖掘组', '数据备份完整性核查',     'Backup Integrity Check',       '数据保护', '备份类', 'V210R002+',         'All',          '数据保护', 'https://omrp.example.com/insp/INS-SEC-0024', 0, 2.4, 1880, 1, 'active',     datetime('now','-340 day'), datetime('now','-93 day')),
+('INS-TM-0033', 'D4-TERM',  '协议栈组',   '终端安全合规核查',       'Terminal Compliance Check',    '安全',     '合规类', 'V200R002+',         '5G CPE',       '数据保护', 'https://omrp.example.com/insp/INS-TM-0033',  1, 1.5, 1240, 1, 'active',     datetime('now','-320 day'), datetime('now','-98 day'));
 
 -- ============================================================
 -- 巡检项版本表（每个巡检项取 version_range 的主版本）

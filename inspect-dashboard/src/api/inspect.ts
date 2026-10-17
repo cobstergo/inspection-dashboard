@@ -39,8 +39,8 @@ export interface InspectKpi {
 export interface InspectOverview {
   kpi: InspectKpi;
   product_types: NameValue[];
+  /** 各部门巡检项数量：按巡检项所属部门分组 */
   departments: NameValue[];
-  modules: NameValue[];
   versions: NameValue[];
   daily: DailySeries;
   quarters: QuarterPoint[];
@@ -73,8 +73,10 @@ export interface OpsComparison {
 /** 巡检项明细行（页签三 / 页签四共用） */
 export interface InspectItem {
   item_id: string;
-  module_code: string | null;
-  module_name: string | null;
+  /** 巡检项所属部门编码（来自上报人的部门） */
+  dept_id: string | null;
+  /** 巡检项所属部门名称（来自上报人的部门） */
+  dept_name: string | null;
   item_name_cn: string;
   item_name_en: string | null;
   check_category: string | null;
@@ -89,9 +91,8 @@ export interface InspectItem {
   is_active: number | null;
   emp_no: string | null;
   emp_name: string | null;
-  dept_name: string | null;
-  dept_path: string | null;
-  dept_path_full: string | null;
+  /** 最新提交人所在部门名称（employee.dept_name） */
+  emp_dept_name: string | null;
   submit_time: string | null;
 }
 
@@ -167,7 +168,7 @@ export const PRODUCT_TYPES = ['分布式', '闪存', '超融合', '数据保护'
  *
  * @param range       时间范围（天），仅支持 7 / 14 / 30 / 90，越界时后端返回 1001
  * @param productType 产品类型筛选，空表示全部；传入后 KPI 与全部图表均只统计该类型
- * @returns 聚合结果，含 KPI、领域/部门/模块/版本分布、每日与季度序列
+ * @returns 聚合结果，含 KPI、领域/部门/版本分布、每日与季度序列
  */
 export async function fetchOverview(range = 14, productType?: string): Promise<InspectOverview> {
   const { data } = await api.get('/stats/overview', {

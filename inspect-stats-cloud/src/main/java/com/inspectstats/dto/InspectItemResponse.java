@@ -12,11 +12,15 @@ import lombok.NoArgsConstructor;
  *
  * <p>字段与数据库中英文字段映射见 docs/巡检统计运营看板设计文档.md 第 9 章。</p>
  *
- * <p><b>字段保持可空是有意的</b>：{@code insp_item} 的模块、产品类型、版本范围等列
+ * <p><b>字段保持可空是有意的</b>：{@code insp_item} 的部门、产品类型、版本范围等列
  * 本来就允许为空（上报占位登记的巡检项就是「只有ID和名称」），前端要靠 {@code null}
  * 与空串的区别来决定显示空白还是 {@code -}。因此这里是 {@code Optional} 的落地边界 ——
  * 服务层算完统一 {@code orElse(null)}，DTO 里不放 {@code Optional}
  * （Jackson 会把它序列化成对象，破坏契约）。</p>
+ *
+ * <p><b>两个部门不要混</b>：{@link #deptId} / {@link #deptName} 是**巡检项自己的**
+ * 所属部门；{@link #empDeptName} 是**最新提交人**所在部门。部门没有维度表，
+ * 也不再输出一至六层的部门路径。</p>
  */
 @Data
 @Builder
@@ -27,13 +31,13 @@ public class InspectItemResponse {
     @JsonProperty("item_id")
     private String itemId;
 
-    /** 所属模块编码（= 叶子部门的 dept_id，模块即 department 的叶子节点） */
-    @JsonProperty("module_code")
-    private String moduleCode;
+    /** 巡检项所属部门编码，来自上报人的部门 */
+    @JsonProperty("dept_id")
+    private String deptId;
 
-    /** 所属模块名称（department.dept_name，叶子节点） */
-    @JsonProperty("module_name")
-    private String moduleName;
+    /** 巡检项所属部门名称，来自上报人的部门 */
+    @JsonProperty("dept_name")
+    private String deptName;
 
     /** 检查项名称(中文) */
     @JsonProperty("item_name_cn")
@@ -91,17 +95,9 @@ public class InspectItemResponse {
     @JsonProperty("emp_name")
     private String empName;
 
-    /** 提交人所属部门名称（叶子部门） */
-    @JsonProperty("dept_name")
-    private String deptName;
-
-    /** 提交人部门一至三层路径，如「网络产品线 > 无线产品部 > 无线研发中心」 */
-    @JsonProperty("dept_path")
-    private String deptPath;
-
-    /** 提交人部门完整一至六层路径（无层级时不足六段） */
-    @JsonProperty("dept_path_full")
-    private String deptPathFull;
+    /** 最新提交人所在部门名称（employee.dept_name） */
+    @JsonProperty("emp_dept_name")
+    private String empDeptName;
 
     /** 最新提交时间 yyyy-MM-dd HH:mm:ss */
     @JsonProperty("submit_time")

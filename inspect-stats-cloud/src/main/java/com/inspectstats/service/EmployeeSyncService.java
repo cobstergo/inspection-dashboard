@@ -1,31 +1,32 @@
 package com.inspectstats.service;
 
-import java.util.List;
 import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import com.inspectstats.common.DateRanges;
+import com.inspectstats.common.RowValues;
 import com.inspectstats.common.Texts;
 import com.inspectstats.mapper.EmployeeMapper;
 
 /**
- * 员工与部门维度表同步服务。
+ * 员工资料同步服务。
  *
- * <p>职责有两块：</p>
+ * <p>职责有两个，都围绕「按工号补全员工」这一件事：</p>
  * <ol>
- *   <li><b>按工号补全单个员工</b>（{@link #syncByEmpNo(String)}）——
- *       上报接口在落库后调用它，把姓名、部门等资料补进 {@code employee} 表</li>
- *   <li><b>全量刷新部门树</b>（{@link #refreshDepartments()}）——
- *       从 {@link EmployeeInfoService} 拉取最新组织架构，UPSERT 进 {@code department} 表；
- *       另有一个每日定时任务兜底</li>
+ *   <li><b>补全员工资料</b>（{@link #syncByEmpNo(String)}）——
+ *       上报接口在落库时调用它，把姓名、部门补进 {@code employee} 表</li>
+ *   <li><b>回查员工所在部门</b>（{@link #findDepartment(String)}）——
+ *       上报接口据此把上报人的部门写成巡检项的**所属部门**</li>
  * </ol>
  *
  * <p><b>数据来源是预留的。</b> 当前的 {@link StubEmployeeInfoService} 永远返回空，
- * 因此两个方法都不会写入任何数据 —— 链路通、不报错、留白。接入真实数据源后自动生效。</p>
+ * 因此补全不会写入任何数据 —— 链路通、不报错、留白。接入真实数据源后自动生效。</p>
+ *
+ * <p>部门没有独立的维度表，也没有定时刷新任务：部门就是员工身上的
+ * {@code dept_id} / {@code dept_name} 两个字段，跟着员工资料一起更新。</p>
  */
 @Service
 public class EmployeeSyncService {
@@ -37,8 +38,8 @@ public class EmployeeSyncService {
     /**
      * 构造服务。
      *
-     * @param employeeInfoService 员工与部门基础信息的数据来源；默认注入的是永远返回空的占位实现
-     * @param employeeMapper      员工表与部门维度表的写入 Mapper
+     * @param employeeInfoService 员工基础信息的数据来源；默认注入的是永远返回空的占位实现
+     * @param employeeMapper      员工表的写入 Mapper
      */
     public EmployeeSyncService(EmployeeInfoService employeeInfoService, EmployeeMapper employeeMapper) {
         this.employeeInfoService = employeeInfoService;
@@ -69,6 +70,23 @@ public class EmployeeSyncService {
     }
 
     /**
+     * 回查员工所在部门。
+     *
+     * <p>只认「有部门名称」的记录：巡检项的所属部门要展示名称，只拿到编码没有意义，
+     * 因此名称缺失时按「查不到」处理。</p>
+     *
+     * @param empNo 工号
+     * @return 员工所在部门；员工不存在或部门名称为空时返回 {@link Optional#empty()}
+     */
+    public Optional<EmployeeDept> findDepartment(String empNo) {
+        return Texts.trimmed(empNo)
+                .flatMap(no -> Optional.ofNullable(employeeMapper.findDepartmentByEmpNo(no)))
+                .flatMap(row -> RowValues.optStr(row, "dept_name")
+                        .map(name -> new EmployeeDept(
+                                RowValues.optStr(row, "dept_id").orElse(null), name)));
+    }
+
+    /**
      * 把查到的员工资料 UPSERT 进 {@code employee} 表。
      *
      * @param info 数据源返回的员工资料
@@ -76,56 +94,27 @@ public class EmployeeSyncService {
      */
     private boolean upsertProfile(EmployeeInfoService.EmployeeInfo info) {
         employeeMapper.upsertEmployee(new EmployeeMapper.EmployeeParam(
-                info.empNo(), info.empName(), info.deptId(), info.email(), info.status(), DateRanges.nowTimestamp()));
-        log.info(
-                "Employee profile filled: empNo={}, empName={}, deptId={}",
                 info.empNo(),
                 info.empName(),
-                info.deptId());
+                info.deptId(),
+                info.deptName(),
+                info.email(),
+                info.status(),
+                DateRanges.nowTimestamp()));
+        log.info(
+                "Employee profile filled: empNo={}, empName={}, deptId={}, deptName={}",
+                info.empNo(),
+                info.empName(),
+                info.deptId(),
+                info.deptName());
         return true;
     }
 
     /**
-     * 全量刷新部门维度表。
+     * 员工所在部门（编码 + 名称）。
      *
-     * <p>数据源返回空列表时**保持原表不变**（不做删除），避免数据源临时不可用把组织架构清空。
-     * 数据源若返回 {@code null}，同样按「没有可刷新的数据」处理。</p>
-     *
-     * @return 本次刷新的部门节点数；0 表示数据源未返回数据
+     * @param deptId   部门编码，可为 null
+     * @param deptName 部门名称，一定有值 —— 空白结果在 {@link #findDepartment(String)} 里已被过滤
      */
-    public int refreshDepartments() {
-        List<EmployeeInfoService.DepartmentInfo> departments =
-                Optional.ofNullable(employeeInfoService.fetchDepartments()).orElseGet(List::of);
-        if (departments.isEmpty()) {
-            log.debug("Department source returned no data, skipping refresh (table left unchanged)");
-            return 0;
-        }
-        int count = 0;
-        for (EmployeeInfoService.DepartmentInfo dept : departments) {
-            employeeMapper.upsertDepartment(new EmployeeMapper.DepartmentParam(
-                    dept.deptId(), dept.parentId(), dept.deptName(), dept.deptLevel()));
-            count++;
-        }
-        log.info(
-                "Department table refreshed: {} nodes upserted, {} rows in total",
-                count,
-                employeeMapper.countDepartments());
-        return count;
-    }
-
-    /**
-     * 每日兜底刷新部门维度表。
-     *
-     * <p>默认每天 02:00 执行，可用 {@code inspect.schedule.department-refresh-cron} 覆盖。
-     * 数据源未接入时是一次空操作。</p>
-     */
-    @Scheduled(cron = "${inspect.schedule.department-refresh-cron:0 0 2 * * *}")
-    public void refreshDepartmentsDaily() {
-        try {
-            refreshDepartments();
-        } catch (Exception e) {
-            // 定时任务不能因为一次失败而停摆
-            log.error("Scheduled department refresh failed", e);
-        }
-    }
+    public record EmployeeDept(String deptId, String deptName) {}
 }

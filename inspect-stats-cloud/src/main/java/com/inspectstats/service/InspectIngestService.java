@@ -26,13 +26,19 @@ import com.inspectstats.mapper.InspectIngestMapper;
  * <p>把端上上报的巡检结果按 {@code docs/巡检统计数据库设计.md} 的模型落库：</p>
  * <ol>
  *   <li><b>{@code insp_submit_record}</b> —— 追加一条提交记录，供「最新更新」「每日更新」
- *       「季度统计」「提交人排行」「运营对比分析」聚合。这是本服务**唯一**写入的业务表。</li>
- *   <li><b>巡检项占位</b> —— 上报的巡检项不在目录里时，补一条 {@code status='unregistered'}
- *       的占位记录（只写上报带来的信息，绝不覆盖目录已有的字段）。看板的明细列表是从
- *       {@code insp_item} 出发的，没有这条占位，上报了也看不到。</li>
+ *       「季度统计」「提交人排行」「运营对比分析」聚合。这是本服务**主要**写入的业务表。</li>
+ *   <li><b>巡检项占位与所属部门</b> —— 上报的巡检项不在目录里时，补一条
+ *       {@code status='unregistered'} 的占位记录（只写上报带来的信息，绝不覆盖目录已有的字段）；
+ *       目录里已有时，只刷新它的**所属部门**。看板的明细列表是从 {@code insp_item} 出发的，
+ *       没有这条占位，上报了也看不到。</li>
  *   <li><b>员工资料</b> —— 交给 {@link EmployeeSyncService#syncByEmpNo(String)} 按工号补全
- *       （预留的数据源未接入时是空操作）</li>
+ *       （预留的数据源未接入时是空操作），随后用
+ *       {@link EmployeeSyncService#findDepartment(String)} 取回上报人的部门</li>
  * </ol>
+ *
+ * <p><b>巡检项所属部门的口径</b>：上报人的部门就是该巡检项的所属部门，以**最后一次上报**为准
+ * （{@code insp_item.dept_id} / {@code dept_name}）。因此这里先补全员工资料、再写巡检项 ——
+ * 顺序反了就取不到部门。</p>
  *
  * <p>因此上报只需「工号 + 巡检项ID + OMRP 链接」这几项关键信息即可完成入库；
  * 报文里其余字段（目标、分类、代码行数等）当前不落库，需要时从巡检项主数据取。</p>
@@ -69,9 +75,9 @@ public class InspectIngestService {
     /**
      * 受理单条上报并入库。
      *
-     * <p><b>只写 {@code insp_submit_record} 一张表。</b> 员工资料由
-     * {@link EmployeeSyncService} 按工号补全，巡检项资料由内置主数据 + 每日刷新任务维护 ——
-     * 上报不负责建员工、也不负责建巡检项。</p>
+     * <p>写 {@code insp_submit_record}，并顺带维护 {@code insp_item} 的占位记录与所属部门。
+     * 员工资料由 {@link EmployeeSyncService} 按工号补全，巡检项资料由内置主数据 +
+     * 每日刷新任务维护 —— 上报不负责建员工、也不负责建巡检项。</p>
      *
      * <p>幂等：同一 {@code requestId} 重复上报时不再写入，直接返回首次的标识并置
      * {@code isDuplicate=true}。判重依据是 {@code insp_submit_record.remark}。</p>
@@ -114,6 +120,10 @@ public class InspectIngestService {
                 ? InspectVocabulary.SUBMIT_TYPE_UPDATE
                 : InspectVocabulary.SUBMIT_TYPE_NEW;
 
+        // 先补全上报人资料并取回其部门 —— 巡检项的所属部门就是上报人的部门，
+        // 顺序反了就取不到，占位记录也只能带着空部门落库
+        Optional<EmployeeSyncService.EmployeeDept> reporterDept = reporterDepartment(empNo);
+
         // 目录里没有这个巡检项时先登记一条占位记录。
         // 否则提交记录虽然落库了，却不会出现在「最新更新的巡检项」等明细列表里
         // —— 那些查询是从 insp_item 出发的。占位只写上报带来的信息，
@@ -123,22 +133,27 @@ public class InspectIngestService {
             String placeholderName = Texts.firstNonBlank(item.getTargetFriendlyName(), item.getTarget())
                     .orElse(itemId);
             ingestMapper.insertPlaceholderItem(new InspectIngestMapper.PlaceholderItemParam(
-                    itemId, placeholderName, versionCode, omrpLink, InspectVocabulary.ITEM_STATUS_UNREGISTERED, now));
+                    itemId,
+                    reporterDept.map(EmployeeSyncService.EmployeeDept::deptId).orElse(null),
+                    reporterDept.map(EmployeeSyncService.EmployeeDept::deptName).orElse(null),
+                    placeholderName,
+                    versionCode,
+                    omrpLink,
+                    InspectVocabulary.ITEM_STATUS_UNREGISTERED,
+                    now));
             log.info(
                     "Inspection item not in catalogue, registered a placeholder: itemId={}, name={}",
                     itemId,
                     placeholderName);
+        } else {
+            // 目录里已有：只刷新所属部门，绝不覆盖主数据里的其它字段。
+            // 取不到部门时保持原值 —— 用空值覆盖等于丢数据，而不是「以最后一次上报为准」
+            reporterDept.ifPresent(dept -> ingestMapper.updateItemDepartment(
+                    new InspectIngestMapper.ItemDepartmentParam(itemId, dept.deptId(), dept.deptName())));
         }
 
         ingestMapper.insertSubmitRecord(new InspectIngestMapper.SubmitRecordParam(
                 itemId, empNo, omrpLink, versionCode, submitType, submitTime, requestId));
-
-        // 按工号补全员工资料：数据源未接入时是空操作，且任何异常都不应让上报失败
-        try {
-            employeeSyncService.syncByEmpNo(empNo);
-        } catch (Exception e) {
-            log.warn("Employee profile fill failed, report still accepted: empNo={}", empNo, e);
-        }
 
         log.info(
                 "Report ingested: client={}, requestId={}, itemId={}, empNo={}, omrp={}, type={}",
@@ -151,6 +166,25 @@ public class InspectIngestService {
                 submitType);
 
         return new IngestResult(trackIdOf(requestId), now, false);
+    }
+
+    /**
+     * 补全上报人资料并取回其部门。
+     *
+     * <p>整段都吞掉异常：补全员工资料与回查部门都是「顺带做的事」，
+     * 任何失败都不应让上报本身失败，最差的结果只是巡检项的所属部门保持原值。</p>
+     *
+     * @param empNo 上报人工号
+     * @return 上报人所在部门；数据源未接入、员工不存在或查询失败时为 {@link Optional#empty()}
+     */
+    private Optional<EmployeeSyncService.EmployeeDept> reporterDepartment(String empNo) {
+        try {
+            employeeSyncService.syncByEmpNo(empNo);
+            return employeeSyncService.findDepartment(empNo);
+        } catch (Exception e) {
+            log.warn("Employee profile fill failed, report still accepted: empNo={}", empNo, e);
+            return Optional.empty();
+        }
     }
 
     /**

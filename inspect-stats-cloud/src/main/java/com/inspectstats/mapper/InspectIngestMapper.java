@@ -5,18 +5,21 @@ import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 /**
  * 上报数据入库 Mapper（MyBatis，注解式 SQL）。
  *
- * <p><b>职责已收窄为只写 {@code insp_submit_record}</b>（外加为目录中没有的巡检项补一条占位记录）。
- * 按整体数据逻辑：</p>
+ * <p><b>职责已收窄为只写 {@code insp_submit_record}</b>（外加维护 {@code insp_item} 的
+ * 占位记录与所属部门）。按整体数据逻辑：</p>
  * <ul>
  *   <li><b>员工</b>（姓名、部门）由 {@code EmployeeSyncService} 按工号补全，
  *       见 {@link EmployeeMapper} —— 上报报文只带工号，不负责员工建档</li>
- *   <li><b>巡检项</b>（基本信息、模块、产品类型、版本号）由内置主数据 +
+ *   <li><b>巡检项</b>（基本信息、产品类型、版本号）由内置主数据 +
  *       每日刷新任务维护，见 {@code InspectItemMasterService} —— 上报不负责维护目录，
  *       但会让未登记的巡检项以占位形式出现，避免上报了却看不到</li>
+ *   <li><b>巡检项所属部门</b>由上报顺带写入：上报人的部门就是该巡检项的所属部门，
+ *       以最后一次上报为准（见 {@link #updateItemDepartment(ItemDepartmentParam)}）</li>
  * </ul>
  *
  * <p>因此上报只需落一条提交记录；员工与巡检项资料缺失时看板会归入「未分类」，
@@ -65,8 +68,8 @@ public interface InspectIngestMapper {
     /**
      * 为目录中不存在的巡检项登记一条**占位记录**。
      *
-     * <p>只写上报确实带来的信息（名称、版本、OMRP 链接），其余留空；
-     * 模块、产品类型等需要人工/主数据补全，看板会先归入「未分类」。
+     * <p>只写上报确实带来的信息（名称、版本、OMRP 链接）以及上报人的部门，其余留空；
+     * 产品类型等需要人工/主数据补全，看板会先归入「未分类」。
      * {@code status} 由调用方传入（{@code InspectVocabulary.ITEM_STATUS_UNREGISTERED}），
      * 便于事后挑出来补全：</p>
      *
@@ -78,14 +81,29 @@ public interface InspectIngestMapper {
      * @param placeholder 占位记录，字段含义见 {@link PlaceholderItemParam}
      * @return 受影响行数；目录中已有该巡检项时为 0
      */
-    @Insert("INSERT INTO insp_item (item_id, module_code, item_name_cn, item_name_en, check_category, "
+    @Insert("INSERT INTO insp_item (item_id, dept_id, dept_name, item_name_cn, item_name_en, check_category, "
             + "item_category, version_range, version_code, product_model, product_type, omrp_link, is_push, "
             + "onnet_cost_seconds, code_lines, is_active, status, created_time, updated_time) "
-            + "VALUES (#{itemId}, NULL, #{itemNameCn}, NULL, NULL, "
+            + "VALUES (#{itemId}, #{deptId}, #{deptName}, #{itemNameCn}, NULL, NULL, "
             + "NULL, NULL, #{versionCode}, NULL, NULL, #{omrpLink}, 0, "
             + "NULL, 0, 1, #{status}, #{now}, #{now}) "
             + "ON CONFLICT (item_id) DO NOTHING")
     int insertPlaceholderItem(PlaceholderItemParam placeholder);
+
+    /**
+     * 用本次上报人的部门覆盖巡检项的所属部门。
+     *
+     * <p><b>口径：以最后一次上报人的部门为准。</b> 巡检项的所属部门不是人工维护的字段，
+     * 而是「谁上报过它、那个人属于哪个部门」的结果，因此这里直接覆盖，不做冲突判断。</p>
+     *
+     * <p>调用方只在确实拿到部门名称时才调用本方法 —— {@code dept_name} 为空的 UPDATE
+     * 会把已有的部门抹掉，那不是「以最后一次上报为准」，而是丢数据。</p>
+     *
+     * @param item 巡检项ID与新的所属部门，字段含义见 {@link ItemDepartmentParam}
+     * @return 受影响行数；巡检项不存在时为 0
+     */
+    @Update("UPDATE insp_item SET dept_id = #{deptId}, dept_name = #{deptName} WHERE item_id = #{itemId}")
+    int updateItemDepartment(ItemDepartmentParam item);
 
     /**
      * 追加一条提交记录，是「最新更新的巡检项」「每日更新」「季度统计」的数据来源。
@@ -119,6 +137,8 @@ public interface InspectIngestMapper {
      * {@code insp_item} 占位记录的一次写入。
      *
      * @param itemId      检查项ID
+     * @param deptId      所属部门编码（取上报人的部门），可为 null
+     * @param deptName    所属部门名称（取上报人的部门），可为 null
      * @param itemNameCn  名称，取报文的 target_friendly_name，缺省回退 target，再回退 itemId
      * @param versionCode 本次上报的模板版本
      * @param omrpLink    上报携带的 OMRP 链接
@@ -126,7 +146,23 @@ public interface InspectIngestMapper {
      * @param now         当前时间（yyyy-MM-dd HH:mm:ss，UTC）
      */
     record PlaceholderItemParam(
-            String itemId, String itemNameCn, String versionCode, String omrpLink, String status, String now) {}
+            String itemId,
+            String deptId,
+            String deptName,
+            String itemNameCn,
+            String versionCode,
+            String omrpLink,
+            String status,
+            String now) {}
+
+    /**
+     * 巡检项所属部门的一次更新。
+     *
+     * @param itemId   检查项ID
+     * @param deptId   所属部门编码（取上报人的部门），可为 null
+     * @param deptName 所属部门名称（取上报人的部门），调用方保证非空白
+     */
+    record ItemDepartmentParam(String itemId, String deptId, String deptName) {}
 
     /**
      * {@code insp_submit_record} 的一条待写入记录。

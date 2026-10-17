@@ -26,11 +26,8 @@ public class InspectStatsOverviewResponse {
     @JsonProperty("product_types")
     private List<NameValue> productTypes;
 
-    /** 各部门巡检项数量（横向条形 Top8） */
+    /** 各部门巡检项数量：按巡检项**所属部门**分组 */
     private List<NameValue> departments;
-
-    /** 所属模块统计（横向条形） */
-    private List<NameValue> modules;
 
     /** 对应巡检项版本（横向条形） */
     private List<NameValue> versions;

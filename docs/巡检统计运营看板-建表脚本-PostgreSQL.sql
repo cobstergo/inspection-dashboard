@@ -1,15 +1,15 @@
 -- ============================================================================
 -- 巡检统计运营看板 —— 建表脚本（PostgreSQL）
 -- ============================================================================
--- 内容：看板所需的 5 张表（DDL + 字段中文注释 + 索引）
+-- 版本：v3.0（去掉部门维度表：部门只作为名称字段挂在员工与巡检项上）
+-- 内容：看板所需的 4 张表（DDL + 字段中文注释 + 索引）
 -- 基线：PostgreSQL 12+
 -- 依据：docs/巡检统计数据库设计.md 第 2、3 章
 -- 配套：docs/巡检统计运营看板-建表脚本-SQLite.sql（同构的 SQLite 版，默认 profile 用）
 --
 -- 表清单
---   department          部门维度（树形，一至六层）；**叶子节点即「模块」**
---   employee            员工（提交人员信息）
---   insp_item           巡检项主表（巡检项基本信息，含 version_code 精确版本）
+--   employee            员工（提交人员信息，含 dept_id / dept_name 部门名称）
+--   insp_item           巡检项主表（巡检项基本信息，含所属部门与 version_code 精确版本）
 --   insp_submit_record  提交记录
 --   op_report           运营对比分析报告
 --
@@ -22,38 +22,21 @@
 --   3. 未声明外键约束，与设计文档及应用内置 schema 保持一致；
 --      表间关系在对应列的注释中标注。
 --   4. 时间列统一使用 TIMESTAMP（不含时区）。若需跨时区部署建议改为 TIMESTAMPTZ。
+--   5. **没有部门维度表**：部门就是一个名称字段。员工身上的部门是 employee.dept_name；
+--      巡检项身上的部门是巡检项自己的属性（insp_item.dept_id / dept_name），
+--      取「最后一次上报人的部门」。页面上不再展示一至六层的部门路径。
+--      老库迁移见 docs/数据库迁移-去掉部门表.sql。
 -- ============================================================================
 
 
 -- ============================================================================
--- 1. department —— 部门维度（树形，一至六层）
---    注：「模块」即本表的叶子节点（dept_level 最深、无子部门的那层），不单设模块表
--- ============================================================================
-CREATE TABLE department (
-    dept_id    VARCHAR(32)  NOT NULL,
-    parent_id  VARCHAR(32),
-    dept_name  VARCHAR(128) NOT NULL,
-    dept_level SMALLINT     NOT NULL,
-    CONSTRAINT pk_department PRIMARY KEY (dept_id)
-);
-
-COMMENT ON TABLE  department IS '部门维度表（树形，一至六层）';
-COMMENT ON COLUMN department.dept_id IS '部门编码（主键）';
-COMMENT ON COLUMN department.parent_id IS '上级部门编码；根节点为 NULL';
-COMMENT ON COLUMN department.dept_name IS '部门名称';
-COMMENT ON COLUMN department.dept_level IS '层级：1=一层部门 … 6=六层部门';
-
-CREATE INDEX idx_department_parent ON department (parent_id);
-CREATE INDEX idx_department_level  ON department (dept_level);
-
-
--- ============================================================================
--- 2. employee —— 员工（提交人员信息）
+-- 1. employee —— 员工（提交人员信息）
 -- ============================================================================
 CREATE TABLE employee (
     emp_no       VARCHAR(32)  NOT NULL,
     emp_name     VARCHAR(64)  NOT NULL,
     dept_id      VARCHAR(32),
+    dept_name    VARCHAR(128),
     email        VARCHAR(128),
     status       VARCHAR(16),
     created_time TIMESTAMP,
@@ -63,20 +46,24 @@ CREATE TABLE employee (
 COMMENT ON TABLE  employee IS '员工表（提交人员信息）';
 COMMENT ON COLUMN employee.emp_no IS '工号（主键）';
 COMMENT ON COLUMN employee.emp_name IS '姓名';
-COMMENT ON COLUMN employee.dept_id IS '当前所属部门（叶子节点），关联 department.dept_id';
+COMMENT ON COLUMN employee.dept_id IS '所在部门编码';
+COMMENT ON COLUMN employee.dept_name IS '所在部门名称；看板「提交人部门」直接取本列';
 COMMENT ON COLUMN employee.email IS '邮箱';
 COMMENT ON COLUMN employee.status IS '在职状态，如 active';
 COMMENT ON COLUMN employee.created_time IS '创建时间';
 
-CREATE INDEX idx_employee_dept ON employee (dept_id);
+CREATE INDEX idx_employee_dept      ON employee (dept_id);
+CREATE INDEX idx_employee_dept_name ON employee (dept_name);
 
 
 -- ============================================================================
--- 3. insp_item —— 巡检项主表（巡检项基本信息）
+-- 2. insp_item —— 巡检项主表（巡检项基本信息）
+--    所属部门是**巡检项自己的属性**，来源是上报人的部门：以最后一次上报为准
 -- ============================================================================
 CREATE TABLE insp_item (
     item_id            VARCHAR(32)  NOT NULL,
-    module_code        VARCHAR(32),
+    dept_id            VARCHAR(32),
+    dept_name          VARCHAR(128),
     item_name_cn       VARCHAR(255) NOT NULL,
     item_name_en       VARCHAR(255),
     check_category     VARCHAR(64),
@@ -98,7 +85,8 @@ CREATE TABLE insp_item (
 
 COMMENT ON TABLE  insp_item IS '巡检项主表（巡检项基本信息）';
 COMMENT ON COLUMN insp_item.item_id IS '检查项ID（主键），如 INS-WL-0012';
-COMMENT ON COLUMN insp_item.module_code IS '所属模块 → department.dept_id（叶子节点）；上报报文不携带，留空归「未分类」';
+COMMENT ON COLUMN insp_item.dept_id IS '巡检项所属部门编码；取上报人的部门';
+COMMENT ON COLUMN insp_item.dept_name IS '巡检项所属部门名称；留空归「未分类」';
 COMMENT ON COLUMN insp_item.item_name_cn IS '检查项名称(中文)';
 COMMENT ON COLUMN insp_item.item_name_en IS '检查项名称(英文)';
 COMMENT ON COLUMN insp_item.check_category IS '检查分类（大类），如 网络质量/可靠性/性能/安全';
@@ -116,7 +104,7 @@ COMMENT ON COLUMN insp_item.status IS '状态，如 active / deprecated';
 COMMENT ON COLUMN insp_item.created_time IS '创建时间';
 COMMENT ON COLUMN insp_item.updated_time IS '更新时间';
 
-CREATE INDEX idx_item_module       ON insp_item (module_code);
+CREATE INDEX idx_item_dept         ON insp_item (dept_id);
 CREATE INDEX idx_item_category     ON insp_item (check_category);
 CREATE INDEX idx_item_active       ON insp_item (is_active);
 CREATE INDEX idx_item_product_type ON insp_item (product_type);
@@ -124,7 +112,7 @@ CREATE INDEX idx_item_version_code ON insp_item (version_code);
 
 
 -- ============================================================================
--- 4. insp_submit_record —— 提交记录（上报接口的唯一入库目标）
+-- 3. insp_submit_record —— 提交记录（上报接口的唯一入库目标）
 -- ============================================================================
 CREATE TABLE insp_submit_record (
     submit_id    BIGINT GENERATED ALWAYS AS IDENTITY,
@@ -155,7 +143,7 @@ CREATE INDEX idx_submit_time      ON insp_submit_record (submit_time);
 
 
 -- ============================================================================
--- 5. op_report —— 运营对比分析报告
+-- 4. op_report —— 运营对比分析报告
 -- ============================================================================
 CREATE TABLE op_report (
     report_id           BIGINT GENERATED ALWAYS AS IDENTITY,
@@ -188,4 +176,3 @@ COMMENT ON COLUMN op_report.created_time IS '生成时间';
 -- DROP TABLE IF EXISTS op_report;
 -- DROP TABLE IF EXISTS insp_item;
 -- DROP TABLE IF EXISTS employee;
--- DROP TABLE IF EXISTS department;

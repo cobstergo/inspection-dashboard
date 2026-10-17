@@ -62,8 +62,6 @@ inspect:
   schedule:
     # 巡检项主数据刷新（InspectItemMasterService）：重放内置的 inspect-item-master.sql
     item-refresh-cron: "0 30 1 * * *"
-    # 部门维度表刷新（EmployeeSyncService）：从 EmployeeInfoService 拉取最新组织架构
-    department-refresh-cron: "0 0 2 * * *"
     # 运营对比分析统计（OpsReportService）：按提交记录重算当期 op_report
     ops-report-cron: "0 45 1 * * *"
     # 历史提交记录清理（DataRetentionService）；enabled=false 时任务直接跳过

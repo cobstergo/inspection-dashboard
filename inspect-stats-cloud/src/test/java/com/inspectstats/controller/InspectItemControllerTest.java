@@ -46,8 +46,8 @@ class InspectItemControllerTest {
     private InspectItemResponse sampleItem() {
         return InspectItemResponse.builder()
                 .itemId("INS-WL-0012")
-                .moduleCode("MOD-WL")
-                .moduleName("无线网络")
+                .deptId("D5-WL")
+                .deptName("覆盖优化组")
                 .itemNameCn("小区覆盖质量核查")
                 .itemNameEn("Cell Coverage Check")
                 .checkCategory("网络质量")
@@ -62,9 +62,7 @@ class InspectItemControllerTest {
                 .isActive(1)
                 .empNo("A10256")
                 .empName("张伟")
-                .deptName("覆盖优化组")
-                .deptPath("网络产品线 > 无线产品部 > 无线研发中心")
-                .deptPathFull("网络产品线 > 无线产品部 > 无线研发中心 > 无线接入二部 > 覆盖优化组")
+                .empDeptName("覆盖优化组")
                 .submitTime("2026-09-19 17:46:19")
                 .build();
     }
@@ -81,12 +79,13 @@ class InspectItemControllerTest {
                 .andExpect(jsonPath("$.data.total").value(20))
                 .andExpect(jsonPath("$.data.page_size").value(20))
                 .andExpect(jsonPath("$.data.records[0].item_id").value("INS-WL-0012"))
-                .andExpect(jsonPath("$.data.records[0].module_name").value("无线网络"))
+                .andExpect(jsonPath("$.data.records[0].dept_id").value("D5-WL"))
+                .andExpect(jsonPath("$.data.records[0].dept_name").value("覆盖优化组"))
                 .andExpect(jsonPath("$.data.records[0].is_push").value(1))
                 .andExpect(jsonPath("$.data.records[0].onnet_cost_seconds").value(2.6))
                 .andExpect(jsonPath("$.data.records[0].code_lines").value(2840))
                 .andExpect(jsonPath("$.data.records[0].emp_no").value("A10256"))
-                .andExpect(jsonPath("$.data.records[0].dept_path_full").exists())
+                .andExpect(jsonPath("$.data.records[0].emp_dept_name").value("覆盖优化组"))
                 .andExpect(jsonPath("$.data.records[0].submit_time").value("2026-09-19 17:46:19"));
     }
 

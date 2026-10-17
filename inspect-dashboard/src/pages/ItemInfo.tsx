@@ -25,7 +25,7 @@ const columns: Column<InspectItem>[] = [
     title: '检查项ID',
     render: (r) => <span className="mono">{r.item_id}</span>,
   },
-  { sortKey: 'module_name', title: '所属模块', render: (r) => r.module_name || '-' },
+  { sortKey: 'dept_name', title: '所属部门', render: (r) => r.dept_name || '-' },
   { sortKey: 'item_name_cn', title: '检查项名称(中文)', render: (r) => r.item_name_cn },
   { title: '检查项名称(英文)', render: (r) => r.item_name_en || '-' },
   { title: '检查分类', render: (r) => r.check_category || '-' },
@@ -90,21 +90,15 @@ const columns: Column<InspectItem>[] = [
   },
   {
     title: '提交人部门',
-    render: (r) =>
-      r.dept_path ? (
-        <div className="dept" data-tip={r.dept_path_full || r.dept_path}>
-          {r.dept_path}
-        </div>
-      ) : (
-        '-'
-      ),
+    // 员工所在部门只有一个名称，没有一至六层的部门路径
+    render: (r) => r.emp_dept_name || '-',
   },
 ];
 
 /** 导出 CSV 的表头，顺序与 columns 一致 */
 const CSV_HEADER = [
   '检查项ID',
-  '所属模块',
+  '所属部门',
   '检查项名称(中文)',
   '检查项名称(英文)',
   '检查分类',
@@ -129,7 +123,7 @@ const CSV_HEADER = [
  */
 const toCsvRow = (r: InspectItem) => [
   r.item_id,
-  r.module_name,
+  r.dept_name,
   r.item_name_cn,
   r.item_name_en,
   r.check_category,
@@ -143,7 +137,7 @@ const toCsvRow = (r: InspectItem) => [
   r.code_lines,
   r.emp_name,
   r.emp_no,
-  r.dept_path,
+  r.emp_dept_name,
 ];
 
 /**
@@ -243,7 +237,7 @@ const ItemInfo: React.FC<ItemInfoProps> = ({
             className="input"
             value={keyword}
             onChange={(e) => onKeywordChange(e.target.value)}
-            placeholder="搜索 检查项ID / 名称 / 模块 / 型号 / 产品类型 / 提交人 / 工号 …"
+            placeholder="搜索 检查项ID / 名称 / 所属部门 / 型号 / 产品类型 / 提交人 / 工号 …"
           />
           <span className="count">共 {total} 项</span>
           <button className="btn ghost" onClick={handleExport}>

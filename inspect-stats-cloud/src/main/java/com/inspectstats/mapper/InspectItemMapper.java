@@ -58,19 +58,17 @@ public interface InspectItemMapper {
     Map<String, Object> countProductTypes(@Param("productType") String productType);
 
     /**
-     * 涉及的部门数量（按提交人所属部门去重）。
+     * 涉及的部门数量（按巡检项**所属部门**去重）。
      *
-     * <p>提交记录本身不带产品类型，筛选时才 JOIN 巡检项主表。</p>
+     * <p>部门没有维度表，{@code insp_item.dept_name} 就是部门名称本身，
+     * 因此这里直接对主表去重，不再需要 JOIN 提交记录与员工。</p>
      *
      * @param productType 产品类型筛选；为 null 表示全部
      * @return 单行结果，别名 cnt
      */
-    @Select("<script>" + "SELECT COUNT(DISTINCT e.dept_id) AS cnt "
-            + "FROM insp_submit_record r "
-            + "JOIN employee e ON e.emp_no = r.emp_no "
-            + "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>"
-            + "WHERE e.dept_id IS NOT NULL AND e.dept_id &lt;&gt; '' "
-            + "<if test='productType != null'>AND i.product_type = #{productType}</if>"
+    @Select("<script>" + "SELECT COUNT(DISTINCT dept_name) AS cnt FROM insp_item "
+            + "WHERE dept_name IS NOT NULL AND dept_name &lt;&gt; '' "
+            + "<if test='productType != null'>AND product_type = #{productType}</if>"
             + "</script>")
     Map<String, Object> countDepartments(@Param("productType") String productType);
 
@@ -91,44 +89,24 @@ public interface InspectItemMapper {
     List<Map<String, Object>> statsByProductType(@Param("productType") String productType);
 
     /**
-     * 按最近提交人所属部门分组的巡检项数量。
+     * 按巡检项**所属部门**分组的巡检项数量。
+     *
+     * <p>所属部门是巡检项自己的属性（{@code insp_item.dept_name}），
+     * 不再需要 JOIN 部门维度表，也不再需要 JOIN 提交记录。</p>
+     *
+     * <p><b>名称回退</b>：部门尚未写入（上报人的资料未接入）时 {@code dept_name} 为空，
+     * 归入「未分类」。</p>
      *
      * @param productType 产品类型筛选；为 null 表示全部
      * @return 每行 name / cnt
      */
-    @Select("<script>" + "SELECT d.dept_name AS name, COUNT(DISTINCT r.item_id) AS cnt "
-            + "FROM insp_submit_record r "
-            + "JOIN employee e ON e.emp_no = r.emp_no "
-            + "JOIN department d ON d.dept_id = e.dept_id "
-            + "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>"
-            + "<where><if test='productType != null'>i.product_type = #{productType}</if></where>"
-            + "GROUP BY d.dept_name "
+    @Select("<script>" + "SELECT COALESCE(dept_name, '未分类') AS name, COUNT(*) AS cnt "
+            + "FROM insp_item "
+            + "<where><if test='productType != null'>product_type = #{productType}</if></where>"
+            + "GROUP BY COALESCE(dept_name, '未分类') "
             + "ORDER BY cnt DESC"
             + "</script>")
     List<Map<String, Object>> statsByDepartment(@Param("productType") String productType);
-
-    /**
-     * 按所属模块分组的巡检项数量。
-     *
-     * <p>「模块」就是 {@code department} 树的**叶子节点**，因此这里直接 JOIN 部门表取名称
-     * —— 不再有独立的模块表。{@code insp_item.module_code} 存的是叶子部门的 {@code dept_id}。</p>
-     *
-     * <p><b>名称回退</b>：部门表尚未同步（{@code EmployeeInfoService} 未接入）时
-     * {@code dept_name} 取不到，此时回退显示 {@code module_code} 原值 ——
-     * 比把全部巡检项堆进「未分类」更有信息量，也能一眼看出「模块已指派、但部门表是空的」。
-     * 只有 {@code module_code} 本身为空才归入「未分类」。</p>
-     *
-     * @param productType 产品类型筛选；为 null 表示全部
-     * @return 每行 name / cnt
-     */
-    @Select("<script>" + "SELECT COALESCE(d.dept_name, i.module_code, '未分类') AS name, COUNT(*) AS cnt "
-            + "FROM insp_item i "
-            + "LEFT JOIN department d ON d.dept_id = i.module_code "
-            + "<where><if test='productType != null'>i.product_type = #{productType}</if></where>"
-            + "GROUP BY COALESCE(d.dept_name, i.module_code, '未分类') "
-            + "ORDER BY cnt DESC"
-            + "</script>")
-    List<Map<String, Object>> statsByModule(@Param("productType") String productType);
 
     /**
      * 按版本号分组的巡检项数量。
@@ -190,23 +168,27 @@ public interface InspectItemMapper {
      * <p>Filtering and ordering are dynamic; {@code orderBy} must already be resolved
      * against a whitelist by the service before it reaches this mapper.</p>
      *
+     * <p>两个部门都直接取自宽表字段，没有部门维度表可 JOIN：</p>
+     * <ul>
+     *   <li>{@code dept_id} / {@code dept_name} —— 巡检项**自己的**所属部门</li>
+     *   <li>{@code emp_dept_name} —— 最新提交人所在部门（{@code employee.dept_name}）</li>
+     * </ul>
+     *
      * @param query 查询条件，字段含义见 {@link ItemQueryParam}
      * @return detail rows keyed by column alias
      */
-    @Select("<script>" + "SELECT i.item_id, i.module_code, COALESCE(md.dept_name, i.module_code) AS module_name, "
+    @Select("<script>" + "SELECT i.item_id, i.dept_id, i.dept_name, "
             + "i.item_name_cn, i.item_name_en, "
             + "i.check_category, i.item_category, "
             + "COALESCE(i.version_range, i.version_code) AS version_range, "
             + "i.product_model, i.product_type, "
             + "i.omrp_link, i.is_push, i.onnet_cost_seconds, i.code_lines, i.is_active, "
-            + "r.submit_time, e.emp_no, e.emp_name, d.dept_id, d.dept_name "
+            + "r.submit_time, e.emp_no, e.emp_name, e.dept_name AS emp_dept_name "
             + "FROM insp_item i "
-            + "LEFT JOIN department md ON md.dept_id = i.module_code "
             + "LEFT JOIN insp_submit_record r ON r.submit_id = ("
             + "SELECT r2.submit_id FROM insp_submit_record r2 WHERE r2.item_id = i.item_id "
             + "ORDER BY r2.submit_time DESC, r2.submit_id DESC LIMIT 1) "
             + "LEFT JOIN employee e ON e.emp_no = r.emp_no "
-            + "LEFT JOIN department d ON d.dept_id = e.dept_id "
             + "<where>"
             + "<if test='productType != null'> AND i.product_type = #{productType}</if>"
             + "<if test='keyword != null'> AND ("
@@ -219,10 +201,11 @@ public interface InspectItemMapper {
             + "OR LOWER(COALESCE(i.product_type, '')) LIKE #{keyword} "
             + "OR LOWER(COALESCE(i.check_category, '')) LIKE #{keyword} "
             + "OR LOWER(COALESCE(i.item_category, '')) LIKE #{keyword} "
-            + "OR LOWER(COALESCE(md.dept_name, '')) LIKE #{keyword} "
-            + "OR LOWER(COALESCE(i.module_code, '')) LIKE #{keyword} "
+            + "OR LOWER(COALESCE(i.dept_name, '')) LIKE #{keyword} "
+            + "OR LOWER(COALESCE(i.dept_id, '')) LIKE #{keyword} "
             + "OR LOWER(COALESCE(e.emp_name, '')) LIKE #{keyword} "
             + "OR LOWER(COALESCE(e.emp_no, '')) LIKE #{keyword} "
+            + "OR LOWER(COALESCE(e.dept_name, '')) LIKE #{keyword} "
             + ")</if>"
             + "<if test='startTime != null'> AND r.submit_time &gt;= #{startTime}</if>"
             + "<if test='endTime != null'> AND r.submit_time &lt; #{endTime}</if>"
@@ -237,8 +220,9 @@ public interface InspectItemMapper {
      * <p>周期区间由 Service 在 Java 侧算好后传入，SQL 只负责区间内分组统计，
      * 避免使用任一数据库特有的日期函数。</p>
      *
-     * <p>员工或部门缺失时用 {@code LEFT JOIN} 兜底：姓名回退为工号，部门留空，
-     * 保证有过提交记录的工号不会因为资料缺失而从排行里消失。</p>
+     * <p>员工缺失时用 {@code LEFT JOIN} 兜底：姓名回退为工号，部门留空，
+     * 保证有过提交记录的工号不会因为资料缺失而从排行里消失。
+     * 部门直接取 {@code employee.dept_name}，没有部门维度表可 JOIN。</p>
      *
      * <p>按产品类型筛选时才 JOIN {@code insp_item} —— 提交记录本身不带产品类型，
      * 不加筛选时不做这个 JOIN，避免巡检项被删除后其提交记录一并被过滤掉。</p>
@@ -248,27 +232,17 @@ public interface InspectItemMapper {
      */
     @Select("<script>" + "SELECT r.emp_no AS emp_no, "
             + "COALESCE(e.emp_name, r.emp_no) AS emp_name, "
-            + "d.dept_name AS dept_name, "
+            + "e.dept_name AS dept_name, "
             + "COUNT(*) AS cnt "
             + "FROM insp_submit_record r "
             + "LEFT JOIN employee e ON e.emp_no = r.emp_no "
-            + "LEFT JOIN department d ON d.dept_id = e.dept_id "
             + "<if test='productType != null'>JOIN insp_item i ON i.item_id = r.item_id </if>"
             + "WHERE r.submit_time &gt;= #{start} AND r.submit_time &lt; #{end} "
             + "<if test='productType != null'>AND i.product_type = #{productType} </if>"
-            + "GROUP BY r.emp_no, COALESCE(e.emp_name, r.emp_no), d.dept_name "
+            + "GROUP BY r.emp_no, COALESCE(e.emp_name, r.emp_no), e.dept_name "
             + "ORDER BY cnt DESC, r.emp_no ASC"
             + "</script>")
     List<Map<String, Object>> topSubmitters(StatsRangeParam range);
-
-    /**
-     * All departments (flat), used by the service to rebuild the 1..6 level path in Java
-     * so that no recursive CTE is needed in SQL.
-     *
-     * @return rows of dept_id / parent_id / dept_name / dept_level
-     */
-    @Select("SELECT dept_id, parent_id, dept_name, dept_level FROM department")
-    List<Map<String, Object>> findAllDepartments();
 
     /**
      * 「日 / 月 / 提交人排行」三个统计查询共用的入参：一个时间区间加一个产品类型筛选。

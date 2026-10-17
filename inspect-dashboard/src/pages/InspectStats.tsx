@@ -25,7 +25,7 @@ export interface InspectStatsProps {
 /** KPI 卡片取色：直接复用看板调色板的前五色，避免两处颜色各自演化 */
 const KPI_COLORS = COLORS.slice(0, 5);
 
-/** 页签一「巡检项统计」：KPI + 洞察摘要 + 8 张图表（对应 demo 的 stats 视图） */
+/** 页签一「巡检项统计」：KPI + 洞察摘要 + 7 张图表（对应 demo 的 stats 视图） */
 const InspectStats: React.FC<InspectStatsProps> = ({ range, productType, refreshKey, onDrill }) => {
   const [data, setData] = useState<InspectOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -67,7 +67,7 @@ const InspectStats: React.FC<InspectStatsProps> = ({ range, productType, refresh
     };
   }, [subDim, productType, refreshKey, toast]);
 
-  /** 由每日序列派生：本期累计、环比、最活跃日、TOP 领域与模块 */
+  /** 由每日序列与各部门数据派生：本期累计、环比、最活跃日、TOP 领域与部门 */
   const derived = useMemo(() => {
     if (!data) return null;
     const current = data.daily.current;
@@ -78,8 +78,8 @@ const InspectStats: React.FC<InspectStatsProps> = ({ range, productType, refresh
       ? current.reduce((a, b) => (b.count > a.count ? b : a), current[0])
       : null;
     const byValue = [...data.product_types].sort((a, b) => b.value - a.value);
-    const mods = [...data.modules].sort((a, b) => b.value - a.value);
-    return { curSum, growth, busy, topType: byValue[0], topMod: mods[0] };
+    const depts = [...data.departments].sort((a, b) => b.value - a.value);
+    return { curSum, growth, busy, topType: byValue[0], topDept: depts[0] };
   }, [data]);
 
   const kpi = data?.kpi;
@@ -147,7 +147,7 @@ const InspectStats: React.FC<InspectStatsProps> = ({ range, productType, refresh
             { value: kpi.total_items, label: '巡检项总数' },
             { value: `${kpi.active_rate}%`, label: '活跃率' },
             { value: `${derived.growth >= 0 ? '+' : ''}${derived.growth}%`, label: '环比增长' },
-            { value: derived.topMod?.name ?? '-', label: '模块 TOP1' },
+            { value: derived.topDept?.name ?? '-', label: '部门 TOP1' },
           ]}
         />
       )}
@@ -194,20 +194,16 @@ const InspectStats: React.FC<InspectStatsProps> = ({ range, productType, refresh
           <Donut data={data?.product_types ?? []} order={PRODUCT_TYPES} onDrill={onDrill} />
         </Card>
 
-        <Card span={8} title="所属模块分布" hint="依据巡检项基本信息 · 所属模块">
-          <HBarList data={data?.modules ?? []} />
-        </Card>
-
-        <Card span={4} title="各部门巡检项数量" hint="按最近提交人所属部门统计">
+        <Card span={8} title="各部门巡检项数量" hint="依据巡检项基本信息 · 所属部门">
           <HBarList data={data?.departments ?? []} />
         </Card>
 
-        <Card span={4} title="对应巡检项版本" hint="按版本区间分布">
+        <Card span={6} title="对应巡检项版本" hint="按版本区间分布">
           <HBarList data={data?.versions ?? []} />
         </Card>
 
         <Card
-          span={4}
+          span={6}
           title="提交人排行"
           hint={
             submitters

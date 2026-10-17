@@ -17,7 +17,8 @@
 --   psql -U postgres -d inspect_stats -f inspect-stats-cloud/src/main/resources/inspect-item-master.sql
 --
 -- 字段说明：
---   module_code       所属模块 —— 存的是 **department 表的叶子节点 dept_id**（模块 = 部门叶子节点）
+--   dept_id           巡检项所属部门编码，来源是上报人的部门（dept_name 为对应的部门名称）
+--   dept_name         巡检项所属部门名称；本节数据由人工维护，后续上报会按「最后一次上报人的部门」覆盖
 --   version_range     支持的版本范围，如 V200R002-V220R001 或 V210R001+
 --   version_code      当前精确版本，如 V200R002；「对应巡检项版本」分布图的来源
 --   is_push           1 推送 / 0 非推送
@@ -35,16 +36,17 @@
 -- 在下面追加 INSERT。示例（取消注释并改成真实数据）：
 --
 -- INSERT INTO insp_item (
---     item_id, module_code, item_name_cn, item_name_en, check_category, item_category,
+--     item_id, dept_id, dept_name, item_name_cn, item_name_en, check_category, item_category,
 --     version_range, version_code, product_model, product_type, omrp_link, is_push,
 --     onnet_cost_seconds, code_lines, is_active, status, created_time, updated_time
 -- ) VALUES
--- ('INS-XX-0001', 'D4-XX', '示例巡检项', 'Example Check', '可靠性', '示例类',
+-- ('INS-XX-0001', 'D4-XX', '示例部门', '示例巡检项', 'Example Check', '可靠性', '示例类',
 --  'V200R001+', 'V200R001', 'Model-A', '分布式',
 --  'https://omrp.example.com/insp/INS-XX-0001', 1,
 --  1.0, 1000, 1, 'active', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 -- ON CONFLICT (item_id) DO UPDATE SET
---     module_code        = excluded.module_code,
+--     dept_id            = excluded.dept_id,
+--     dept_name          = excluded.dept_name,
 --     item_name_cn       = excluded.item_name_cn,
 --     item_name_en       = excluded.item_name_en,
 --     check_category     = excluded.check_category,

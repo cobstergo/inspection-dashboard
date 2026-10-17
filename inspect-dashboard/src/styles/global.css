@@ -969,13 +969,6 @@ tbody tr:hover td {
   font-size: 11px;
   font-weight: 700;
 }
-.dept {
-  font-size: 12px;
-  color: var(--muted);
-  white-space: normal;
-  max-width: 190px;
-  line-height: 1.4;
-}
 .omrp {
   color: var(--brand);
   text-decoration: none;

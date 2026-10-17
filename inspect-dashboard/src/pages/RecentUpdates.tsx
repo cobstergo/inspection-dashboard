@@ -19,10 +19,10 @@ export interface RecentUpdatesProps {
 /** 一次展示全部命中项（demo 的该视图不分页） */
 const PAGE_SIZE = 200;
 
-/** 列定义对应 demo 的 RECENT_COLS：基本信息 + 提交人 + 提交人部门 + 提交时间 */
+/** 列定义对应 demo 的 RECENT_COLS：基本信息 + 所属部门 + 提交人 + 提交人部门 + 提交时间 */
 const columns: Column<InspectItem>[] = [
   { title: '检查项ID', render: (r) => <span className="mono">{r.item_id}</span> },
-  { title: '所属模块', render: (r) => r.module_name || '-' },
+  { title: '所属部门', render: (r) => r.dept_name || '-' },
   { title: '检查项名称(中文)', render: (r) => r.item_name_cn },
   { title: '版本范围', render: (r) => r.version_range || '-' },
   { title: '产品型号', render: (r) => r.product_model || '-' },
@@ -53,15 +53,8 @@ const columns: Column<InspectItem>[] = [
   },
   {
     title: '提交人部门',
-    // 与页签三同一套展示：默认给一至三层路径，悬停显示完整一至六层
-    render: (r) =>
-      r.dept_path ? (
-        <div className="dept" data-tip={r.dept_path_full || r.dept_path}>
-          {r.dept_path}
-        </div>
-      ) : (
-        '-'
-      ),
+    // 员工所在部门只有一个名称，没有一至六层的部门路径
+    render: (r) => r.emp_dept_name || '-',
   },
   {
     title: '提交时间',
@@ -81,7 +74,7 @@ const columns: Column<InspectItem>[] = [
 /** 导出 CSV 的表头，顺序与 columns 一致（工号单列在提交人之后） */
 const CSV_HEADER = [
   '检查项ID',
-  '所属模块',
+  '所属部门',
   '检查项名称(中文)',
   '版本范围',
   '产品型号',
@@ -101,7 +94,7 @@ const CSV_HEADER = [
  */
 const toCsvRow = (r: InspectItem) => [
   r.item_id,
-  r.module_name,
+  r.dept_name,
   r.item_name_cn,
   r.version_range,
   r.product_model,
@@ -109,8 +102,7 @@ const toCsvRow = (r: InspectItem) => [
   r.code_lines,
   r.emp_name,
   r.emp_no,
-  // 与表格同一口径：一至三层部门路径（页签三的 CSV 也用这个字段）
-  r.dept_path,
+  r.emp_dept_name,
   // 导出同样换算成本地时间，方便与现场记录逐条对时
   formatLocalDateTime(r.submit_time),
 ];
@@ -207,7 +199,7 @@ const RecentUpdates: React.FC<RecentUpdatesProps> = ({
             className="input"
             value={keyword}
             onChange={(e) => onKeywordChange(e.target.value)}
-            placeholder="搜索 检查项ID / 名称 / 模块 / 提交人 / 工号 …"
+            placeholder="搜索 检查项ID / 名称 / 所属部门 / 提交人 / 工号 …"
           />
           <span className="count">共 {rows.length} 项</span>
           <button className="btn ghost" onClick={handleExport}>

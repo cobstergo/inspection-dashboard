@@ -2,6 +2,7 @@ package com.inspectstats.mapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -16,6 +17,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import com.inspectstats.common.DateRanges;
 import com.inspectstats.common.InspectVocabulary;
+import com.inspectstats.common.RowValues;
 import com.inspectstats.common.TimeRange;
 
 /**
@@ -26,8 +28,8 @@ import com.inspectstats.common.TimeRange;
  * 才能证明 —— 参数绑定失败在编译期完全看不出来，MyBatis 会在运行期抛
  * {@code There is no getter for property named ...}。</p>
  *
- * <p>本测试逐个方法调用被重构过的 Mapper，覆盖两条 UPSERT、占位登记、提交记录、
- * 区间计数与四类统计查询，确保 record 参数对象都能正确绑定。</p>
+ * <p>本测试逐个方法调用被重构过的 Mapper，覆盖员工 UPSERT、部门回查、占位登记、
+ * 所属部门更新、提交记录、区间计数与各类统计查询，确保 record 参数对象都能正确绑定。</p>
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -57,31 +59,35 @@ class MapperParameterBindingTest {
     }
 
     @Test
-    @DisplayName("employee / department 两条 UPSERT：参数对象能被 MyBatis 绑定")
-    void shouldBindEmployeeAndDepartmentParams() {
+    @DisplayName("employee UPSERT + 部门回查：参数对象能被 MyBatis 绑定")
+    void shouldBindEmployeeParams() {
         String empNo = uniqueId("E");
         String deptId = uniqueId("D");
+        String deptName = "测试部门-" + deptId;
 
         assertEquals(0, employeeMapper.countEmployee(empNo), "用例开始前不应存在该工号");
 
         employeeMapper.upsertEmployee(new EmployeeMapper.EmployeeParam(
-                empNo, "张三", deptId, "zhang.san@example.com", "active", DateRanges.nowTimestamp()));
+                empNo, "张三", deptId, deptName, "zhang.san@example.com", "active", DateRanges.nowTimestamp()));
         assertEquals(1, employeeMapper.countEmployee(empNo), "参数对象里的字段没绑上就会插不进去");
 
-        // 再 UPSERT 一次走 ON CONFLICT 的 UPDATE 分支
-        employeeMapper.upsertEmployee(
-                new EmployeeMapper.EmployeeParam(empNo, "张三（改名）", deptId, null, "active", DateRanges.nowTimestamp()));
-        assertEquals(1, employeeMapper.countEmployee(empNo), "UPSERT 不应产生第二行");
+        Map<String, Object> dept = employeeMapper.findDepartmentByEmpNo(empNo);
+        assertNotNull(dept, "刚写入的员工应能查到所在部门");
+        assertEquals(deptId, RowValues.optStr(dept, "dept_id").orElse(null));
+        assertEquals(deptName, RowValues.optStr(dept, "dept_name").orElse(null));
 
-        int before = employeeMapper.countDepartments();
-        employeeMapper.upsertDepartment(new EmployeeMapper.DepartmentParam(deptId, null, "测试部门", 1));
-        assertEquals(before + 1, employeeMapper.countDepartments());
-        employeeMapper.upsertDepartment(new EmployeeMapper.DepartmentParam(deptId, null, "测试部门（改名）", 1));
-        assertEquals(before + 1, employeeMapper.countDepartments(), "UPSERT 不应产生第二个节点");
+        // 再 UPSERT 一次走 ON CONFLICT 的 UPDATE 分支：部门名称要跟着改
+        employeeMapper.upsertEmployee(new EmployeeMapper.EmployeeParam(
+                empNo, "张三（改名）", deptId, deptName + "-新", null, "active", DateRanges.nowTimestamp()));
+        assertEquals(1, employeeMapper.countEmployee(empNo), "UPSERT 不应产生第二行");
+        assertEquals(
+                deptName + "-新",
+                RowValues.optStr(employeeMapper.findDepartmentByEmpNo(empNo), "dept_name")
+                        .orElse(null));
     }
 
     @Test
-    @DisplayName("占位巡检项 + 提交记录：参数对象能被 MyBatis 绑定")
+    @DisplayName("占位巡检项 + 所属部门更新 + 提交记录：参数对象能被 MyBatis 绑定")
     void shouldBindIngestParams() {
         String itemId = uniqueId("INS");
         String empNo = uniqueId("E");
@@ -92,6 +98,8 @@ class MapperParameterBindingTest {
 
         ingestMapper.insertPlaceholderItem(new InspectIngestMapper.PlaceholderItemParam(
                 itemId,
+                "D-TEST",
+                "测试部门",
                 "占位巡检项",
                 "V200R001",
                 "http://omrp.example.com/1",
@@ -100,9 +108,21 @@ class MapperParameterBindingTest {
         assertEquals(1, ingestMapper.countItem(itemId), "占位记录没插进去说明参数没绑上");
 
         // 目录里已有该巡检项时应保持原样（ON CONFLICT DO NOTHING）
-        ingestMapper.insertPlaceholderItem(
-                new InspectIngestMapper.PlaceholderItemParam(itemId, "不该覆盖", "V999R999", null, "active", now));
+        ingestMapper.insertPlaceholderItem(new InspectIngestMapper.PlaceholderItemParam(
+                itemId, "D-OTHER", "别的部门", "不该覆盖", "V999R999", null, "active", now));
         assertEquals(1, ingestMapper.countItem(itemId));
+
+        // 所属部门更新：以最后一次上报人的部门为准
+        assertEquals(
+                1,
+                ingestMapper.updateItemDepartment(new InspectIngestMapper.ItemDepartmentParam(itemId, "D-NEW", "新部门")),
+                "更新命中一行说明 item_id 绑上了");
+        Map<String, Object> item = itemMapper
+                .queryItems(new InspectItemMapper.ItemQueryParam(
+                        null, "%" + itemId.toLowerCase() + "%", null, null, "i.item_id", "ASC"))
+                .get(0);
+        assertEquals("D-NEW", RowValues.optStr(item, "dept_id").orElse(null));
+        assertEquals("新部门", RowValues.optStr(item, "dept_name").orElse(null));
 
         int before = opReportMapper.countSubmitRecords();
         ingestMapper.insertSubmitRecord(new InspectIngestMapper.SubmitRecordParam(
@@ -172,14 +192,15 @@ class MapperParameterBindingTest {
     }
 
     @Test
-    @DisplayName("明细与三类统计查询：参数对象能被 MyBatis 绑定，动态条件不报错")
+    @DisplayName("明细与各统计查询：参数对象能被 MyBatis 绑定，动态条件不报错")
     void shouldBindQueryAndStatsParams() {
         String itemId = uniqueId("INS");
         String empNo = uniqueId("E");
+        String deptName = "统计部门-" + itemId;
         String now = DateRanges.nowTimestamp();
 
-        ingestMapper.insertPlaceholderItem(
-                new InspectIngestMapper.PlaceholderItemParam(itemId, "统计用巡检项", "V1", null, "active", now));
+        ingestMapper.insertPlaceholderItem(new InspectIngestMapper.PlaceholderItemParam(
+                itemId, "D-STAT", deptName, "统计用巡检项", "V1", null, "active", now));
         ingestMapper.insertSubmitRecord(new InspectIngestMapper.SubmitRecordParam(
                 itemId, empNo, null, "V1", InspectVocabulary.SUBMIT_TYPE_NEW, now, uniqueId("req")));
 
@@ -190,6 +211,21 @@ class MapperParameterBindingTest {
         List<Map<String, Object>> items = itemMapper.queryItems(
                 new InspectItemMapper.ItemQueryParam(null, "%统计用%", null, null, "i.item_id", "ASC"));
         assertTrue(items.stream().anyMatch(r -> itemId.equals(r.get("item_id"))), "按关键字应能查到自己插入的巡检项");
+        assertTrue(
+                items.stream()
+                        .filter(r -> itemId.equals(r.get("item_id")))
+                        .allMatch(r ->
+                                deptName.equals(RowValues.optStr(r, "dept_name").orElse(null))),
+                "明细行的 dept_name 应是巡检项自己的所属部门");
+
+        // 部门维度：所属部门就在主表上，不再 JOIN 部门表
+        assertEquals(
+                1,
+                itemMapper.statsByDepartment(null).stream()
+                        .filter(r -> deptName.equals(RowValues.optStr(r, "name").orElse(null)))
+                        .count(),
+                "按所属部门分组应能数到自己那一组");
+        assertTrue(RowValues.longOrZero(itemMapper.countDepartments(null), "cnt") >= 1, "至少这一个巡检项写了所属部门，部门数量应算得出来");
 
         // 三类统计：同一套参数对象喂给三个方法，任何一个绑定失败都会抛异常
         assertFalse(itemMapper

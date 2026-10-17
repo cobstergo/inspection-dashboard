@@ -39,38 +39,28 @@ curl -X POST http://localhost:8080/api/v1/inspect/report/batch \
   -H "X-Client-ID: client-bj-01" \
   -d @sample-batch-report.json
 
-# 总体概览
-curl "http://localhost:8080/api/v1/stats/summary"
+# ============================================
+# 看板查询接口（对应四个页签）
+# ============================================
 
-# 用户排名 Top10
-curl "http://localhost:8080/api/v1/stats/by-user?top_n=10"
+# 页签一：巡检项统计（KPI + 各图表数据集）
+#   range 只支持 7 / 14 / 30 / 90；product_type 可省略表示全部
+curl "http://localhost:8080/api/v1/stats/overview?range=14"
+curl "http://localhost:8080/api/v1/stats/overview?range=30&product_type=%E5%88%86%E5%B8%83%E5%BC%8F"
 
-# 类型分布
-curl "http://localhost:8080/api/v1/stats/by-type"
+# 页签二：运营对比分析（最近两个统计期间的环比）
+curl "http://localhost:8080/api/v1/stats/ops-comparison"
 
-# OMRP 统计 Top5
-curl "http://localhost:8080/api/v1/stats/by-omrp?top_n=5"
+# 提交人排行：dim = week / month / quarter
+curl "http://localhost:8080/api/v1/stats/top-submitters?dim=week&limit=10"
 
-# 部门统计
-curl "http://localhost:8080/api/v1/stats/by-department"
+# 页签三：巡检项基本信息（分页明细）
+curl "http://localhost:8080/api/v1/items?page=1&page_size=20"
+curl "http://localhost:8080/api/v1/items?page=1&page_size=20&keyword=INS-WL&sort_by=dept_name&sort_dir=asc"
 
-# PDU 统计
-curl "http://localhost:8080/api/v1/stats/by-pdu"
-
-# 团队统计
-curl "http://localhost:8080/api/v1/stats/by-team"
-
-# 责任田统计
-curl "http://localhost:8080/api/v1/stats/by-responsibility"
-
-# 趋势 (指定日期范围)
-curl "http://localhost:8080/api/v1/stats/trend?granularity=day&start_date=2026-05-01&end_date=2026-06-09"
-
-# 明细查询
-curl "http://localhost:8080/api/v1/stats/detail?page=1&page_size=20&user_id=zhang.san"
-
-# 多条件明细
-curl "http://localhost:8080/api/v1/stats/detail?page=1&page_size=20&type=disk_usage&category=infrastructure"
+# 页签四：最新更新的巡检项（默认近 14 天，按提交时间倒序）
+curl "http://localhost:8080/api/v1/items/recent?page=1&page_size=20"
+curl "http://localhost:8080/api/v1/items/recent?page=1&page_size=20&start_date=2026-01-01&end_date=2026-12-31"
 
 # ============================================
 # SQL 查询接口
@@ -86,10 +76,10 @@ curl -X POST http://localhost:8080/api/v1/query/execute \
   -H "Content-Type: application/json" \
   -d '{"sql":"SELECT product_type, COUNT(*) AS cnt FROM insp_item GROUP BY product_type ORDER BY cnt DESC","max_rows":20}'
 
-# 模块代码量查询
+# 部门代码量查询（巡检项所属部门就是 insp_item.dept_name，没有部门维度表可 JOIN）
 curl -X POST http://localhost:8080/api/v1/query/execute \
   -H "Content-Type: application/json" \
-  -d '{"sql":"SELECT d.dept_name AS module_name, COUNT(*) AS cnt, SUM(i.code_lines) AS total_lines FROM insp_item i LEFT JOIN department d ON d.dept_id = i.module_code GROUP BY d.dept_name ORDER BY cnt DESC","max_rows":10}'
+  -d '{"sql":"SELECT dept_name, COUNT(*) AS cnt, SUM(code_lines) AS total_lines FROM insp_item GROUP BY dept_name ORDER BY cnt DESC","max_rows":10}'
 
 # 最近7天提交趋势
 curl -X POST http://localhost:8080/api/v1/query/execute \

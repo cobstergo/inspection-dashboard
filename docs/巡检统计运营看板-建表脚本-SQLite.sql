@@ -1,15 +1,15 @@
 -- ============================================================================
 -- 巡检统计运营看板 —— 建表脚本（SQLite 3）
 -- ============================================================================
--- 内容：看板所需的 5 张表（DDL + 字段中文注释 + 索引）
+-- 版本：v3.0（去掉部门维度表：部门只作为名称字段挂在员工与巡检项上）
+-- 内容：看板所需的 4 张表（DDL + 字段中文注释 + 索引）
 -- 基线：SQLite 3.24+（UPSERT 语法下限；应用实际使用 3.35+ 的 JDBC 驱动）
 -- 依据：docs/巡检统计数据库设计.md 第 2、3、5 章
 -- 配套：docs/巡检统计运营看板-建表脚本-PostgreSQL.sql（同构的 PostgreSQL 版）
 --
 -- 表清单
---   department          部门维度（树形，一至六层）；**叶子节点即「模块」**
---   employee            员工（提交人员信息）
---   insp_item           巡检项主表（巡检项基本信息，含 version_code 精确版本）
+--   employee            员工（提交人员信息，含 dept_id / dept_name 部门名称）
+--   insp_item           巡检项主表（巡检项基本信息，含所属部门与 version_code 精确版本）
 --   insp_submit_record  提交记录（上报接口的唯一入库目标）
 --   op_report           运营对比分析报告（每期一行）
 --
@@ -21,58 +21,49 @@
 --          若需要可重复执行，把 CREATE TABLE / CREATE INDEX 后面的 IF NOT EXISTS 加回来即可。
 --        · 本脚本为交付阅读加了逐列中文注释（SQLite 没有 COMMENT ON，只能用 -- 注释）。
 --   2. 自增主键使用 INTEGER PRIMARY KEY AUTOINCREMENT（SQLite 唯一写法），
---      对应 PostgreSQL 版的 GENERATED ALWAYS AS IDENTITY / 应用内置的 BIGSERIAL。
+--      对应 PostgreSQL 版的 GENERATED ALWAYS AS IDENTITY。
 --   3. **未声明任何外键约束**，与设计文档、应用内置 schema 一致；
 --      表间关系只在注释里标注，完整性由应用层保证。核实：
 --        PRAGMA foreign_key_list(<表名>);   -- 每张表都应返回 0 行
 --   4. SQLite 无原生日期类型，时间列一律用 TEXT 存 'YYYY-MM-DD HH:MM:SS'；
 --      双方言通用的日期截断写法是 SUBSTR(CAST(列 AS TEXT), 1, 10)，不能用 DATE()/EXTRACT()。
 --   5. 布尔语义用 INTEGER 表达：1=是 / 0=否（is_push、is_active）。
+--   6. **没有部门维度表**：部门就是一个名称字段。员工身上的部门是 employee.dept_name；
+--      巡检项身上的部门是巡检项自己的属性（insp_item.dept_id / dept_name），
+--      取「最后一次上报人的部门」。页面上不再展示一至六层的部门路径。
+--      老库迁移见 docs/数据库迁移-去掉部门表.sql。
 -- ============================================================================
 
 
 -- ============================================================================
--- 1. department —— 部门维度（树形，一至六层）
---    注：「模块」即本表的叶子节点（dept_level 最深、无子部门的那层），不单设模块表
--- ============================================================================
-CREATE TABLE department (
-    dept_id    TEXT    NOT NULL,              -- 部门编码（主键）
-    parent_id  TEXT,                          -- 上级部门编码，关联 department.dept_id；根节点为 NULL
-    dept_name  TEXT    NOT NULL,              -- 部门名称（叶子节点即模块名）
-    dept_level INTEGER NOT NULL,              -- 层级：1=一层部门 … 6=六层部门
-    CONSTRAINT pk_department PRIMARY KEY (dept_id)
-);
-
--- parent_id 支撑部门树的逐层展开；dept_level 支撑「取最深层（叶子）作为模块」
-CREATE INDEX idx_department_parent ON department (parent_id);
-CREATE INDEX idx_department_level  ON department (dept_level);
-
-
--- ============================================================================
--- 2. employee —— 员工（提交人员信息）
+-- 1. employee —— 员工（提交人员信息）
 --    数据来源：EmployeeInfoService 按工号补全（默认实现为预留桩，返回空、不报错）
 -- ============================================================================
 CREATE TABLE employee (
     emp_no       TEXT NOT NULL,               -- 工号（主键）
     emp_name     TEXT NOT NULL,               -- 姓名
-    dept_id      TEXT,                        -- 当前所属部门（叶子节点），关联 department.dept_id
+    dept_id      TEXT,                        -- 所在部门编码
+    dept_name    TEXT,                        -- 所在部门名称；看板「提交人部门」直接取本列
     email        TEXT,                         -- 邮箱
     status       TEXT,                         -- 在职状态，如 active
     created_time TEXT,                         -- 创建时间
     CONSTRAINT pk_employee PRIMARY KEY (emp_no)
 );
 
-CREATE INDEX idx_employee_dept ON employee (dept_id);
+CREATE INDEX idx_employee_dept      ON employee (dept_id);      -- 按部门过滤
+CREATE INDEX idx_employee_dept_name ON employee (dept_name);    -- 按部门名称分组/过滤
 
 
 -- ============================================================================
--- 3. insp_item —— 巡检项主表（巡检项基本信息）
+-- 2. insp_item —— 巡检项主表（巡检项基本信息）
 --    数据来源：内置巡检项目录（inspect-item-master.sql，默认 auto-load=false）
 --              + 上报未知巡检项时的占位登记（status='unregistered'）
+--    所属部门是**巡检项自己的属性**，来源是上报人的部门：以最后一次上报为准
 -- ============================================================================
 CREATE TABLE insp_item (
     item_id            TEXT    NOT NULL,      -- 检查项ID（主键），如 INS-WL-0012
-    module_code        TEXT,                  -- 所属模块 → department.dept_id（叶子节点）；留空归「未分类」
+    dept_id            TEXT,                  -- 所属部门编码（取上报人的部门）
+    dept_name          TEXT,                  -- 所属部门名称；留空归「未分类」
     item_name_cn       TEXT    NOT NULL,      -- 检查项名称(中文)
     item_name_en       TEXT,                  -- 检查项名称(英文)
     check_category     TEXT,                  -- 检查分类（大类），如 网络质量/可靠性/性能/安全
@@ -92,7 +83,7 @@ CREATE TABLE insp_item (
     CONSTRAINT pk_insp_item PRIMARY KEY (item_id)
 );
 
-CREATE INDEX idx_item_module       ON insp_item (module_code);      -- 模块分布分组
+CREATE INDEX idx_item_dept         ON insp_item (dept_id);          -- 所属部门过滤
 CREATE INDEX idx_item_category     ON insp_item (check_category);   -- 检查分类统计
 CREATE INDEX idx_item_active       ON insp_item (is_active);        -- 活跃巡检项数目
 CREATE INDEX idx_item_product_type ON insp_item (product_type);     -- 看板顶部产品类型筛选
@@ -100,7 +91,7 @@ CREATE INDEX idx_item_version_code ON insp_item (version_code);     -- 版本分
 
 
 -- ============================================================================
--- 4. insp_submit_record —— 提交记录（上报接口的唯一入库目标）
+-- 3. insp_submit_record —— 提交记录（上报接口的唯一入库目标）
 --    上报报文携带的字段就落在这张表；员工资料与巡检项资料由后台任务另行维护
 -- ============================================================================
 CREATE TABLE insp_submit_record (
@@ -121,7 +112,7 @@ CREATE INDEX idx_submit_time      ON insp_submit_record (submit_time);
 
 
 -- ============================================================================
--- 5. op_report —— 运营对比分析报告（每期一行）
+-- 4. op_report —— 运营对比分析报告（每期一行）
 --    由 OpsReportService 按提交记录自动统计写入，不需要人工录入
 -- ============================================================================
 CREATE TABLE op_report (
@@ -139,20 +130,20 @@ CREATE TABLE op_report (
 -- ============================================================================
 -- 附一：结构校验（执行后逐条核对）
 -- ============================================================================
--- 表清单：应为 5 张，且不含 V1 遗留表（inspect_generation_records / insp_module / insp_item_version 等）
+-- 表清单：应为 4 张，且不含 V1 遗留表（inspect_generation_records / insp_module /
+--         insp_item_version / department 等）
 --   SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name;
 --
--- 索引清单：应为 11 个
+-- 索引清单：应为 10 个
 --   SELECT name FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%' ORDER BY name;
 --
 -- 逐表列结构（列名 / 类型 / 非空 / 默认值 / 是否主键）
---   PRAGMA table_info(department);
---   PRAGMA table_info(employee);
---   PRAGMA table_info(insp_item);        -- 18 列
+--   PRAGMA table_info(employee);            -- 7 列
+--   PRAGMA table_info(insp_item);           -- 19 列
 --   PRAGMA table_info(insp_submit_record);  -- 8 列
---   PRAGMA table_info(op_report);        -- 8 列
+--   PRAGMA table_info(op_report);           -- 8 列
 --
--- 外键：5 张表都应返回 0 行（本设计不使用外键）
+-- 外键：4 张表都应返回 0 行（本设计不使用外键）
 --   PRAGMA foreign_key_list(insp_submit_record);
 --
 -- 建表 SQL 原文（可核对约束与自增写法）
@@ -166,5 +157,4 @@ CREATE TABLE op_report (
 -- DROP TABLE IF EXISTS op_report;
 -- DROP TABLE IF EXISTS insp_item;
 -- DROP TABLE IF EXISTS employee;
--- DROP TABLE IF EXISTS department;
 -- VACUUM;

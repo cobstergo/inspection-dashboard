@@ -66,7 +66,6 @@ class InspectStatsControllerTest {
                                 .name("覆盖优化组")
                                 .value(4)
                                 .build()))
-                        .modules(List.of())
                         .versions(List.of())
                         .daily(InspectStatsOverviewResponse.DailySeries.builder()
                                 .rangeDays(14)

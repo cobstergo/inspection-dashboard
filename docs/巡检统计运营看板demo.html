@@ -208,7 +208,6 @@
   .sub{display:inline-flex;align-items:center;gap:6px}
   .avatar{width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,var(--brand-2),var(--brand));
     color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
-  .dept{font-size:12px;color:var(--muted);white-space:normal;max-width:190px;line-height:1.4}
   .omrp{color:var(--brand);text-decoration:none;font-weight:600}
   .omrp:hover{text-decoration:underline}
   .empty{padding:56px 20px;text-align:center;color:var(--muted)}
@@ -333,21 +332,16 @@
             </div>
           </div>
           <div class="card span8">
-            <h3><i class="mk"></i>所属模块分布</h3>
-            <div class="hint">依据巡检项基本信息·所属模块（点击下钻）</div>
-            <div id="moduleBars"></div>
-          </div>
-          <div class="card span4">
             <h3><i class="mk"></i>各部门巡检项数量</h3>
-            <div class="hint">按提交人二层部门统计（点击下钻）</div>
+            <div class="hint">依据巡检项基本信息·所属部门（点击下钻）</div>
             <div id="deptBars"></div>
           </div>
-          <div class="card span4">
+          <div class="card span6">
             <h3><i class="mk"></i>对应巡检项版本</h3>
             <div class="hint">按版本区间分布（点击下钻）</div>
             <div id="versionBars"></div>
           </div>
-          <div class="card span4">
+          <div class="card span6">
             <div class="chart-head">
               <h3><i class="mk"></i>提交人排行</h3>
               <div class="mini-toggle" id="subToggle">
@@ -435,37 +429,42 @@
 
 <script>
 /* ================= 数据 ================= */
+/* 员工只带一个部门名称（对应后端 employee.dept_id / dept_name），不再展开一至六层 */
 var SUBMITTERS = {
-  "A10256":{name:"张伟",d1:"网络产品线",d2:"无线产品部",d3:"无线研发中心",d4:"无线接入二部",d5:"覆盖优化组",d6:"-"},
-  "A10412":{name:"李娜",d1:"网络产品线",d2:"核心网产品部",d3:"核心网研发中心",d4:"信令组",d5:"-",d6:"-"},
-  "A10788":{name:"王强",d1:"云与计算产品线",d2:"云平台部",d3:"云数据库中心",d4:"数据库组",d5:"-",d6:"-"},
-  "A10933":{name:"赵敏",d1:"网络产品线",d2:"网络运维部",d3:"运维支持中心",d4:"现场运维组",d5:"华南片区",d6:"-"},
-  "A11201":{name:"陈晨",d1:"终端产品线",d2:"终端技术部",d3:"终端协议中心",d4:"协议栈组",d5:"-",d6:"-"},
-  "A11475":{name:"刘洋",d1:"网络产品线",d2:"网络安全部",d3:"安全研究中心",d4:"漏洞挖掘组",d5:"-",d6:"-"}
+  "A10256":{name:"张伟",dept:"覆盖优化组"},
+  "A10412":{name:"李娜",dept:"信令组"},
+  "A10788":{name:"王强",dept:"数据库组"},
+  "A10933":{name:"赵敏",dept:"华南片区"},
+  "A11201":{name:"陈晨",dept:"协议栈组"},
+  "A11475":{name:"刘洋",dept:"漏洞挖掘组"}
 };
 var ITEMS = [
-  {id:"INS-WL-0012",mod:"无线网络",cn:"小区覆盖质量核查",en:"Cell Coverage Check",cat:"网络质量",subcat:"覆盖类",ver:"V200R002-V220R001",model:"NR800/NR2600",push:1,loc:2840,cost:2.6,pt:"分布式",sub:"A10256",t:"2024-12-30 09:24"},
-  {id:"INS-CN-0033",mod:"核心网",cn:"信令链路状态核查",en:"Signaling Link Check",cat:"可靠性",subcat:"链路类",ver:"V210R001+",model:"CloudCore",push:1,loc:3620,cost:3.1,pt:"分布式",sub:"A10412",t:"2024-12-29 16:41"},
-  {id:"INS-TR-0018",mod:"传输接入",cn:"光功率劣化检测",en:"Optical Power Degrade",cat:"性能",subcat:"光路类",ver:"V200R001+",model:"OTN/PTN",push:1,loc:1980,cost:1.9,pt:"闪存",sub:"A10933",t:"2024-12-28 11:05"},
-  {id:"INS-DC-0007",mod:"云/数据中心",cn:"虚拟机资源利用率核查",en:"VM Utilization Check",cat:"资源",subcat:"容量类",ver:"V220R001+",model:"FusionCloud",push:0,loc:4210,cost:4.2,pt:"超融合",sub:"A10788",t:"2024-12-27 18:32"},
-  {id:"INS-TM-0021",mod:"终端",cn:"终端协议栈一致性",en:"Terminal Stack Conformance",cat:"一致性",subcat:"协议类",ver:"V200R002-V210R002",model:"5G CPE",push:0,loc:1450,cost:1.4,pt:"分布式",sub:"A11201",t:"2024-12-26 10:12"},
-  {id:"INS-SEC-0009",mod:"网络安全",cn:"高危漏洞暴露核查",en:"Vuln Exposure Check",cat:"安全",subcat:"漏洞类",ver:"V210R001+",model:"All",push:1,loc:2360,cost:2.2,pt:"数据保护",sub:"A11475",t:"2024-12-25 14:48"},
-  {id:"INS-WL-0027",mod:"无线网络",cn:"干扰源定位分析",en:"Interference Localization",cat:"性能",subcat:"干扰类",ver:"V210R001+",model:"NR800",push:1,loc:3120,cost:2.9,pt:"分布式",sub:"A10256",t:"2024-12-24 09:56"},
-  {id:"INS-CN-0045",mod:"核心网",cn:"用户面时延基线核查",en:"UserPlane Latency Baseline",cat:"性能",subcat:"时延类",ver:"V210R002+",model:"CloudCore",push:1,loc:2680,cost:3.4,pt:"超融合",sub:"A10412",t:"2024-12-23 15:20"},
-  {id:"INS-DC-0015",mod:"云/数据中心",cn:"存储存活扇区巡检",en:"Storage Bad Sector Inspect",cat:"可靠性",subcat:"硬件类",ver:"V220R001+",model:"OceanStor",push:0,loc:1740,cost:1.8,pt:"闪存",sub:"A10788",t:"2024-12-22 17:03"},
-  {id:"INS-TR-0034",mod:"传输接入",cn:"时钟同步偏差检测",en:"Clock Sync Deviation",cat:"可靠性",subcat:"同步类",ver:"V200R001+",model:"PTN",push:1,loc:2210,cost:2.5,pt:"数据保护",sub:"A10933",t:"2024-12-21 08:44"},
-  {id:"INS-WL-0031",mod:"无线网络",cn:"邻区关系一致性核查",en:"Neighbor Relation Check",cat:"网络质量",subcat:"邻区类",ver:"V200R002+",model:"NR800",push:1,loc:1980,cost:2.1,pt:"闪存",sub:"A10256",t:"2024-12-19 13:30"},
-  {id:"INS-CN-0052",mod:"核心网",cn:"网元心跳连通性检测",en:"NE Heartbeat Check",cat:"可靠性",subcat:"连通类",ver:"V210R001+",model:"CloudCore",push:0,loc:1320,cost:1.6,pt:"分布式",sub:"A10412",t:"2024-12-18 09:10"},
-  {id:"INS-DC-0022",mod:"云/数据中心",cn:"分布式存储副本一致性",en:"Replica Consistency",cat:"可靠性",subcat:"副本类",ver:"V220R001+",model:"FusionStorage",push:0,loc:3860,cost:3.8,pt:"分布式",sub:"A10788",t:"2024-12-17 16:22"},
-  {id:"INS-SEC-0017",mod:"网络安全",cn:"弱口令基线核查",en:"Weak Password Baseline",cat:"安全",subcat:"基线类",ver:"V210R001+",model:"All",push:1,loc:980,cost:1.2,pt:"数据保护",sub:"A11475",t:"2024-12-16 11:47"},
-  {id:"INS-TM-0028",mod:"终端",cn:"终端能耗基线核查",en:"Terminal Power Baseline",cat:"性能",subcat:"能耗类",ver:"V200R002+",model:"5G CPE",push:0,loc:1120,cost:1.3,pt:"超融合",sub:"A11201",t:"2024-12-15 15:05"},
-  {id:"INS-CN-0039",mod:"核心网",cn:"信令风暴防护核查",en:"Signaling Storm Guard",cat:"安全",subcat:"防护类",ver:"V210R002+",model:"CloudCore",push:1,loc:2540,cost:2.8,pt:"数据保护",sub:"A10412",t:"2024-12-14 10:33"},
-  {id:"INS-WL-0040",mod:"无线网络",cn:"上行底噪检测",en:"Uplink Noise Floor Check",cat:"性能",subcat:"底噪类",ver:"V210R001+",model:"NR2600",push:1,loc:1560,cost:1.9,pt:"分布式",sub:"A10256",t:"2024-12-13 14:20"},
-  {id:"INS-DC-0031",mod:"云/数据中心",cn:"超融合节点健康巡检",en:"HCI Node Health Check",cat:"可靠性",subcat:"节点类",ver:"V220R001+",model:"FusionCube",push:1,loc:3040,cost:3.2,pt:"超融合",sub:"A10788",t:"2024-12-12 10:05"},
-  {id:"INS-SEC-0024",mod:"网络安全",cn:"数据备份完整性核查",en:"Backup Integrity Check",cat:"数据保护",subcat:"备份类",ver:"V210R002+",model:"All",push:0,loc:1880,cost:2.4,pt:"数据保护",sub:"A11475",t:"2024-12-11 16:40"},
-  {id:"INS-TM-0033",mod:"终端",cn:"终端安全合规核查",en:"Terminal Compliance Check",cat:"安全",subcat:"合规类",ver:"V200R002+",model:"5G CPE",push:1,loc:1240,cost:1.5,pt:"数据保护",sub:"A11201",t:"2024-12-10 09:15"}
+  {id:"INS-WL-0012",cn:"小区覆盖质量核查",en:"Cell Coverage Check",cat:"网络质量",subcat:"覆盖类",ver:"V200R002-V220R001",model:"NR800/NR2600",push:1,loc:2840,cost:2.6,pt:"分布式",sub:"A10256",t:"2024-12-30 09:24"},
+  {id:"INS-CN-0033",cn:"信令链路状态核查",en:"Signaling Link Check",cat:"可靠性",subcat:"链路类",ver:"V210R001+",model:"CloudCore",push:1,loc:3620,cost:3.1,pt:"分布式",sub:"A10412",t:"2024-12-29 16:41"},
+  {id:"INS-TR-0018",cn:"光功率劣化检测",en:"Optical Power Degrade",cat:"性能",subcat:"光路类",ver:"V200R001+",model:"OTN/PTN",push:1,loc:1980,cost:1.9,pt:"闪存",sub:"A10933",t:"2024-12-28 11:05"},
+  {id:"INS-DC-0007",cn:"虚拟机资源利用率核查",en:"VM Utilization Check",cat:"资源",subcat:"容量类",ver:"V220R001+",model:"FusionCloud",push:0,loc:4210,cost:4.2,pt:"超融合",sub:"A10788",t:"2024-12-27 18:32"},
+  {id:"INS-TM-0021",cn:"终端协议栈一致性",en:"Terminal Stack Conformance",cat:"一致性",subcat:"协议类",ver:"V200R002-V210R002",model:"5G CPE",push:0,loc:1450,cost:1.4,pt:"分布式",sub:"A11201",t:"2024-12-26 10:12"},
+  {id:"INS-SEC-0009",cn:"高危漏洞暴露核查",en:"Vuln Exposure Check",cat:"安全",subcat:"漏洞类",ver:"V210R001+",model:"All",push:1,loc:2360,cost:2.2,pt:"数据保护",sub:"A11475",t:"2024-12-25 14:48"},
+  {id:"INS-WL-0027",cn:"干扰源定位分析",en:"Interference Localization",cat:"性能",subcat:"干扰类",ver:"V210R001+",model:"NR800",push:1,loc:3120,cost:2.9,pt:"分布式",sub:"A10256",t:"2024-12-24 09:56"},
+  {id:"INS-CN-0045",cn:"用户面时延基线核查",en:"UserPlane Latency Baseline",cat:"性能",subcat:"时延类",ver:"V210R002+",model:"CloudCore",push:1,loc:2680,cost:3.4,pt:"超融合",sub:"A10412",t:"2024-12-23 15:20"},
+  {id:"INS-DC-0015",cn:"存储存活扇区巡检",en:"Storage Bad Sector Inspect",cat:"可靠性",subcat:"硬件类",ver:"V220R001+",model:"OceanStor",push:0,loc:1740,cost:1.8,pt:"闪存",sub:"A10788",t:"2024-12-22 17:03"},
+  {id:"INS-TR-0034",cn:"时钟同步偏差检测",en:"Clock Sync Deviation",cat:"可靠性",subcat:"同步类",ver:"V200R001+",model:"PTN",push:1,loc:2210,cost:2.5,pt:"数据保护",sub:"A10933",t:"2024-12-21 08:44"},
+  {id:"INS-WL-0031",cn:"邻区关系一致性核查",en:"Neighbor Relation Check",cat:"网络质量",subcat:"邻区类",ver:"V200R002+",model:"NR800",push:1,loc:1980,cost:2.1,pt:"闪存",sub:"A10256",t:"2024-12-19 13:30"},
+  {id:"INS-CN-0052",cn:"网元心跳连通性检测",en:"NE Heartbeat Check",cat:"可靠性",subcat:"连通类",ver:"V210R001+",model:"CloudCore",push:0,loc:1320,cost:1.6,pt:"分布式",sub:"A10412",t:"2024-12-18 09:10"},
+  {id:"INS-DC-0022",cn:"分布式存储副本一致性",en:"Replica Consistency",cat:"可靠性",subcat:"副本类",ver:"V220R001+",model:"FusionStorage",push:0,loc:3860,cost:3.8,pt:"分布式",sub:"A10788",t:"2024-12-17 16:22"},
+  {id:"INS-SEC-0017",cn:"弱口令基线核查",en:"Weak Password Baseline",cat:"安全",subcat:"基线类",ver:"V210R001+",model:"All",push:1,loc:980,cost:1.2,pt:"数据保护",sub:"A11475",t:"2024-12-16 11:47"},
+  {id:"INS-TM-0028",cn:"终端能耗基线核查",en:"Terminal Power Baseline",cat:"性能",subcat:"能耗类",ver:"V200R002+",model:"5G CPE",push:0,loc:1120,cost:1.3,pt:"超融合",sub:"A11201",t:"2024-12-15 15:05"},
+  {id:"INS-CN-0039",cn:"信令风暴防护核查",en:"Signaling Storm Guard",cat:"安全",subcat:"防护类",ver:"V210R002+",model:"CloudCore",push:1,loc:2540,cost:2.8,pt:"数据保护",sub:"A10412",t:"2024-12-14 10:33"},
+  {id:"INS-WL-0040",cn:"上行底噪检测",en:"Uplink Noise Floor Check",cat:"性能",subcat:"底噪类",ver:"V210R001+",model:"NR2600",push:1,loc:1560,cost:1.9,pt:"分布式",sub:"A10256",t:"2024-12-13 14:20"},
+  {id:"INS-DC-0031",cn:"超融合节点健康巡检",en:"HCI Node Health Check",cat:"可靠性",subcat:"节点类",ver:"V220R001+",model:"FusionCube",push:1,loc:3040,cost:3.2,pt:"超融合",sub:"A10788",t:"2024-12-12 10:05"},
+  {id:"INS-SEC-0024",cn:"数据备份完整性核查",en:"Backup Integrity Check",cat:"数据保护",subcat:"备份类",ver:"V210R002+",model:"All",push:0,loc:1880,cost:2.4,pt:"数据保护",sub:"A11475",t:"2024-12-11 16:40"},
+  {id:"INS-TM-0033",cn:"终端安全合规核查",en:"Terminal Compliance Check",cat:"安全",subcat:"合规类",ver:"V200R002+",model:"5G CPE",push:1,loc:1240,cost:1.5,pt:"数据保护",sub:"A11201",t:"2024-12-10 09:15"}
 ];
-ITEMS.forEach(function(it){ it.omrp = "https://omrp.example.com/insp/" + it.id; });
+ITEMS.forEach(function(it){
+  it.omrp = "https://omrp.example.com/insp/" + it.id;
+  /* 巡检项的所属部门 = 上报人的部门（与后端 InspectIngestService 的口径一致） */
+  it.dept = (SUBMITTERS[it.sub]||{}).dept || null;
+});
 
 /* 每日更新（近 200 天，确定性生成，用于时间范围 + 上期对比）
    同时按产品类型拆分（by），使「每日更新数量」与「洞察摘要」能跟随顶部产品类型筛选；
@@ -568,7 +567,7 @@ function groupCount(items, fn){
 function versionFamily(v){ return String(v).split(/[-+]/)[0]; }
 function searchable(it){
   var s=SUBMITTERS[it.sub]||{};
-  return (it.id+" "+it.cn+" "+it.en+" "+it.mod+" "+it.model+" "+it.ver+" "+it.pt+" "+(s.name||"")+" "+it.sub+" "+(s.d2||"")).toLowerCase();
+  return (it.id+" "+it.cn+" "+it.en+" "+it.dept+" "+it.model+" "+it.ver+" "+it.pt+" "+(s.name||"")+" "+it.sub+" "+(s.dept||"")).toLowerCase();
 }
 function rangeStartDate(){
   return DAILY_MASTER[DAILY_MASTER.length-state.range].d;
@@ -624,7 +623,7 @@ function renderKPIs(){
   var total=list.length;
   var active=list.filter(function(i){ return i.loc>=1500; }).length;
   var types=uniq(list.map(function(i){ return i.pt; })).length;
-  var depts=uniq(list.map(function(i){ return (SUBMITTERS[i.sub]||{}).d2; })).length;
+  var depts=uniq(list.map(function(i){ return i.dept; })).length;
   var code=list.reduce(function(s,i){ return s+i.loc; },0);
   var avg=total?Math.round(code/total):0;
   var cards=[
@@ -653,8 +652,8 @@ function renderInsights(){
   var activeRate=total?Math.round(active/total*100):0;
   var ptStats=groupCount(list, function(i){ return i.pt; });
   var topType=ptStats[0]||{name:"-",value:0};
-  var modStats=groupCount(list, function(i){ return i.mod; });
-  var topMod=modStats[0]||{name:"-",value:0};
+  var deptStats=groupCount(list, function(i){ return i.dept; });
+  var topDept=deptStats[0]||{name:"-",value:0};
   var busy=s.cur.reduce(function(a,d){ return dayValue(d)>dayValue(a)?d:a; }, s.cur[0]);
   var growthTxt = growth>=0 ? "增长 "+growth+"%" : "下降 "+Math.abs(growth)+"%";
   el("insightsBox").innerHTML =
@@ -666,7 +665,7 @@ function renderInsights(){
     "<div class='ichip'><b>"+total+"</b><span>巡检项总数</span></div>"+
     "<div class='ichip'><b>"+activeRate+"%</b><span>活跃率</span></div>"+
     "<div class='ichip'><b>"+(growth>=0?"+":"")+growth+"%</b><span>环比增长</span></div>"+
-    "<div class='ichip'><b>"+esc(topMod.name)+"</b><span>模块 TOP1</span></div>"+
+    "<div class='ichip'><b>"+esc(topDept.name)+"</b><span>部门 TOP1</span></div>"+
     "</div>";
 }
 
@@ -728,7 +727,7 @@ function renderSubmitters(){
   el("subHint").textContent = SUB_DIMS[dim]+" "+r.start+" ~ "+r.end+" · "+(state.pt || "全部产品类型");
   el("subRank").innerHTML = list.length ? list.map(function(x,i){
     var s=SUBMITTERS[x.emp]||{};
-    var tip=(s.name||x.emp)+"（"+x.emp+"）· "+(s.d2||"-")+" · 提交 "+x.value+" 次";
+    var tip=(s.name||x.emp)+"（"+x.emp+"）· "+(s.dept||"-")+" · 提交 "+x.value+" 次";
     return "<div class='rank-item' data-tip='"+esc(tip)+"'>"+
       "<span class='rank-idx'>"+(i+1)+"</span>"+
       "<span class='rank-name'>"+esc(s.name||x.emp)+"</span>"+
@@ -777,7 +776,7 @@ function renderBars(containerId, data){
   }).join("");
 }
 function bindDrill(id){ el(id).addEventListener("click", function(e){ var r=e.target.closest(".hbar-row"); if(r) goDrill(r.getAttribute("data-drill")); }); }
-bindDrill("moduleBars"); bindDrill("deptBars"); bindDrill("versionBars");
+bindDrill("deptBars"); bindDrill("versionBars");
 
 /* ================= 每日（含上期对比 + 类型切换） ================= */
 function renderDaily(){
@@ -835,7 +834,7 @@ function renderQuarter(){
 
 /* ================= 明细表 ================= */
 var ITEM_COLS=[
-  {k:"id",t:"检查项ID"},{k:"mod",t:"所属模块"},{k:"cn",t:"检查项名称(中文)"},{k:"en",t:"检查项名称(英文)"},
+  {k:"id",t:"检查项ID"},{k:"dept",t:"所属部门"},{k:"cn",t:"检查项名称(中文)"},{k:"en",t:"检查项名称(英文)"},
   {k:"cat",t:"检查分类"},{k:"subcat",t:"检查项分类"},{k:"ver",t:"版本范围"},{k:"model",t:"产品型号"},{k:"pt",t:"产品类型"},
   {k:"omrp",t:"OMRP链接"},{k:"push",t:"推送/非推送"},{k:"cost",t:"现网耗时"},{k:"loc",t:"代码行数"},{k:"submitter",t:"最新提交人"}
 ];
@@ -862,7 +861,7 @@ function renderItems(){
   }).join("");
   el("itemsBody").innerHTML = page.length ? page.map(function(it){
     var s=SUBMITTERS[it.sub]||{};
-    return "<tr><td class='mono'>"+esc(it.id)+"</td><td>"+esc(it.mod)+"</td><td>"+esc(it.cn)+"</td><td>"+esc(it.en)+"</td>"+
+    return "<tr><td class='mono'>"+esc(it.id)+"</td><td>"+esc(it.dept||"-")+"</td><td>"+esc(it.cn)+"</td><td>"+esc(it.en)+"</td>"+
       "<td>"+esc(it.cat)+"</td><td>"+esc(it.subcat)+"</td><td>"+esc(it.ver)+"</td><td>"+esc(it.model)+"</td>"+
       "<td><span class='badge pt'>"+esc(it.pt)+"</span></td>"+
       "<td><a class='omrp' href='"+esc(it.omrp)+"' target='_blank' rel='noopener'>查看</a></td>"+
@@ -894,34 +893,19 @@ el("itemSearch").addEventListener("input", function(e){ state.itemQ=e.target.val
 
 /* ================= 最新更新 ================= */
 var RECENT_COLS=[
-  {k:"id",t:"检查项ID"},{k:"mod",t:"所属模块"},{k:"cn",t:"检查项名称(中文)"},{k:"ver",t:"版本范围"},{k:"model",t:"产品型号"},
-  {k:"pt",t:"产品类型"},{k:"loc",t:"代码行数"},{k:"submitter",t:"最新提交人"},{k:"dept",t:"提交人部门"},{k:"t",t:"提交时间"}
+  {k:"id",t:"检查项ID"},{k:"dept",t:"所属部门"},{k:"cn",t:"检查项名称(中文)"},{k:"ver",t:"版本范围"},{k:"model",t:"产品型号"},
+  {k:"pt",t:"产品类型"},{k:"loc",t:"代码行数"},{k:"submitter",t:"最新提交人"},{k:"empDept",t:"提交人部门"},{k:"t",t:"提交时间"}
 ];
-/**
- * 提交人部门（一至三层路径）。
- *
- * 与后端同一口径：明细接口返回的 dept_path 就是「提交人所在部门的一至三层路径」，
- * 这里由 SUBMITTERS 的 d1/d2/d3 拼出同样形状，保证 demo 与真实页面看到的一致。
- */
-function deptPath(sub){
-  var s=SUBMITTERS[sub]||{};
-  return [s.d1,s.d2,s.d3].filter(function(x){ return x && x!=="-"; }).join(" > ")||"-";
-}
-/** 提交人部门的完整一至六层路径，用于悬停提示（与页签三的 data-tip 一致） */
-function deptFullPath(sub){
-  var s=SUBMITTERS[sub]||{};
-  return [s.d1,s.d2,s.d3,s.d4,s.d5,s.d6].filter(function(x){ return x && x!=="-"; }).join(" > ")||"-";
-}
 function renderRecent(){
   var list=recentItems();
   el("recentHead").innerHTML=RECENT_COLS.map(function(c){ return "<th>"+esc(c.t)+"</th>"; }).join("");
   el("recentBody").innerHTML = list.length ? list.map(function(it){
     var s=SUBMITTERS[it.sub]||{};
     var parts=it.t.split(" ");
-    return "<tr><td class='mono'>"+esc(it.id)+"</td><td>"+esc(it.mod)+"</td><td>"+esc(it.cn)+"</td><td>"+esc(it.ver)+"</td><td>"+esc(it.model)+"</td>"+
+    return "<tr><td class='mono'>"+esc(it.id)+"</td><td>"+esc(it.dept||"-")+"</td><td>"+esc(it.cn)+"</td><td>"+esc(it.ver)+"</td><td>"+esc(it.model)+"</td>"+
       "<td><span class='badge pt'>"+esc(it.pt)+"</span></td><td>"+it.loc.toLocaleString()+"</td>"+
       "<td><span class='sub'><span class='avatar'>"+esc((s.name||"?").charAt(0))+"</span>"+esc(s.name||"-")+"</span> <span class='mono' style='color:var(--muted)'>"+esc(it.sub)+"</span></td>"+
-      "<td><div class='dept' data-tip='"+esc(deptFullPath(it.sub))+"'>"+esc(deptPath(it.sub))+"</div></td>"+
+      "<td>"+esc((s.dept||"-"))+"</td>"+
       "<td class='mono'>"+esc(parts[0])+" <span style='color:var(--muted)'>"+esc(parts[1]||"")+"</span></td></tr>";
   }).join("") : "<tr><td colspan='"+RECENT_COLS.length+"'><div class='empty'><div class='big'>▤</div>该时间范围内没有巡检项更新</div></td></tr>";
   el("recentCount").textContent="共 "+list.length+" 项";
@@ -971,8 +955,7 @@ function renderStats(){
   renderInsights();
   renderRanking();
   renderDonut();
-  renderBars("moduleBars", groupCount(filteredItems(), function(i){ return i.mod; }));
-  renderBars("deptBars", groupCount(filteredItems(), function(i){ return (SUBMITTERS[i.sub]||{}).d2; }));
+  renderBars("deptBars", groupCount(filteredItems(), function(i){ return i.dept; }));
   renderBars("versionBars", groupCount(filteredItems(), function(i){ return versionFamily(i.ver); }));
   renderSubmitters();
   renderDaily(); renderQuarter();
@@ -1049,7 +1032,7 @@ function csv(rows, cols){
   var body=rows.map(function(it){
     return cols.map(function(c){
       var v = c.k==="submitter" ? ((SUBMITTERS[it.sub]||{}).name||"")+"("+it.sub+")"
-        : c.k==="dept" ? deptPath(it.sub)
+        : c.k==="empDept" ? ((SUBMITTERS[it.sub]||{}).dept||"")
         : c.k==="push" ? (it.push?"推送":"非推送")
         : c.k==="cost" ? it.cost.toFixed(1)
         : it[c.k];

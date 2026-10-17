@@ -143,7 +143,6 @@ public class InspectStatsService {
                 .kpi(kpi)
                 .productTypes(toNameValues(itemMapper.statsByProductType(scope)))
                 .departments(limit(toNameValues(itemMapper.statsByDepartment(scope)), TOP_DEPARTMENTS))
-                .modules(toNameValues(itemMapper.statsByModule(scope)))
                 .versions(toNameValues(itemMapper.statsByVersion(scope)))
                 .daily(buildDailySeries(range, scope))
                 .quarters(buildQuarters(total, scope))

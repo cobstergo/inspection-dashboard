@@ -2,8 +2,6 @@ package com.inspectstats.service;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,7 +38,7 @@ public class InspectItemService {
     /** 排序字段白名单：请求参数 -> SQL 列表达式，避免 ORDER BY 注入 */
     private static final Map<String, String> SORT_COLUMNS = Map.ofEntries(
             Map.entry("item_id", "i.item_id"),
-            Map.entry("module_name", "md.dept_name"),
+            Map.entry("dept_name", "i.dept_name"),
             Map.entry("item_name_cn", "i.item_name_cn"),
             Map.entry("item_name_en", "i.item_name_en"),
             Map.entry("check_category", "i.check_category"),
@@ -52,15 +50,14 @@ public class InspectItemService {
             Map.entry("onnet_cost_seconds", "i.onnet_cost_seconds"),
             Map.entry("code_lines", "i.code_lines"),
             Map.entry("submit_time", "r.submit_time"),
-            Map.entry("emp_name", "e.emp_name"));
+            Map.entry("emp_name", "e.emp_name"),
+            Map.entry("emp_dept_name", "e.dept_name"));
 
     private static final String DEFAULT_SORT_ITEMS = "i.item_id";
     private static final String DEFAULT_SORT_RECENT = "r.submit_time";
 
     private static final int MAX_PAGE_SIZE = 200;
     private static final int DEFAULT_RECENT_RANGE_DAYS = 14;
-    private static final int MAX_DEPT_DEPTH = 12;
-    private static final int DEPT_PATH_SEGMENTS = 3;
 
     private final InspectItemMapper itemMapper;
 
@@ -116,10 +113,9 @@ public class InspectItemService {
         List<Map<String, Object>> rows = itemMapper.queryItems(
                 new InspectItemMapper.ItemQueryParam(productType, keyword, startTime, endTime, orderBy, orderDir));
 
-        Map<String, String> deptPaths = buildDepartmentPaths();
         List<InspectItemResponse> all = new ArrayList<>(rows.size());
         for (Map<String, Object> row : rows) {
-            all.add(toItem(row, deptPaths));
+            all.add(toItem(row));
         }
 
         // 与既有 StatsService.detail() 保持一致：内存分页，规避两库分页方言差异
@@ -166,70 +162,26 @@ public class InspectItemService {
     }
 
     /**
-     * 读取部门表并在 Java 侧重建一至六层路径，避免使用递归 CTE
-     * （设计文档 4.8 的递归写法依赖 PostgreSQL 专有语法）。
-     *
-     * <p>只有「有编码且有名称」的部门才进入路径计算：缺名称的节点会让路径断在这里，
-     * 而不是拼出一个带 {@code null} 的层级串。</p>
-     *
-     * @return dept_id -> 「一层 > 二层 > ...」路径
-     */
-    private Map<String, String> buildDepartmentPaths() {
-        List<Map<String, Object>> depts = itemMapper.findAllDepartments();
-        Map<String, String> parentOf = new HashMap<>();
-        Map<String, String> nameOf = new HashMap<>();
-        for (Map<String, Object> dept : depts) {
-            Optional<String> id = RowValues.optStr(dept, "dept_id");
-            Optional<String> name = RowValues.optStr(dept, "dept_name");
-            if (id.isEmpty() || name.isEmpty()) {
-                continue;
-            }
-            // 根节点没有上级，这里不写进 parentOf —— 取不到就是 Optional.empty()，路径自然到头
-            RowValues.optStr(dept, "parent_id").ifPresent(parentId -> parentOf.put(id.get(), parentId));
-            nameOf.put(id.get(), name.get());
-        }
-
-        Map<String, String> paths = new HashMap<>(nameOf.size());
-        for (String id : nameOf.keySet()) {
-            LinkedList<String> segments = new LinkedList<>();
-            Optional<String> cursor = Optional.of(id);
-            int guard = 0;
-            while (cursor.isPresent() && guard++ < MAX_DEPT_DEPTH) {
-                Optional<String> name = cursor.map(nameOf::get);
-                if (name.isEmpty()) {
-                    break;
-                }
-                segments.addFirst(name.get());
-                cursor = cursor.map(parentOf::get);
-            }
-            paths.put(id, String.join(" > ", segments));
-        }
-        return paths;
-    }
-
-    /**
      * 行列 -> DTO。
      *
      * <p>数值列用 {@link RowValues#intOrNull} / {@link RowValues#doubleOrNull}：DTO 是 JSON 的
      * 出口，字段必须可空（前端靠 {@code null} 与 {@code 0} 的区别决定显示空白还是 0），
      * 所以在这里显式装箱，而不是让 {@code OptionalInt} 一路上浮到 DTO。</p>
      *
+     * <p>两个部门都直接来自结果行，不需要再查表或拼路径：
+     * {@code dept_name} 是巡检项所属部门，{@code emp_dept_name} 是最新提交人所在部门。</p>
+     *
      * <p>时间列注意 PostgreSQL 返回 {@link Timestamp}、SQLite 返回 TEXT，
      * 统一格式化为 {@code yyyy-MM-dd HH:mm:ss}。</p>
      *
-     * @param row       结果行
-     * @param deptPaths dept_id → 「一层 &gt; 二层 &gt; …」路径，用于填充部门路径字段
+     * @param row 结果行
      * @return 明细行 DTO；字段缺失时为 null
      */
-    private InspectItemResponse toItem(Map<String, Object> row, Map<String, String> deptPaths) {
-        Optional<String> deptPathFull = RowValues.optStr(row, "dept_id")
-                .map(deptPaths::get)
-                .filter(path -> Texts.trimmed(path).isPresent());
-
+    private InspectItemResponse toItem(Map<String, Object> row) {
         return InspectItemResponse.builder()
                 .itemId(RowValues.optStr(row, "item_id").orElse(null))
-                .moduleCode(RowValues.optStr(row, "module_code").orElse(null))
-                .moduleName(RowValues.optStr(row, "module_name").orElse(null))
+                .deptId(RowValues.optStr(row, "dept_id").orElse(null))
+                .deptName(RowValues.optStr(row, "dept_name").orElse(null))
                 .itemNameCn(RowValues.optStr(row, "item_name_cn").orElse(null))
                 .itemNameEn(RowValues.optStr(row, "item_name_en").orElse(null))
                 .checkCategory(RowValues.optStr(row, "check_category").orElse(null))
@@ -244,26 +196,9 @@ public class InspectItemService {
                 .isActive(RowValues.intOrNull(row, "is_active"))
                 .empNo(RowValues.optStr(row, "emp_no").orElse(null))
                 .empName(RowValues.optStr(row, "emp_name").orElse(null))
-                .deptName(RowValues.optStr(row, "dept_name").orElse(null))
-                .deptPath(shortenPath(deptPathFull).orElse(null))
-                .deptPathFull(deptPathFull.orElse(null))
+                .empDeptName(RowValues.optStr(row, "emp_dept_name").orElse(null))
                 .submitTime(optTimestamp(row, "submit_time").orElse(null))
                 .build();
-    }
-
-    /**
-     * 截取部门路径的前三层，与设计文档 6.2「提交人部门：一至三层路径」一致。
-     *
-     * @param fullPath 完整路径（一层 &gt; 二层 &gt; …），可为空
-     * @return 截断后的路径；入参为空时返回 {@link Optional#empty()}
-     */
-    private Optional<String> shortenPath(Optional<String> fullPath) {
-        return fullPath.map(path -> {
-            String[] segments = path.split(" > ");
-            return segments.length <= DEPT_PATH_SEGMENTS
-                    ? path
-                    : String.join(" > ", List.of(segments).subList(0, DEPT_PATH_SEGMENTS));
-        });
     }
 
     /**
